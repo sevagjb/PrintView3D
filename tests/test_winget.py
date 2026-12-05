@@ -38,6 +38,8 @@ def test_installer(tmp_path):
     assert inst["ProductCode"] == "{f46ac51f-055b-41dc-be29-5f0191feaf3d}_is1"   # the installer's AppId
     assert all(isinstance(e, str) for e in inst["FileExtensions"])              # "off" must not become False
     assert "off" in inst["FileExtensions"]
+    # winget-pkgs asks not to repeat PackageVersion as DisplayVersion.
+    assert all("DisplayVersion" not in e for e in inst["AppsAndFeaturesEntries"])
 
 
 def test_product_code_matches_the_installer():

@@ -77,8 +77,9 @@ def manifests(version: str, url: str, sha256: str, date: str) -> dict[str, str]:
         + f"ReleaseDate: {date}\n"
         # Quoted: in YAML a bare "off" means false.
         + "FileExtensions:\n" + _list(_q(e) for e in FILE_EXTENSIONS) + "\n"
+        # No DisplayVersion: it equals PackageVersion, which winget-pkgs reviewers ask to remove.
         + "AppsAndFeaturesEntries:\n"
-        + f"- DisplayName: PrintView3D\n  Publisher: PrintView3D contributors\n  DisplayVersion: {version}\n"
+        + "- DisplayName: PrintView3D\n  Publisher: PrintView3D contributors\n"
         + f"  ProductCode: {_q(PRODUCT_CODE)}\n"
         + "Installers:\n"
         + f"- Architecture: x64\n  InstallerUrl: {url}\n  InstallerSha256: {sha256.upper()}\n"
