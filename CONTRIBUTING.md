@@ -32,6 +32,11 @@ in AppImage / Flatpak / Snap names, compared lowercase without spaces, `-` and `
 
 Then add a test in `tests/test_slicer.py` if the detection has anything special.
 
+## Windows Package Manager (winget)
+
+How releases reach winget, and what its reviewers have asked for:
+[packaging/winget/README.md](packaging/winget/README.md).
+
 ## Translations
 
 PrintView3D uses Qt's standard translation files: one file per language in

@@ -46,3 +46,10 @@ def test_product_code_matches_the_installer():
     iss = open(os.path.join(HERE, "..", "packaging", "windows", "PrintView3D.iss"), encoding="utf-8").read()
     app_id = iss.split("AppId={{", 1)[1].split("}", 1)[0]
     assert winget.PRODUCT_CODE == "{" + app_id + "}_is1"
+
+
+def test_privacy_url_points_to_a_readme_heading(tmp_path):
+    locale = load(tmp_path)["sevagjb.PrintView3D.locale.en-US.yaml"]
+    assert locale["PrivacyUrl"] == "https://github.com/sevagjb/PrintView3D#updates-and-privacy"
+    readme = open(os.path.join(HERE, "..", "README.md"), encoding="utf-8").read()
+    assert "# Updates and privacy\n" in readme

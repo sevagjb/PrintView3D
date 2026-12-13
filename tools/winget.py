@@ -20,7 +20,8 @@ import urllib.request
 
 REPO = "sevagjb/PrintView3D"
 PACKAGE_ID = "sevagjb.PrintView3D"
-MANIFEST_VERSION = "1.9.0"
+# winget-pkgs refuses old schema versions. What reviewers asked so far: packaging/winget/README.md
+MANIFEST_VERSION = "1.28.0"
 SETUP_ASSET = "PrintView3D-Setup.exe"
 # Inno Setup's entry in "Apps & features": the installer's fixed AppId + "_is1".
 # winget uses it to see that PrintView3D is installed (for winget upgrade / uninstall).
@@ -93,6 +94,8 @@ def manifests(version: str, url: str, sha256: str, date: str) -> dict[str, str]:
         + "Author: Sevag Barsoumian\n"
         + "PackageName: PrintView3D\n"
         + f"PackageUrl: https://github.com/{REPO}\n"
+        # Required by winget policy 1.5.1; the address must keep matching the README heading.
+        + f"PrivacyUrl: https://github.com/{REPO}#updates-and-privacy\n"
         + "License: MIT\n"
         + f"LicenseUrl: https://github.com/{REPO}/blob/main/LICENSE\n"
         + "ShortDescription: Free viewer for STL, 3MF, G-code, FreeCAD, STEP, OBJ and glTF files with one-click "

@@ -5,6 +5,7 @@ name: winget
 # or by hand: Actions -> winget -> Run workflow.
 # Needs the repository secret WINGET_TOKEN: a classic GitHub token with only "public_repo".
 # wingetcreate opens the pull request in microsoft/winget-pkgs from a fork under that account.
+# Reviewer requests and what to do about them: packaging/winget/README.md
 
 on:
   workflow_dispatch:
