@@ -73,10 +73,10 @@ jobs:
           if (-not $env:WINGET_TOKEN) { throw "The repository secret WINGET_TOKEN is missing (Settings -> Secrets and variables -> Actions)." }
           # A fixed wingetcreate version, checked before it gets the token: its SHA-256, and
           # Windows' check that Microsoft signed it.
-          $url = "https://github.com/microsoft/winget-create/releases/download/v1.12.13.0/wingetcreate.exe"
+          $url = "https://github.com/microsoft/winget-create/releases/download/v1.28.1.0/wingetcreate.exe"
           Invoke-WebRequest $url -OutFile wingetcreate.exe
           $hash = (Get-FileHash wingetcreate.exe -Algorithm SHA256).Hash
-          if ($hash -ne "24042BD37915805615E6CF969AC57C6439124C3FE85823327F5F3FB24BD9FFEA") { throw "wingetcreate.exe has an unexpected SHA-256: $hash" }
+          if ($hash -ne "63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413") { throw "wingetcreate.exe has an unexpected SHA-256: $hash" }
           $sig = Get-AuthenticodeSignature wingetcreate.exe
           if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch "O=Microsoft Corporation") { throw "wingetcreate.exe is not signed by Microsoft ($($sig.Status))" }
           .\wingetcreate.exe submit --prtitle $env:TITLE --token $env:WINGET_TOKEN "winget-out\manifests\s\sevagjb\PrintView3D\$env:V"
