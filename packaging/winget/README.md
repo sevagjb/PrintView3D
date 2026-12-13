@@ -30,11 +30,11 @@ automatically if left unanswered.
 | Dec 2026 | `DisplayVersion` was the same as `PackageVersion`. | Removed from the pull request and from `tools/winget.py`. |
 | 13 Dec 2026 | Schema 1.9.0 is below the supported minimum (1.12). | Now 1.28.0. |
 | 13 Dec 2026 | `PrivacyUrl` missing ([policy 1.5.1](https://learn.microsoft.com/windows/package-manager/package/windows-package-manager-policies#151)). | Added, pointing to "Updates and privacy" in the README. |
+| 13 Dec 2026 | [#458222](https://github.com/microsoft/winget-pkgs/pull/458222) approved and merged. | `sevagjb.PrintView3D` 0.14.3 is in winget-pkgs. |
 
 ## Still to do
 
-- Wait for a moderator to approve #458222.
-- After it is merged, send the newest release by hand: **Actions → winget → Run workflow**
-  (leave the version empty). Not before, or a second "New package" pull request is opened.
+- Send the newest release by hand: **Actions → winget → Run workflow** (leave the version empty),
+  with the current `tools/winget.py` on `main`.
 - Check the files in that pull request: `wingetcreate` writes them again when submitting.
 - Later releases are sent automatically.
