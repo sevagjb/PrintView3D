@@ -33,7 +33,8 @@ def app():
 
 
 @pytest.mark.parametrize("code,word", [("ar", "الإعدادات"), ("nl", "Instellingen"), ("de", "Einstellungen"),
-                                       ("fr", "Paramètres"), ("es", "Ajustes"), ("ro", "Setări")])
+                                       ("fr", "Paramètres"), ("es", "Ajustes"), ("ro", "Setări"),
+                                       ("zh_CN", "设置")])
 def test_language_loads(app, code, word):
     from printview3d import i18n
     assert i18n.apply_language(app, code) == code
@@ -54,6 +55,20 @@ def test_numbers_and_direction(app):
     i18n.apply_language(app, "en")
     assert app.layoutDirection() == Qt.LeftToRight
     assert i18n.ltr("1 mm") == "1 mm"
+
+
+@pytest.mark.parametrize("names,code", [
+    (["zh-Hans-CN", "zh-CN", "zh"], "zh_CN"),
+    (["zh-SG"], "zh_CN"),
+    (["zh-Hant-TW", "zh-TW", "zh"], "en"),
+    (["zh-HK"], "en"),
+    (["zh-TW", "nl-NL"], "nl"),
+    (["de-DE", "en-US"], "de"),
+    (["sv-SE"], "en"),
+])
+def test_system_language_matching(names, code):
+    from printview3d.i18n import match_language
+    assert match_language(names) == code
 
 
 def test_unknown_language_falls_back_to_english(app):

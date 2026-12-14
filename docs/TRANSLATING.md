@@ -17,6 +17,7 @@ release. No other website or account is needed, only a free GitHub account.
 | Română | [`printview3d_ro.ts`](https://github.com/sevagjb/PrintView3D/blob/main/translations/printview3d_ro.ts) | [`CHANGELOG.ro.md`](https://github.com/sevagjb/PrintView3D/blob/main/CHANGELOG.ro.md) |
 | Français | [`printview3d_fr.ts`](https://github.com/sevagjb/PrintView3D/blob/main/translations/printview3d_fr.ts) | not yet: shown in English |
 | Nederlands | [`printview3d_nl.ts`](https://github.com/sevagjb/PrintView3D/blob/main/translations/printview3d_nl.ts) | [`CHANGELOG.nl.md`](https://github.com/sevagjb/PrintView3D/blob/main/CHANGELOG.nl.md) |
+| 简体中文 Chinese (Simplified) | [`printview3d_zh_CN.ts`](https://github.com/sevagjb/PrintView3D/blob/main/translations/printview3d_zh_CN.ts) | not yet: shown in English |
 
 > **Translating means both parts.** Every release adds new program texts *and* a new section at the
 > top of `CHANGELOG.md`. When you update your language, translate the new texts in your `.ts` file

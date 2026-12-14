@@ -50,7 +50,7 @@ without exporting an STL first.
 | **ZIP files** | Open a downloaded model package (Printables, Thingiverse, …) directly. Only the 3D files are used; pictures, documents and links are skipped. Pick a model from the list, or **show all** side by side; send one model or all of them to your slicer. [Details](#zip-files). |
 | **Open in your slicer** | One click (or `Ctrl+P`) opens the current file in your slicer. Installed slicers are found automatically. |
 | **Default app** | Optional: make PrintView3D open `.stl`, `.3mf` and `.gcode` files when you double-click them. Fully reversible. |
-| **Your language** | English, العربية (Arabic, right-to-left), Nederlands, Deutsch, Français, Español and Română; switch any time in Settings, no restart needed. [Help translate](#translations). |
+| **Your language** | English, العربية (Arabic, right-to-left), Nederlands, Deutsch, Français, Español, Română and 简体中文; switch any time in Settings, no restart needed. [Help translate](#translations). |
 | **Themes** | Four styles — Default, Gray, Graphite (warm, easy on the eyes) and Ember (warm orange and teal) — each in a light and a dark version, with Light, Dark or System (follows your computer), for the window and the 3D view. Pick from picture cards in Settings, the palette icon, `Ctrl+T` (next style) or `Ctrl+Shift+T` (light ↔ dark). Toolpath colours stay the same in every theme. |
 | **Thumbnails** | Windows File Explorer shows previews of 3MF, STL, G-code and FreeCAD files (installed with PrintView3D, optional). On macOS (beta), Finder shows thumbnails of 3MF, STL, G-code, FreeCAD, OBJ and PLY files, and **Quick Look** (space bar) shows STL, 3MF, OBJ and PLY models in 3D. [Details](#quick-look-finder-previews). |
 | **Updates** | **Check for updates** in Settings, or once a day if you allow it. On Windows one click downloads, checks and installs the new version. The version in the corner gets a red dot when an update is ready. [What is sent](#updates-and-privacy). |
@@ -851,6 +851,7 @@ PrintView3D.exe --unregister                       remove file associations
 | Français | Complete, needs review by a native speaker |
 | Español | Complete, needs review by a native speaker |
 | Română (Romanian) | Complete, reviewed by a native speaker |
+| 简体中文 Chinese (Simplified) | Complete, needs review by a native speaker |
 
 **Speak one of these languages? Or want PrintView3D in yours?** Your help is very welcome:
 spotting one wrong word already helps. Translations are made right here on GitHub: change the

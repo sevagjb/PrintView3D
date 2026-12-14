@@ -38,6 +38,7 @@ LANGUAGES: dict[str, str] = {
     "fr": "Français",
     "es": "Español",
     "ro": "Română",
+    "zh_CN": "简体中文",
 }
 RIGHT_TO_LEFT = {"ar", "he", "fa", "ur"}
 # Measurements are shown with Western digits in these languages (as slicers do).
@@ -83,10 +84,22 @@ def current_language() -> str:
 
 def system_language() -> str:
     """The user's system language if we have it, else English."""
-    for name in QLocale.system().uiLanguages():
-        code = name.replace("_", "-").split("-")[0].lower()
-        if code in LANGUAGES:
-            return code
+    return match_language(QLocale.system().uiLanguages())
+
+
+def match_language(names: list[str]) -> str:
+    """The first of the system's language names ("nl-NL", "zh-Hans-CN", ...) we have, else English."""
+    parts = [name.replace("_", "-").lower().split("-") for name in names]
+    # Chinese comes in two scripts and we only have Simplified. A Traditional Chinese system
+    # (Taiwan, Hong Kong, Macau) may also list a plain "zh", which must not select it.
+    traditional = any(p[0] == "zh" and {"hant", "tw", "hk", "mo"} & set(p[1:])
+                      and "hans" not in p for p in parts)
+    for p in parts:
+        if p[0] == "zh":
+            if not traditional:
+                return "zh_CN"
+        elif p[0] in LANGUAGES:
+            return p[0]
     return "en"
 
 
