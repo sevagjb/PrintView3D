@@ -138,6 +138,12 @@ ervoor, doorgesneden op 25 mm:
 
 ![Van boven afsnijden door het pomphuis: de diameter van de kamer (44 mm) en de wand van 10 mm ervoor, gemeten op de omtrek van de snede](assets/inside/measure-cut.nl.png)
 
+Van gat tot gat: meet elk gat als **Cirkel** en meet daarna een **Afstand** van middelpunt tot
+middelpunt. Hier liggen de inlaat en een schroefgat 61,08 mm uit elkaar, 55,50 mm langs X en 25,50 mm
+langs Y:
+
+![De inlaat en een schroefgat gemeten als cirkels, en de afstand tussen hun middelpunten met ΔX ΔY ΔZ](assets/inside/measure-centres.nl.png)
+
 ## Kleuren en het zijpaneel
 
 De lijst **Objecten** staat bovenaan in het zijpaneel en **Details** onderaan; klik op *Details* om ze

@@ -130,6 +130,11 @@ in front of it, cut through at 25 mm:
 
 ![Clip from the top through the pump housing: the chamber's diameter (44 mm) and the 10 mm wall in front of it, measured on the outline of the cut](assets/inside/measure-cut.png)
 
+From hole to hole: measure each hole as a **Circle**, then measure a **Distance** from centre to
+centre. Here the inlet and a screw hole are 61.08 mm apart, 55.50 mm along X and 25.50 mm along Y:
+
+![The inlet and a screw hole measured as circles, and the distance between their centres with its ΔX ΔY ΔZ](assets/inside/measure-centres.png)
+
 ## Colours and the side panel
 
 The **Objects** list comes first in the side panel and the **Details** last; click *Details* to fold

@@ -34,6 +34,9 @@ FPS = 30
 WIDTH = 960                      # video width in pixels (the page shows it at most this wide)
 
 
+ONLY: set[str] = set()          # --only: the pictures to write (names without extension); empty: all
+
+
 class Capture:
     def __init__(self, app, out: str, theme_name: str = "dark"):
         self.app = app
@@ -43,7 +46,10 @@ class Capture:
 
     def save(self, img, name: str):
         """A picture under its name in Dark; name--light.webp / name--ember.webp in the others
-        (dots become dashes, so the website's language plugin never reads ".ar." as a language)."""
+        (dots become dashes, so the website's language plugin never reads ".ar." as a language).
+        With --only, other pictures are not written."""
+        if ONLY and name.split(".")[0] not in ONLY:
+            return name + " (skipped, --only)"
         if self.theme == "dark":
             path = os.path.join(self.out, name)
             if hasattr(img, "toImage"):
@@ -317,6 +323,55 @@ def make_stills_029(c: Capture, lang: str):
     c.settle()
     c.still(f"measure-cut{sfx}.png")
     c.off()
+    make_stills_031(c, lang)
+
+
+def make_stills_031(c: Capture, lang: str):
+    """0.31: measuring from the centre of a measured circle (#92): the inlet on top (Ø 14) and the
+    front right screw hole (Ø 3.4) measured as circles, the distance between their centres with
+    its ΔX ΔY ΔZ, and the mouse on the centre of the back right screw hole (measured too), showing
+    the snap."""
+    import math
+    import numpy as np
+    from printview3d.ui.measure import Item, circle_through
+    w = c.w
+    sfx = "" if lang == "en" else "." + lang
+    cx, cy, top = 175.0, 175.0, 46.0             # see tools/make_inside_demo.py
+    inlet = (cx - 14.0, cy, 7.0)
+    screws = [(cx + 41.5, cy - 25.5, 1.7), (cx + 41.5, cy + 25.5, 1.7)]   # front right, back right
+    c.off()
+    c.iso()
+    cam = w.plotter.camera
+    cam.Elevation(16)                            # more from above: the holes are on the top
+    cam.OrthogonalizeViewUp()
+    w.plotter.reset_camera(bounds=w.scene.focus_bounds)
+    cam.Zoom(1.3)
+    w.plotter.reset_camera_clipping_range()
+    c.render()
+    w.measure_deltas_cb.setChecked(True)
+    w.choose_measure_mode("distance")
+    c.settle()
+    m = w.measure
+
+    def circle(x, y, r, angles=(200, 300, 60)):
+        it = Item("circle")
+        it.points = [np.array((x + r * math.cos(math.radians(t)), y + r * math.sin(math.radians(t)), top))
+                     for t in angles]
+        return it
+
+    a, b = circle(*inlet), circle(*screws[0])
+    dist = Item("distance")
+    dist.points = [circle_through(*a.points)[0], circle_through(*b.points)[0]]
+    m.items = [a, b, dist]
+    m.current = dist
+    m.hover_point = np.array((screws[1][0], screws[1][1], top))
+    m.hover_kind = "centre"
+    m.items.insert(2, circle(*screws[1]))
+    m._update()
+    c.settle()
+    c.still(f"measure-centres{sfx}.png")
+    w.measure_deltas_cb.setChecked(False)
+    c.off()
 
 
 def make_grid(c: Capture):
@@ -342,7 +397,9 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "docs", "assets", "inside"))
     ap.add_argument("--no-videos", action="store_true")
     ap.add_argument("--theme", default="dark", choices=["dark", "light", "ember"])
+    ap.add_argument("--only", default="", help="only these pictures, e.g. measure,measure-centres")
     a = ap.parse_args()
+    ONLY.update(n.strip() for n in a.only.split(",") if n.strip())
     if a.theme != "dark":
         a.no_videos = True                  # one set of videos (Dark) serves every theme
     if not os.path.isfile(DEMO):
