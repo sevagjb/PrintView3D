@@ -116,7 +116,8 @@ Zolang Meten aan staat, staat onderaan de 3D-weergave hoe het gekozen gereedscha
 (de hints van het afsnijden beginnen met *Snede:*, zodat twee tegelijk uit elkaar te houden zijn). Een
 klik zet een punt, slepen draait nog steeds de weergave, zodat je het model tussen de punten kunt
 draaien. Voltooide metingen blijven staan met hun waarde ernaast, en de volgende klik begint een nieuwe;
-**Wissen** (<kbd>K</kbd>) haalt ze allemaal weg. Sleep een geplaatst punt om het te verplaatsen.
+**Wissen** (<kbd>K</kbd>) haalt ze allemaal weg. Meten uitzetten verbergt ze alleen: ze komen terug als je
+Meten weer aanzet, tot je ze wist of een ander bestand opent. Sleep een geplaatst punt om het te verplaatsen.
 **Magnetisch uitlijnen** (bij elke start aan) springt naar de dichtstbijzijnde hoek, het midden van een
 rand of een punt op een rand. Met een snede aan (Weergave → afsnijden) telt de omtrek van de snede ook
 als rand: haar hoeken, de middens van haar rechte stukken en elk punt erop, zodat je wanden en gaten in

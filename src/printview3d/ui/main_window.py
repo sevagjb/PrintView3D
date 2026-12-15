@@ -3436,12 +3436,13 @@ class MainWindow(QMainWindow):
         if hasattr(self, "check"):
             self.set_check_section(self.act_check.isChecked())
         self._update_hints()
-        if not hasattr(self, "measure"):
-            pass                                         # still being built
-        elif not ok and self.act_measure.isChecked():
-            self.act_measure.setChecked(False)           # nothing to measure: off
-        elif ok and self.measure.active and self.measure.refresh_model():
-            self._update_measure_panel()                 # another model: the old points are gone
+        if hasattr(self, "measure"):                     # (not while the window is still being built)
+            if not ok and self.act_measure.isChecked():
+                self.act_measure.setChecked(False)       # nothing to measure: off
+            # Another model (or none): the measurements made on the old one go, also while Measure
+            # is off - turning it off only hides them.
+            if self.measure.refresh_model():
+                self._update_measure_panel()
         self.clip_box.setVisible(ok and bool(self._clip_cuts()))
         if ok and self.act_clip.isChecked():
             self._on_clip_changed(self.clip_slider.value(), render=False)

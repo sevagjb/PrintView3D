@@ -113,7 +113,8 @@ Draadmodel en röntgen blijven aan als je het volgende model opent; de sneden en
   **Cirkel** (diameter en straal). Een klik zet een punt, slepen draait nog steeds de weergave, en een
   geplaatst punt kun je verslepen. Punten springen naar hoeken en randen, en met een snede aan ook
   naar de omtrek van de snede, zodat je in het model kunt meten; bij elke meting staat de waarde, en
-  **Wissen** (`K`) haalt ze allemaal weg.
+  **Wissen** (`K`) haalt ze allemaal weg. Meten uitzetten verbergt de metingen alleen; als je het
+  weer aanzet, zijn ze terug.
 - **Objectkleuren**: klik op het kleurvak van een object in de lijst **Objecten** om het een andere
   kleur te geven; rechtsklik zet de kleur uit het bestand terug. Niet opgeslagen.
 - **Getallen op het raster**: **Instellingen → Weergave → Schaalgetallen op het raster tonen**

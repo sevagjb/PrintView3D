@@ -9,6 +9,10 @@ How it works
   * A click on the model places a point; a click on nothing does nothing. While a measurement is
     unfinished, the line (or angle, or circle) follows the mouse and its value is live. Finished
     measurements stay on screen; the next click starts another one. Clear removes them all.
+  * Turning Measure off hides the measurements, turning it on shows them again (#94): you can
+    switch to another tool and come back. Only Clear, or another model, removes them. The tool
+    remembers which parts they were made on (weak references, so a closed file is not kept in
+    memory), and refresh_model() drops them when other parts are shown.
   * A click is a point, a drag still turns the view (camera_controls.py tells them apart), so you
     can turn the model between two points. A drag that starts on a placed point moves that point
     instead.
@@ -33,6 +37,7 @@ the side panel) and one to ask for a redraw.
 from __future__ import annotations
 
 import math
+import weakref
 from typing import Callable, NamedTuple, Optional
 
 import numpy as np
@@ -385,6 +390,7 @@ class MeasureTool:
         self._grab: Optional[tuple] = None           # (item, index of its point) under the press
         self._dragging = False
         self._locators: dict = {}                    # id(actor) -> (actor, its mesh, locator)
+        self._shown: list = []                       # weak references to the parts measured on
         self._picker = vtkCellPicker()
         self._picker.SetTolerance(0.0005)
         self._ren: Optional[vtkRenderer] = None
@@ -411,8 +417,8 @@ class MeasureTool:
 
     # ------------------------------------------------------------ on / off
     def start(self):
+        """Measure on: the measurements made before (on the same model) come back."""
         self.active = True
-        self._reset()
         self._ensure_overlay()
         self._ren.SetDraw(True)
         self._ren_top.SetDraw(True)
@@ -420,9 +426,16 @@ class MeasureTool:
         self._update()
 
     def stop(self):
+        """Measure off: the measurements are hidden, not removed (Clear removes them). A
+        measurement that is not finished is dropped, as when the kind of measurement changes."""
         self.active = False
-        self._reset()
-        self._locators = {}
+        if self.items and not self.items[-1].complete:
+            self.items.pop()
+            self.current = self.items[-1] if self.items else None
+        self.hover_point = None
+        self._grab = None
+        self._dragging = False
+        self._locators = {}                          # built again at the next start
         if self._ren is not None:
             self._ren.SetDraw(False)
             self._ren_top.SetDraw(False)
@@ -499,19 +512,21 @@ class MeasureTool:
         self._update()
 
     def refresh_model(self) -> bool:
-        """Call after a model was shown: new parts, new locators, no old measurements. True if
-        it was another model than before."""
+        """Call after a model was shown or closed, with Measure on or off: other parts mean the
+        measurements go (they were made on the old ones). While Measure is on, the parts also
+        get their locators now, not at the first mouse move. True if the parts changed."""
         actors = self._actors()
-        known = [e[0] for e in self._locators.values()]
-        same = len(known) == len(actors) and all(a is b for a, b in zip(known, actors))
-        if same:
-            return False
-        self._locators = {}
-        self._reset()
-        for a in actors:                             # build now, not on the first mouse move
-            self._locator(a)
-        self._update()                               # the old lines and values go from the view too
-        return True
+        same = len(self._shown) == len(actors) and all(r() is a for r, a in zip(self._shown, actors))
+        if not same:
+            self._shown = [weakref.ref(a) for a in actors]
+            self._locators = {}
+            self._reset()
+        if self.active:
+            for a in actors:
+                self._locator(a)
+        if not same:
+            self._update()                           # the old lines and values go from the view too
+        return not same
 
     # ------------------------------------------------------------ state
     @property

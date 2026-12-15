@@ -737,3 +737,87 @@ def test_measurements_and_cuts_go_when_a_zip_shows_all_side_by_side(window, tmp_
     w.zip_show_all(sync=True)
     assert m.items == [] and m.label_texts == []
     assert not w.act_clip.isChecked() and w.scene.clip_z is None
+
+
+# ------------------------------------------------------------ #94: kept while Measure is off
+def test_measurements_are_kept_when_measure_is_turned_off_and_on(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    _click(w, C)
+    _click(w, D)
+    w.act_measure.setChecked(False)
+    assert not m.active and len(m.items) == 2
+    assert not m._ren.GetDraw() and not m._ren_top.GetDraw()           # hidden from the view
+    w.act_measure.setChecked(True)
+    assert m.active and len(m.items) == 2
+    assert np.allclose(m.items[1].points[1], D, atol=1e-3)
+    assert len(m.label_texts) == 2 and m._lines_poly.GetNumberOfLines() == 2
+    assert w.measure_clear_btn.isEnabled()
+    _click(w, A)                                         # and can be added to
+    _click(w, C)
+    assert len(m.items) == 3
+
+
+def test_turning_measure_off_drops_only_an_unfinished_measurement(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    _click(w, C)                                         # a second one, not finished
+    w.act_measure.setChecked(False)
+    w.act_measure.setChecked(True)
+    assert len(m.items) == 1 and m.items[0].complete
+    assert m.current is m.items[0]
+
+
+def test_clear_still_removes_them_all(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    w.act_measure.setChecked(False)
+    w.act_measure.setChecked(True)
+    w.measure_clear_btn.click()
+    assert m.items == [] and not w.measure_clear_btn.isEnabled()
+    w.act_measure.setChecked(False)
+    w.act_measure.setChecked(True)
+    assert m.items == []
+
+
+def test_another_model_opened_while_measure_is_off_drops_the_measurements(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    w.act_measure.setChecked(False)
+    w.load_sync(CUBE)                                    # another file (here: the same one again)
+    assert m.items == []
+    w.plotter.ren_win.SetSize(800, 600)
+    w.scene.set_view("iso", render=True)
+    w.act_measure.setChecked(True)
+    assert m.items == [] and m.label_texts == []
+
+
+def test_closing_the_file_drops_the_measurements(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    w.go_home()
+    assert not m.active and m.items == []
+
+
+def test_kept_measurements_do_not_hold_on_to_a_closed_model(window):
+    import gc
+    import weakref
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    w.act_measure.setChecked(False)
+    gone = weakref.ref(w.scene.model_actors[0])
+    w.go_home()
+    gc.collect()
+    assert gone() is None                                # the measure tool kept no strong reference
