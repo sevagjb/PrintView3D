@@ -18,6 +18,8 @@ import argparse
 import os
 import sys
 
+from . import startup_timing          # first: measures the start from here (--startup-timing)
+
 os.environ.setdefault("QT_API", "pyside6")   # pyvistaqt/qtpy: use PySide6
 
 # Linux: the VTK 3D view does not work in native Wayland windows, so use
@@ -83,6 +85,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="open FILE in a new window instead of the PrintView3D window already open")
     parser.add_argument("--taskbar-selftest", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--after-update", action="store_true", help=argparse.SUPPRESS)  # started by Setup
+    # Write how long each step of the start took to startup-timing.txt (see startup_timing.py).
+    parser.add_argument("--startup-timing", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--mica", action="store_true", help=argparse.SUPPRESS)          # force Mica (tests)
     parser.add_argument("--mica-selftest", action="store_true", help=argparse.SUPPRESS)
     # Testing only: another Windows 11 backdrop instead of Mica (mica-alt = stronger tint,
@@ -131,10 +135,12 @@ def main(argv: list[str] | None = None) -> int:
 
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
+    startup_timing.mark("Qt loaded")
 
     from . import APP_NAME
     from .ui.main_window import MainWindow
     from .ui import theme
+    startup_timing.mark("3D engine and program code loaded")
 
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setDesktopFileName("printview3d")        # Linux: match the menu entry / taskbar icon
@@ -146,6 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     from .settings import Settings
     settings = Settings()
     i18n.apply_language(app, args.lang or settings.get("language", "en"))
+    startup_timing.mark("settings and language")
     # One window (Settings -> Files): a file opened while PrintView3D is already open goes to that
     # window. Not for the test and screenshot runs, and not on macOS, which does this itself.
     one_window = (sys.platform != "darwin" and not args.screenshot and not args.mica_selftest
@@ -156,8 +163,10 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
     theme.apply_theme(app, args.theme or settings.get("theme", "auto"))
+    startup_timing.mark("theme")
 
     win = MainWindow(settings)
+    startup_timing.mark("window built")
 
     if args.screenshot:
         if not args.file:
@@ -187,6 +196,16 @@ def main(argv: list[str] | None = None) -> int:
     win.show()
     mica_ok = win.enable_mica(kind) if use_mica else False
     win.backdrop_at_start = kind if use_mica else "off"     # Settings asks to restart when changed
+    startup_timing.mark("window shown")
+    if startup_timing.enabled:
+        # Once the event loop has drawn the window: the start as the user sees it is over.
+        def timing_done():
+            startup_timing.mark("window drawn")
+            from .settings import settings_dir
+            where = startup_timing.write(settings_dir())
+            if where:
+                win.statusBar().showMessage(f"Start times written to {where}", 15000)
+        QTimer.singleShot(0, timing_done)
     if args.mica_selftest:                      # CI: did Windows accept Mica, and follow a live switch?
         import json
         import time

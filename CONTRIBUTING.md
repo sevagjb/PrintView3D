@@ -9,6 +9,10 @@ Open an [issue](../../issues) and include:
 - your Windows version and the PrintView3D version (**About** button)
 - if a file does not open: the error message, and if possible the file (or a small file that
   fails the same way)
+- if PrintView3D starts slowly: start it once with `--startup-timing` (Windows: press Win+R and
+  type `"%LOCALAPPDATA%\Programs\PrintView3D\PrintView3D.exe" --startup-timing`, or add it to a
+  shortcut) and attach `startup-timing.txt` from the settings folder (`%APPDATA%\PrintView3D` on
+  Windows, `~/.config/printview3d` on Linux). It lists how long each step of the start took.
 
 ## Adding a slicer
 
