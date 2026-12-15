@@ -4,6 +4,7 @@
                     - press on the model: it rotates around that exact point
                     - press on empty space: it rotates around the model's centre
   * Right-drag      pan            (also middle-drag or Shift + left-drag)
+  * Right-click     with Measure on, on a placed point: delete its measurement
   * Mouse wheel     zoom towards the point under the cursor
   * View cube       (top-right corner) click a face to jump to that view, drag the cube to orbit,
                     drag its ring to turn around the vertical axis only; the arrows that appear on
@@ -226,7 +227,7 @@ class TurntableControls:
         s = self.style
         s.AddObserver("LeftButtonPressEvent", self._left_down)
         s.AddObserver("LeftButtonReleaseEvent", self._button_up)
-        s.AddObserver("RightButtonPressEvent", self._pan_down)
+        s.AddObserver("RightButtonPressEvent", self._right_down)
         s.AddObserver("RightButtonReleaseEvent", self._button_up)
         s.AddObserver("MiddleButtonPressEvent", self._pan_down)
         s.AddObserver("MiddleButtonReleaseEvent", self._button_up)
@@ -442,6 +443,19 @@ class TurntableControls:
     def _pan_down(self, *_):
         self._begin("pan")
 
+    def _right_down(self, *_):
+        """Right button: pans, as the middle one does. With Measure on, a right-click (no drag) on
+        a placed point deletes its measurement; wait to see which it is."""
+        x, y = self.iren.GetEventPosition()
+        if (self.measure is not None and self.measure.active and not self.iren.GetShiftKey()
+                and self.measure.point_at(x, y) is not None):
+            self.stop_animation()
+            self._press = (x, y)
+            self.mode = "measure_remove"
+            self.last = (x, y)
+            return
+        self._begin("pan")
+
     def _button_up(self, *_):
         if self.mode is None:
             return
@@ -459,6 +473,11 @@ class TurntableControls:
             self.mode = None
             if self.measure is not None:
                 self.measure.drop()
+            return
+        if self.mode == "measure_remove":            # a right-click on a placed point
+            self.mode = None
+            if self.measure is not None and self.measure.active:
+                self.measure.remove_at(*self._press)
             return
         clicked = self.mode == "cube" and not self._dragged and self._cube_part not in (None, "ring")
         part = self._cube_part
@@ -500,6 +519,13 @@ class TurntableControls:
                 self.last = self._press
                 if self.on_start:
                     self.on_start()
+        if self.mode == "measure_remove":
+            if abs(x - self._press[0]) + abs(y - self._press[1]) < CLICK_SLOP_PX:
+                return                               # still a click
+            self.mode = "pan"                        # a right-drag: pan, as without Measure
+            self.last = self._press
+            if self.on_start:
+                self.on_start()
         if self.mode == "measure_drag":
             self.last = (x, y)
             self.measure.drag_to(x, y)

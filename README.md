@@ -55,7 +55,7 @@ without exporting an STL first.
 | **Thumbnails** | Windows File Explorer shows previews of 3MF, STL, G-code and FreeCAD files (installed with PrintView3D, optional). On macOS (beta), Finder shows thumbnails of 3MF, STL, G-code, FreeCAD, OBJ and PLY files, and **Quick Look** (space bar) shows STL, 3MF, OBJ and PLY models in 3D. [Details](#quick-look-finder-previews). |
 | **Updates** | **Check for updates** in Settings, or once a day if you allow it. On Windows one click downloads, checks and installs the new version. The version in the corner gets a red dot when an update is ready. [What is sent](#updates-and-privacy). |
 | **One window** | A file you double-click while PrintView3D is open is shown in that window, instead of opening another one. Prefer a window per file? **Settings → Files → Open each file in a new window**. |
-| **Look inside** | **View** → wireframe, X-ray (see-through), clip from the top with a height slider and a cut that faces you as you turn the view, on their own or both at once, with the cut-away part as a see-through ghost, to check meshes, hidden parts and hollow walls. **Measure** distances, angles and circles. [Details](#view-wireframe-x-ray-and-clip). |
+| **Look inside** | **View** → wireframe, X-ray (see-through), clip from the top with a height slider and a cut that faces you as you turn the view, on their own or both at once, with the cut-away part as a see-through ghost, to check meshes, hidden parts and hollow walls. **Measure** distances, angles and circles, and from hole to hole. [Details](#view-wireframe-x-ray-and-clip). |
 | **Check before printing** | **Check** → overhangs, thin walls, holes, tangled (non-manifold) edges, inside-out faces and loose parts, coloured on the model with a count for each. [Details](#check-before-printing). |
 | **Start page** | Your recent files, with a preview card for the one under the mouse: the picture saved in a 3MF, G-code (Creality Print too) or FreeCAD file, or the maker's photo in a ZIP, with its name and folder. Can be switched off. [Details](#using-printview3d). |
 | **Your toolbar** | Hide the buttons you don't use, shorten the view buttons to a name, a key or an icon, and join them into one group (**Settings → Toolbar**). Hidden buttons keep their keys and stay in the **☰** menu. [Details](#toolbar-buttons). |
@@ -358,9 +358,13 @@ Wireframe and X-ray stay on when you open the next model; the cuts and the measu
 
 - **Measure** (`M`, the button next to **View**): **Distance** (with ΔX ΔY ΔZ if you like),
   **Angle** and **Circle** (diameter and radius). A click places a point, a drag still turns the
-  view, and a placed point can be dragged. Points snap to corners and edges, and with a cut on also
-  to the outline of the cut, so you can measure inside the model; the value is written next to
-  every measurement, and **Clear** (`K`) removes them all.
+  view, and a placed point can be dragged, or right-clicked to delete its measurement. Points snap
+  to corners and edges, with a cut on also to the outline of the cut, so you can measure inside the
+  model, and to the centre of a measured circle, so you can measure from hole to hole. The value is
+  written next to every measurement, and **Clear** (`K`) removes them all. Turning Measure off only
+  hides the measurements; they are back when you turn it on again.
+
+  ![The inlet and a screw hole measured as circles, and the distance between their centres with its ΔX ΔY ΔZ](docs/assets/inside/measure-centres.png)
 - **Object colours**: click the colour box of an object in the **Objects** list to give it another
   colour; right-click goes back to the file's colour. Not saved.
 - **Grid numbers**: **Settings → Viewer → Show scale numbers on the grid** writes millimetres

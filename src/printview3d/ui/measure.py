@@ -15,7 +15,7 @@ How it works
     memory), and refresh_model() drops them when other parts are shown.
   * A click is a point, a drag still turns the view (camera_controls.py tells them apart), so you
     can turn the model between two points. A drag that starts on a placed point moves that point
-    instead.
+    instead. A right-click on a placed point deletes its measurement (#93); a right-drag still pans.
   * The value is written next to the line, the angle's arc and the circle.
   * Snapping: first to the model's corners (vertices), then to the middle of an edge, then to
     the nearest point on an edge. The centre of every finished circle counts as a corner too (#92),
@@ -588,9 +588,10 @@ class MeasureTool:
             self.hover_point = None
             self._update()
 
-    # --- moving a placed point
-    def grab(self, x: int, y: int) -> bool:
-        """A press at x, y: is it on a placed point? Then a drag moves that point."""
+    # --- moving a placed point, deleting a measurement
+    def point_at(self, x: int, y: int) -> Optional[tuple]:
+        """(measurement, index of its point) of the placed point nearest to x, y within GRAB_PX,
+        or None."""
         best, best_d = None, GRAB_PX
         m = np.array([x, y], dtype=float)
         for item in self.items:
@@ -598,8 +599,27 @@ class MeasureTool:
                 d = float(np.linalg.norm(np.array(self._to_screen(p)) - m))
                 if d <= best_d:
                     best, best_d = (item, i), d
-        self._grab = best
-        return best is not None
+        return best
+
+    def grab(self, x: int, y: int) -> bool:
+        """A press at x, y: is it on a placed point? Then a drag moves that point."""
+        self._grab = self.point_at(x, y)
+        return self._grab is not None
+
+    def remove_at(self, x: int, y: int) -> bool:
+        """A right-click at x, y: delete the measurement whose point is there (an unfinished one
+        too). False if there is no point there."""
+        hit = self.point_at(x, y)
+        if hit is None:
+            return False
+        item = hit[0]
+        self.items.remove(item)
+        if self.current is item:
+            self.current = self.items[-1] if self.items else None
+        self._grab = None
+        self._dragging = False
+        self._update()
+        return True
 
     def drag_to(self, x: int, y: int):
         """The grabbed point follows the mouse (and snaps, like a new point)."""
