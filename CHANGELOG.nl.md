@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.31.0
+- **Meet van gat tot gat.** Meet een gat met **Cirkel**, en het middelpunt wordt een punt om naar te
+  springen, net als een hoek, ook al is het midden van een gat lege ruimte. Meet van middelpunt tot
+  middelpunt, van een gat tot een hoek of rand, of gebruik een middelpunt als hoekpunt van een hoek.
+  Met **ΔX ΔY ΔZ tonen** aan lees je af hoe ver een gat langs elke as van een rand ligt.
+  [Hoe het werkt](https://sevagjb.github.io/PrintView3D/nl/inspect.html#measure).
+- **Eén meting verwijderen**: klik met Meten aan met rechts op een geplaatst punt. Rechts slepen
+  verschuift nog steeds de weergave.
+- **Metingen blijven als je Meten uitzet.** Uitzetten verbergt ze alleen, zodat je andere functies
+  kunt gebruiken en daarna verder kunt meten. **Wissen**, het bestand sluiten of een ander openen
+  haalt ze weg.
+- **Nieuwe taal: Vereenvoudigd Chinees (简体中文).** Wordt automatisch gekozen op systemen in
+  Vereenvoudigd Chinees. De vaktermen voor 3D-printen moeten nog door een moedertaalspreker worden
+  nagekeken.
+- **Start sneller op Windows.** Bij het zoeken naar je slicers werd de hele lijst met geïnstalleerde
+  programma's 21 keer gelezen voordat het venster verscheen, en nog 7 keer voor elk bestand dat je
+  opende. Nu nog maar één keer. Start PrintView3D bij jou nog steeds traag? Start het dan één keer met
+  `--startup-timing`: het schrijft dan in `startup-timing.txt` in de map met instellingen hoe lang
+  elke stap duurde. Voeg dat bestand toe aan een issue. [Hoe](https://github.com/sevagjb/PrintView3D/blob/main/CONTRIBUTING.md).
+- **Dank aan [@falo2k](https://github.com/falo2k)** voor het vragen om alle drie de nieuwe functies
+  van Meten ([#92](https://github.com/sevagjb/PrintView3D/issues/92), [#93](https://github.com/sevagjb/PrintView3D/issues/93), [#94](https://github.com/sevagjb/PrintView3D/issues/94)) en het testen ervan,
+  en aan [@cj01036-ui](https://github.com/cj01036-ui) voor de Chinese vertaling
+  ([#91](https://github.com/sevagjb/PrintView3D/issues/91)).
+
 ## 0.30.3
 - **Klik met rechts op een knop op de werkbalk voor zijn instellingen.** Elke knop biedt één item dat
   Instellingen meteen bij zijn eigen opties opent: Thema → **Uiterlijk**, Schermafbeelding →
