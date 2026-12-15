@@ -121,7 +121,10 @@ Meten weer aanzet, tot je ze wist of een ander bestand opent. Sleep een geplaats
 **Magnetisch uitlijnen** (bij elke start aan) springt naar de dichtstbijzijnde hoek, het midden van een
 rand of een punt op een rand. Met een snede aan (Weergave → afsnijden) telt de omtrek van de snede ook
 als rand: haar hoeken, de middens van haar rechte stukken en elk punt erop, zodat je wanden en gaten in
-het model kunt meten. Alleen het deel dat je ziet telt mee. **Stippellijn** tekent de lijnen
+het model kunt meten. Alleen het deel dat je ziet telt mee. Het middelpunt van elke gemeten cirkel telt
+ook als hoek, al is het middelpunt van een gat lege ruimte: meet van gat tot gat, of van een gat tot een
+hoek of rand. Met **ΔX ΔY ΔZ tonen** aan lees je af hoe ver een gat langs elke as van een rand ligt. Een
+punt op een middelpunt blijft staan als je de cirkel daarna verandert. **Stippellijn** tekent de lijnen
 gestippeld. Hoe dik de lijnen zijn, stel je in bij **Instellingen → Weergave** (**Meetlijnen**).
 Waarden die elkaar zouden overlappen, zoals bij concentrische cirkels, komen boven elkaar te staan.
 **Weergave herstellen** laat je metingen staan. *Nieuw in PrintView3D 0.28; meten op de snede is nieuw

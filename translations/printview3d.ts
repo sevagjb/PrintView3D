@@ -1001,7 +1001,7 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
+        <source>Jumps to the nearest corner, the middle of an edge, a point on an edge of the model or the centre of a measured circle when the mouse is close to one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1574,7 +1574,7 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Click three points on the edge of a circle or hole.</source>
+        <source>Click three points on the edge of a circle or hole. Its centre can then be measured from.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -1001,8 +1001,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
-        <translation type="unfinished">Salta a la esquina más cercana, al punto medio de una arista o a un punto de una arista del modelo cuando el ratón está cerca de uno.</translation>
+        <source>Jumps to the nearest corner, the middle of an edge, a point on an edge of the model or the centre of a measured circle when the mouse is close to one.</source>
+        <translation type="unfinished">Salta a la esquina más cercana, al punto medio de una arista, a un punto de una arista del modelo o al centro de un círculo medido cuando el ratón está cerca de uno.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1574,8 +1574,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Click three points on the edge of a circle or hole.</source>
-        <translation type="unfinished">Haz clic en tres puntos del borde de un círculo o agujero.</translation>
+        <source>Click three points on the edge of a circle or hole. Its centre can then be measured from.</source>
+        <translation type="unfinished">Haz clic en tres puntos del borde de un círculo o agujero. Después puedes medir desde su centro.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -3011,6 +3011,14 @@
         <location filename="../src/printview3d/units.py"></location>
         <source>{v} cm³</source>
         <translation type="unfinished">{v} cm³</translation>
+    </message>
+    <message>
+        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
+        <translation type="vanished">Salta a la esquina más cercana, al punto medio de una arista o a un punto de una arista del modelo cuando el ratón está cerca de uno.</translation>
+    </message>
+    <message>
+        <source>Click three points on the edge of a circle or hole.</source>
+        <translation type="vanished">Haz clic en tres puntos del borde de un círculo o agujero.</translation>
     </message>
     <message>
         <source>Other</source>

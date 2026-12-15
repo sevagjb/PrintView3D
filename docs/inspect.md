@@ -113,7 +113,10 @@ come back when you turn it on again, until you clear them or open another file. 
 every start) jumps to the nearest corner, the middle of an edge or a point on an edge. With a cut
 on (View → Clip), the outline of the cut counts as an edge too: its corners, the middles of its
 straight runs and any point on it, so you can measure walls and holes inside the model. Only the
-part you can see is snapped to. **Dotted line**
+part you can see is snapped to. The centre of every circle you measured counts as a corner too,
+although a hole's centre is empty space: measure from hole to hole, or from a hole to a corner or
+an edge. With **Show ΔX ΔY ΔZ** on you can read how far a hole is from an edge along each axis.
+A point placed on a centre stays where it is if you change the circle afterwards. **Dotted line**
 draws the lines as dots. How thick the lines are is a slider in **Settings → Viewer**
 (**Measurement lines**). Values that would overlap, such as concentric circles, are stacked above
 each other. **Reset view** leaves your measurements in place. *New in PrintView3D 0.28; measuring on
