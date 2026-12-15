@@ -21,7 +21,14 @@ printtijd en het filamentverbruik, en stuurt het bestand met één klik naar Cre
 Bambu Studio, PrusaSlicer, Cura en andere. Ontwerp je in FreeCAD? Open het `.FCStd`-bestand en stuur het
 direct als model naar je slicer, zonder eerst een STL te exporteren.
 
-## Nieuw: je eigen werkbalk, controleren, meten en in je modellen kijken
+## Nieuw: van gat tot gat, je eigen werkbalk, controleren, meten en in je modellen kijken
+
+**Nieuw in 0.31: meet van gat tot gat.** Meet een gat als cirkel, en het middelpunt wordt een punt om
+naar te springen: meet van middelpunt tot middelpunt, of van een gat tot een hoek of rand. Ook nieuw:
+klik met rechts op een punt om de meting te verwijderen, metingen blijven als je Meten uitzet,
+Vereenvoudigd Chinees, en sneller starten op Windows. [Hoe het werkt](inspect.md#measure)
+
+![De inlaat en een schroefgat van een pomphuis gemeten als cirkels, en de afstand tussen hun middelpunten met ΔX ΔY ΔZ](assets/inside/measure-centres.nl.png)
 
 **Nieuw in 0.30: je eigen werkbalk.** Verberg de knoppen die je niet gebruikt, maak de weergaveknoppen
 korter tot een naam, een toets of een pictogram, en voeg ze samen tot één groep. Verborgen knoppen

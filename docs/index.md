@@ -21,7 +21,14 @@ file to Creality Print, OrcaSlicer, Bambu Studio, PrusaSlicer, Cura and others w
 Designing in FreeCAD? Open the `.FCStd` file and send it to your slicer as a model directly,
 without exporting an STL first.
 
-## New: your own toolbar, check, measure and look inside
+## New: hole to hole, your own toolbar, check, measure and look inside
+
+**New in 0.31: measure from hole to hole.** Measure a hole as a circle, and its centre becomes a
+point to snap to: measure from centre to centre, or from a hole to a corner or an edge. Also new:
+right-click a point to delete its measurement, measurements stay when you turn Measure off, Simplified
+Chinese, and a faster start on Windows. [How it works](inspect.md#measure)
+
+![The inlet and a screw hole of a pump housing measured as circles, and the distance between their centres with its ΔX ΔY ΔZ](assets/inside/measure-centres.png)
 
 **New in 0.30: your own toolbar.** Hide the buttons you don't use, shorten the view buttons to a
 name, a key or an icon, and join them into one group. Hidden buttons keep their keys, and everything

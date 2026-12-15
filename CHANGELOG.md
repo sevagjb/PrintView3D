@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.31.0
+- **Measure from hole to hole.** Measure a hole with **Circle**, and its centre becomes a point to
+  snap to, like a corner, even though the middle of a hole is empty space. Measure from centre to
+  centre, from a hole to a corner or an edge, or use a centre as the corner of an angle. With
+  **Show ΔX ΔY ΔZ** on you read how far a hole is from an edge along each axis.
+  [How it works](https://sevagjb.github.io/PrintView3D/inspect.html#measure).
+- **Delete one measurement**: with Measure on, right-click a placed point. Dragging with the right
+  button still moves the view.
+- **Measurements stay when you turn Measure off.** Turning it off only hides them, so you can use
+  other tools and come back to them. **Clear**, closing the file or opening another one removes them.
+- **New language: Simplified Chinese (简体中文).** Picked automatically on Simplified Chinese systems.
+  The specialised 3D printing terms still wait for a check by a native speaker.
+- **Starts faster on Windows.** Finding your slicers read the whole list of installed programs 21
+  times before the window appeared, and 7 more times for every file you opened. It now reads it
+  once. If PrintView3D still starts slowly for you, start it once with `--startup-timing`: it writes
+  how long each step took to `startup-timing.txt` in the settings folder. Please attach that file to
+  an issue. [How](https://github.com/sevagjb/PrintView3D/blob/main/CONTRIBUTING.md).
+- **Thanks to [@falo2k](https://github.com/falo2k)** for asking for all three Measure features
+  ([#92](https://github.com/sevagjb/PrintView3D/issues/92), [#93](https://github.com/sevagjb/PrintView3D/issues/93), [#94](https://github.com/sevagjb/PrintView3D/issues/94)) and for testing them, and to
+  [@cj01036-ui](https://github.com/cj01036-ui) for the Chinese translation ([#91](https://github.com/sevagjb/PrintView3D/issues/91)).
+
 ## 0.30.3
 - **Right-click a toolbar button for its settings.** Each button offers one item that opens Settings
   right at its own options: Theme → **Appearance**, Screenshot → **Files → Screenshots**, Open in

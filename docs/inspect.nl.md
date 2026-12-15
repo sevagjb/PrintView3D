@@ -101,7 +101,7 @@ staat bij **Details**. Vink een object uit om het te verbergen.
 
 ![De lijst Objecten met de maat van elk object](assets/inside/objects.nl.png)
 
-## Meten
+## Meten {#measure}
 
 De knop **Meten** naast **Weergave** (of <kbd>M</kbd>) opent het onderdeel Meten. Kies met de knoppen
 daarin wat je meet:
