@@ -656,6 +656,10 @@ class MainWindow(QMainWindow):
     def __init__(self, settings: Optional[Settings] = None):
         super().__init__()
         self.settings = settings or Settings()
+        # The default slicer as the Open in slicer button shows it: (id, name, program), looked for
+        # once. Finding slicers is slow on Windows (it reads the Installed apps list), and the
+        # button is updated many times: while the window is built, for every file, every theme.
+        self._slicer_choice: Optional[tuple] = None
         self.folder: Optional[dict] = None          # Open folder: {"path", "files"}
         self._folder_index = 0
         units.set_unit(self.settings.get("units", "mm"))       # before any length is shown
@@ -3834,7 +3838,9 @@ class MainWindow(QMainWindow):
             tr("Save the objects of this CAD file as STL files") if cad else
             tr("Save the objects of this 3MF project as STL files"))
 
-    def _update_slicer_button(self):
+    def _update_slicer_button(self, refresh: bool = False):
+        """The Open in slicer button's picture and text. refresh: look for the default slicer again
+        (after Settings, or when the slicer menu opens); otherwise the one found before is used."""
         freecad = self.current_kind == "freecad" and not self.showing_embedded
         # A 3D printer for slicers; the FreeCAD cube when the button opens FreeCAD.
         self.slicer_btn.setIcon(theme.tool_icon("freecad" if freecad else "slicer", on_accent=True, gap=True,
@@ -3844,7 +3850,9 @@ class MainWindow(QMainWindow):
             self.slicer_btn.setToolTip(tr("Open this file in FreeCAD") + ". "
                                        + tr("Use the arrow to send the model to a slicer as STL."))
             return
-        sid, name, _ = sl.resolve(self.settings)
+        if refresh or self._slicer_choice is None:
+            self._slicer_choice = sl.resolve(self.settings)
+        sid, name, _ = self._slicer_choice
         if sid:
             name = self._slicer_name(sid, name)
             self.slicer_btn.setText(tr("Open in {slicer}").format(slicer=name))
@@ -3856,8 +3864,11 @@ class MainWindow(QMainWindow):
 
     def _fill_slicer_menu(self):
         self.slicer_menu.clear()
-        default_id = sl.resolve(self.settings)[0]
         installed = sl.detect_installed(self.settings.get("slicer_paths") or {})
+        # Looked for again now: a slicer may have been installed or removed since the start.
+        self._slicer_choice = sl.resolve(self.settings, installed=installed)
+        default_id = self._slicer_choice[0]
+        self._update_slicer_button()
         custom = self.settings.get("custom_slicer") or {}
         entries = [(s.id, s.name) for s in sl.SLICERS if s.id in installed]
         if os.path.isfile(custom.get("path", "")):
@@ -4153,7 +4164,7 @@ class MainWindow(QMainWindow):
 
     def _settings_applied(self):
         """Settings saved (OK or Apply): show what changed."""
-        self._update_slicer_button()
+        self._update_slicer_button(refresh=True)
         if not self.settings.get("recent_preview", True):
             self.recent_preview.hide()            # Settings -> Viewer -> Start page: switched off
         self.apply_toolbar_layout()

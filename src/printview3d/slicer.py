@@ -142,22 +142,34 @@ def _exe_in_folder(s: Slicer, folder: str) -> list[str]:
     return [p for p in found if _usable(p)]
 
 
-def _registry_candidates(s: Slicer) -> list[str]:
-    if sys.platform != "win32":
-        return []
+# The "Installed apps" list (the registry's Uninstall keys) holds hundreds of programs, and reading
+# all of them is the slowest part of finding a slicer on Windows. It used to be read once for every
+# known slicer, and slicers were looked for several times while the window was being built, so
+# PrintView3D read that whole list dozens of times before it showed. detect_installed() and
+# resolve() now read it once per search (_one_reading) and look for every slicer in that copy.
+_uninstall_cache: Optional[list] = None
+_uninstall_depth = 0
+
+
+class _one_reading:
+    """Within this block, the Installed apps list is read from the registry at most once."""
+
+    def __enter__(self):
+        global _uninstall_depth
+        _uninstall_depth += 1
+
+    def __exit__(self, *_):
+        global _uninstall_depth, _uninstall_cache
+        _uninstall_depth -= 1
+        if _uninstall_depth == 0:
+            _uninstall_cache = None
+
+
+def _read_uninstall_entries() -> list[tuple[str, list[str]]]:
+    """(DisplayName, [DisplayIcon, InstallLocation]) of every program in Installed apps."""
     import winreg
 
-    out: list[str] = []
-    hives = (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE)
-    for hive in hives:
-        for exe in s.exe_names:
-            try:
-                with winreg.OpenKey(hive, rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{exe}") as k:
-                    out.append(str(winreg.QueryValueEx(k, "")[0]).strip('"'))
-            except OSError:
-                pass
-
-    name_re = re.compile(s.display_name, re.I)
+    out: list[tuple[str, list[str]]] = []
     roots = [
         (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
         (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
@@ -182,20 +194,53 @@ def _registry_candidates(s: Slicer) -> list[str]:
                             name = str(winreg.QueryValueEx(k, "DisplayName")[0])
                         except OSError:
                             continue
-                        if not name_re.search(name):
-                            continue
+                        values = []
                         for value in ("DisplayIcon", "InstallLocation"):
                             try:
-                                v = str(winreg.QueryValueEx(k, value)[0])
+                                values.append(str(winreg.QueryValueEx(k, value)[0]))
                             except OSError:
-                                continue
-                            v = v.split(",")[0].strip().strip('"')
-                            if v.lower().endswith(".exe") and _usable(v):
-                                out.append(v)
-                            else:
-                                out.extend(_exe_in_folder(s, v if os.path.isdir(v) else os.path.dirname(v)))
+                                pass
+                        out.append((name, values))
                 except OSError:
                     continue
+    return out
+
+
+def _uninstall_entries() -> list[tuple[str, list[str]]]:
+    """The Installed apps list: read now, or the copy read earlier in the same search."""
+    global _uninstall_cache
+    if _uninstall_depth == 0:
+        return _read_uninstall_entries()
+    if _uninstall_cache is None:
+        _uninstall_cache = _read_uninstall_entries()
+    return _uninstall_cache
+
+
+def _registry_candidates(s: Slicer) -> list[str]:
+    if sys.platform != "win32":
+        return []
+    import winreg
+
+    out: list[str] = []
+    hives = (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE)
+    for hive in hives:
+        for exe in s.exe_names:
+            try:
+                with winreg.OpenKey(hive, rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{exe}") as k:
+                    out.append(str(winreg.QueryValueEx(k, "")[0]).strip('"'))
+            except OSError:
+                pass
+
+    name_re = re.compile(s.display_name, re.I)
+    for name, values in _uninstall_entries():
+        if not name_re.search(name):
+            continue
+        for v in values:
+            v = v.split(",")[0].strip().strip('"')
+            if v.lower().endswith(".exe") and _usable(v):
+                out.append(v)
+            else:
+                out.extend(_exe_in_folder(s, v if os.path.isdir(v) else os.path.dirname(v)))
     return out
 
 
@@ -356,10 +401,11 @@ def detect_installed(manual_paths: Optional[dict] = None) -> dict[str, str]:
     """{slicer_id: exe path} for every known slicer that is installed."""
     manual_paths = manual_paths or {}
     found = {}
-    for s in SLICERS:
-        p = find_slicer(s.id, manual_paths.get(s.id, ""))
-        if p:
-            found[s.id] = p
+    with _one_reading():
+        for s in SLICERS:
+            p = find_slicer(s.id, manual_paths.get(s.id, ""))
+            if p:
+                found[s.id] = p
     return found
 
 
