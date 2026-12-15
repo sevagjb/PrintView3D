@@ -2001,8 +2001,9 @@ class MainWindow(QMainWindow):
             a.setText(self._with_key(self._measure_mode_label(kind), kind))
             a.setToolTip(self._measure_mode_tip(kind))
         self.measure_snap_cb.setText(tr("Snapping"))
-        self.measure_snap_cb.setToolTip(tr("Jumps to the nearest corner, the middle of an edge or a point on an "
-                                           "edge of the model when the mouse is close to one."))
+        self.measure_snap_cb.setToolTip(tr("Jumps to the nearest corner, the middle of an edge, a point on an "
+                                           "edge of the model or the centre of a measured circle when the mouse "
+                                           "is close to one."))
         self.measure_dotted_cb.setText(tr("Dotted line"))
         self.measure_dotted_cb.setToolTip(tr("Draws the measuring lines dotted."))
         self.measure_deltas_cb.setText(tr("Show ΔX ΔY ΔZ"))
@@ -3620,7 +3621,8 @@ class MainWindow(QMainWindow):
                 texts.append(labelled(tr("Measure"), {
                     "distance": tr("Click two points on the model."),
                     "angle": tr("Click three points: one side, the corner, the other side."),
-                    "circle": tr("Click three points on the edge of a circle or hole."),
+                    "circle": tr("Click three points on the edge of a circle or hole. Its centre can then be "
+                                 "measured from."),
                 }[self.measure.mode] + " " + tr("Drag a point to move it, drag elsewhere to turn the view.")))
             cuts = self._clip_cuts()
             parts = []

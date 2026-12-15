@@ -821,3 +821,128 @@ def test_kept_measurements_do_not_hold_on_to_a_closed_model(window):
     w.go_home()
     gc.collect()
     assert gone() is None                                # the measure tool kept no strong reference
+
+
+# ------------------------------------------------------------ #92: snap to a circle's centre
+def _ring(tmp_path):
+    """A flat ring: outer radius 10, a hole of radius 5 through it, 4 mm thick, centred on the
+    origin. Its corners lie every 10° (36 around), so (5, 0, 4), (0, 5, 4), (-5, 0, 4) on the top
+    edge of the hole are corners to click on."""
+    import pyvista as pv
+    disc = pv.Disc(center=(0, 0, 0), inner=5.0, outer=10.0, r_res=1, c_res=36)
+    ring = disc.extrude((0, 0, 4.0), capping=True).triangulate().clean()
+    path = str(tmp_path / "ring.stl")
+    ring.save(path)
+    return path
+
+
+def _measuring_ring(w, tmp_path, mode="circle"):
+    w.load_sync(_ring(tmp_path))
+    w.plotter.ren_win.SetSize(800, 600)
+    w.scene.set_view("top", render=True)
+    w.choose_measure_mode(mode)
+    w.plotter.render()
+    return w.measure
+
+
+def _hole(w):
+    for p in ((5.0, 0.0, 4.0), (0.0, 5.0, 4.0), (-5.0, 0.0, 4.0)):
+        _click(w, p)
+
+
+def test_a_measured_circle_has_a_centre(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    assert len(m.centres()) == 0
+    _hole(w)
+    c = m.centres()
+    assert c.shape == (1, 3) and np.allclose(c[0], (0, 0, 4), atol=1e-3)
+
+
+def test_the_centre_of_a_hole_can_be_clicked_with_nothing_under_the_mouse(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    w.choose_measure_mode("distance")
+    sx, sy = _screen(w, (0.0, 0.0, 4.0))
+    assert m._pick(sx + 3, sy - 2)[1] == "centre"        # the hole: no model under the mouse
+    m.click(sx + 3, sy - 2)
+    _click(w, (10.0, 0.0, 4.0))                          # to the outer edge
+    d = m.items[-1]
+    assert np.allclose(d.points[0], (0, 0, 4), atol=1e-3)
+    assert m.current_values()["distance"] == pytest.approx(10.0, abs=1e-3)
+
+
+def test_the_centre_is_shown_as_a_snap_while_hovering(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    sx, sy = _screen(w, (0.0, 0.0, 4.0))
+    m.hover(sx + 1, sy + 1)
+    assert m.hover_kind == "centre" and np.allclose(m.hover_point, (0, 0, 4), atol=1e-3)
+    assert m._hover_rgb["centre"] == m._hover_rgb["corner"]
+
+
+def test_centre_to_centre_of_two_circles(window):
+    w = window
+    m = _measuring(w, "circle")
+    _click(w, A)                                         # bottom face: centre (10, 10, 0)
+    _click(w, B)
+    _click(w, C)
+    _click(w, TOP)                                       # top face: centre (10, 10, 20)
+    _click(w, (20.0, 0.0, 20.0))
+    _click(w, D)
+    assert len(m.centres()) == 2
+    w.choose_measure_mode("distance")
+    for c in m.centres():
+        m.click(*_screen(w, c))
+    assert m.current_values()["distance"] == pytest.approx(20.0, abs=1e-3)
+    assert m.current_values()["dz"] == pytest.approx(20.0, abs=1e-3)
+
+
+def test_no_centre_snap_with_snapping_off(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    w.measure_snap_cb.setChecked(False)
+    sx, sy = _screen(w, (0.0, 0.0, 4.0))
+    assert m._pick(sx, sy) is None                       # the hole: nothing to click on
+
+
+def test_a_point_from_a_centre_does_not_follow_the_circle(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    w.choose_measure_mode("distance")
+    m.click(*_screen(w, (0.0, 0.0, 4.0)))
+    _click(w, (10.0, 0.0, 4.0))
+    circle = m.items[0]
+    sx, sy = _screen(w, (-5.0, 0.0, 4.0))
+    assert m.grab(sx, sy)
+    m.drag_to(*_screen(w, (-10.0, 0.0, 4.0)))            # onto the outer edge: another circle ...
+    m.drop()
+    assert not np.allclose(m.centres()[0], (0, 0, 4), atol=1e-3)
+    assert np.allclose(m.items[1].points[0], (0, 0, 4), atol=1e-3)     # ... the distance stays
+    assert circle.complete
+
+
+def test_a_circle_point_does_not_snap_to_its_own_centre(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    sx, sy = _screen(w, (-5.0, 0.0, 4.0))
+    assert m.grab(sx, sy)
+    cx, cy = _screen(w, (0.0, 0.0, 4.0))
+    assert m._pick(cx, cy) is None or m._pick(cx, cy)[1] != "centre"
+    m.drop()
+
+
+def test_angle_with_its_corner_on_a_centre(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    w.choose_measure_mode("angle")
+    _click(w, (10.0, 0.0, 4.0))
+    m.click(*_screen(w, (0.0, 0.0, 4.0)))
+    _click(w, (0.0, 10.0, 4.0))
+    assert m.current_values()["angle"] == pytest.approx(90.0, abs=1e-3)
