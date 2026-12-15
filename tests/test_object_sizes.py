@@ -124,7 +124,7 @@ def font_px(app, request):
 
 
 @pytest.mark.parametrize("font_px", [None, 21], indirect=True, ids=["platform-font", "21px"])
-@pytest.mark.parametrize("code", ["en", "ar", "nl", "de", "fr", "es", "ro"])
+@pytest.mark.parametrize("code", ["en", "ar", "nl", "de", "fr", "es", "ro", "zh_CN"])
 def test_side_panel_fits_its_view_in_every_language(app, tmp_path, code, font_px):
     """In 0.24.0 the Arabic panel was 345 px wide in a 294 px view: the long field name
     "ملف تعريف الخيط (الفلمنت)" did not wrap, and right-to-left cut the overflow off on the left.
