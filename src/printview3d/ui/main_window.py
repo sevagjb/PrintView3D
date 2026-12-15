@@ -3623,7 +3623,8 @@ class MainWindow(QMainWindow):
                     "angle": tr("Click three points: one side, the corner, the other side."),
                     "circle": tr("Click three points on the edge of a circle or hole. Its centre can then be "
                                  "measured from."),
-                }[self.measure.mode] + " " + tr("Drag a point to move it, drag elsewhere to turn the view.")))
+                }[self.measure.mode] + " " + tr("Drag a point to move it, right-click it to delete its "
+                                                 "measurement, drag elsewhere to turn the view.")))
             cuts = self._clip_cuts()
             parts = []
             if "face" in cuts:

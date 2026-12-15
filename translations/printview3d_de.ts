@@ -1579,8 +1579,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
-        <translation type="unfinished">Ziehe einen Punkt, um ihn zu verschieben; ziehe woanders, um die Ansicht zu drehen.</translation>
+        <source>Drag a point to move it, right-click it to delete its measurement, drag elsewhere to turn the view.</source>
+        <translation type="unfinished">Ziehe einen Punkt, um ihn zu verschieben; klicke ihn mit rechts an, um seine Messung zu löschen; ziehe woanders, um die Ansicht zu drehen.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -3011,6 +3011,10 @@
         <location filename="../src/printview3d/units.py"></location>
         <source>{v} cm³</source>
         <translation type="unfinished">{v} cm³</translation>
+    </message>
+    <message>
+        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
+        <translation type="vanished">Ziehe einen Punkt, um ihn zu verschieben; ziehe woanders, um die Ansicht zu drehen.</translation>
     </message>
     <message>
         <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>

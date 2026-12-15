@@ -111,7 +111,7 @@ Wireframe and X-ray stay on when you open the next model; the cuts and the measu
 
 - **Measure** (`M`, the button next to **View**): **Distance** (with ΔX ΔY ΔZ if you like),
   **Angle** and **Circle** (diameter and radius). A click places a point, a drag still turns the
-  view, and a placed point can be dragged. Points snap to corners and edges, and with a cut on also
+  view, and a placed point can be dragged, or right-clicked to delete its measurement. Points snap to corners and edges, and with a cut on also
   to the outline of the cut, so you can measure inside the model, and to the centre of a measured
   circle, so you can measure from hole to hole; the value is written next to
   every measurement, and **Clear** (`K`) removes them all. Turning Measure off only hides the

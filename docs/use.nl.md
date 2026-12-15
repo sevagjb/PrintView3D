@@ -111,7 +111,7 @@ Draadmodel en röntgen blijven aan als je het volgende model opent; de sneden en
 
 - **Meten** (`M`, de knop naast **Weergave**): **Afstand** (desgewenst met ΔX ΔY ΔZ), **Hoek** en
   **Cirkel** (diameter en straal). Een klik zet een punt, slepen draait nog steeds de weergave, en een
-  geplaatst punt kun je verslepen. Punten springen naar hoeken en randen, en met een snede aan ook
+  geplaatst punt kun je verslepen, of met rechts aanklikken om de meting te verwijderen. Punten springen naar hoeken en randen, en met een snede aan ook
   naar de omtrek van de snede, zodat je in het model kunt meten, en naar het middelpunt van een gemeten
   cirkel, zodat je van gat tot gat kunt meten; bij elke meting staat de waarde, en
   **Wissen** (`K`) haalt ze allemaal weg. Meten uitzetten verbergt de metingen alleen; als je het

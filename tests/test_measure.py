@@ -946,3 +946,108 @@ def test_angle_with_its_corner_on_a_centre(window, tmp_path):
     m.click(*_screen(w, (0.0, 0.0, 4.0)))
     _click(w, (0.0, 10.0, 4.0))
     assert m.current_values()["angle"] == pytest.approx(90.0, abs=1e-3)
+
+
+# ------------------------------------------------------------ #93: delete one measurement
+def test_remove_at_deletes_only_the_measurement_of_that_point(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    _click(w, C)
+    _click(w, D)
+    first, second = m.items
+    assert m.remove_at(*_screen(w, A))
+    assert m.items == [second] and m.current is second
+    assert len(m.label_texts) == 1 and m._lines_poly.GetNumberOfLines() == 1
+    assert w.measure_clear_btn.isEnabled()
+    assert m.remove_at(*_screen(w, D))
+    assert m.items == [] and m.current is None and not w.measure_clear_btn.isEnabled()
+
+
+def test_remove_at_on_nothing_deletes_nothing(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    assert not m.remove_at(*_screen(w, D))
+    assert len(m.items) == 1
+
+
+def test_an_unfinished_measurement_can_be_deleted_too(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    _click(w, C)                                         # a second one, not finished
+    assert m.remove_at(*_screen(w, C))
+    assert len(m.items) == 1 and m.items[0].complete
+    _click(w, C)                                         # the next click starts a new one
+    assert len(m.items) == 2 and not m.items[1].complete
+
+
+def test_right_click_on_a_placed_point_deletes_its_measurement(window, monkeypatch):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    pos = [_screen(w, B)]
+    _patch_iren(w, monkeypatch, pos)
+    before = np.array(w.plotter.camera.position)
+    w.controls._right_down()
+    assert w.controls.mode == "measure_remove"
+    pos[0] = (pos[0][0] + 1, pos[0][1] + 1)              # a wobble is still a click
+    w.controls._move()
+    w.controls._button_up()
+    assert m.items == [] and w.controls.mode is None
+    assert np.allclose(before, w.plotter.camera.position)
+
+
+def test_right_drag_from_a_placed_point_still_pans_and_deletes_nothing(window, monkeypatch):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    pos = [_screen(w, B)]
+    _patch_iren(w, monkeypatch, pos)
+    before = np.array(w.plotter.camera.position)
+    w.controls._right_down()
+    pos[0] = (pos[0][0] + 60, pos[0][1])
+    w.controls._move()
+    assert w.controls.mode == "pan"
+    w.controls._button_up()
+    assert len(m.items) == 1
+    assert not np.allclose(before, w.plotter.camera.position)
+
+
+def test_right_click_away_from_the_points_pans_as_always(window, monkeypatch):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    pos = [_screen(w, D)]
+    _patch_iren(w, monkeypatch, pos)
+    w.controls._right_down()
+    assert w.controls.mode == "pan"
+    w.controls._button_up()
+    assert len(m.items) == 1
+
+
+def test_right_click_with_measure_off_only_pans(window, monkeypatch):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    w.act_measure.setChecked(False)
+    pos = [_screen(w, B)]
+    _patch_iren(w, monkeypatch, pos)
+    w.controls._right_down()
+    assert w.controls.mode == "pan"
+    w.controls._button_up()
+    assert len(m.items) == 1                             # kept (#94), not deleted
+
+
+def test_the_hint_says_how_to_delete_a_measurement(window):
+    w = window
+    _measuring(w)
+    assert any("right-click" in t for t in w.hints.texts)
