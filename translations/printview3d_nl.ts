@@ -1001,8 +1001,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
-        <translation>Springt naar de dichtstbijzijnde hoek, het midden van een rand of een punt op een rand van het model als de muis er dichtbij is.</translation>
+        <source>Jumps to the nearest corner, the middle of an edge, a point on an edge of the model or the centre of a measured circle when the mouse is close to one.</source>
+        <translation>Springt naar de dichtstbijzijnde hoek, het midden van een rand, een punt op een rand van het model of het middelpunt van een gemeten cirkel als de muis er dichtbij is.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1574,13 +1574,13 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Click three points on the edge of a circle or hole.</source>
-        <translation>Klik op drie punten op de rand van een cirkel of gat.</translation>
+        <source>Click three points on the edge of a circle or hole. Its centre can then be measured from.</source>
+        <translation>Klik op drie punten op de rand van een cirkel of gat. Vanaf het middelpunt kun je daarna verder meten.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
-        <translation>Sleep een punt om het te verplaatsen, sleep elders om de weergave te draaien.</translation>
+        <source>Drag a point to move it, right-click it to delete its measurement, drag elsewhere to turn the view.</source>
+        <translation>Sleep een punt om het te verplaatsen, klik er met rechts op om de meting te verwijderen, sleep elders om de weergave te draaien.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -3011,6 +3011,18 @@
         <location filename="../src/printview3d/units.py"></location>
         <source>{v} cm³</source>
         <translation>{v} cm³</translation>
+    </message>
+    <message>
+        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
+        <translation type="vanished">Sleep een punt om het te verplaatsen, sleep elders om de weergave te draaien.</translation>
+    </message>
+    <message>
+        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
+        <translation type="vanished">Springt naar de dichtstbijzijnde hoek, het midden van een rand of een punt op een rand van het model als de muis er dichtbij is.</translation>
+    </message>
+    <message>
+        <source>Click three points on the edge of a circle or hole.</source>
+        <translation type="vanished">Klik op drie punten op de rand van een cirkel of gat.</translation>
     </message>
     <message>
         <source>Other</source>

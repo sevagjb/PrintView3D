@@ -1001,8 +1001,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
-        <translation type="unfinished">Sare la cel mai apropiat colț, la mijlocul unei muchii sau la un punct de pe o muchie a modelului când mouse-ul este aproape de unul.</translation>
+        <source>Jumps to the nearest corner, the middle of an edge, a point on an edge of the model or the centre of a measured circle when the mouse is close to one.</source>
+        <translation type="unfinished">Sare la cel mai apropiat colț, la mijlocul unei muchii, la un punct de pe o muchie a modelului sau la centrul unui cerc măsurat când mouse-ul este aproape de unul.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1574,13 +1574,13 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Click three points on the edge of a circle or hole.</source>
-        <translation type="unfinished">Fă clic pe trei puncte de pe marginea unui cerc sau a unei găuri.</translation>
+        <source>Click three points on the edge of a circle or hole. Its centre can then be measured from.</source>
+        <translation type="unfinished">Fă clic pe trei puncte de pe marginea unui cerc sau a unei găuri. Apoi poți măsura pornind de la centrul lui.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
-        <translation type="unfinished">Trage un punct ca să-l muți, trage în altă parte ca să rotești vederea.</translation>
+        <source>Drag a point to move it, right-click it to delete its measurement, drag elsewhere to turn the view.</source>
+        <translation type="unfinished">Trage un punct ca să-l muți, fă clic dreapta pe el ca să-i ștergi măsurătoarea, trage în altă parte ca să rotești vederea.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -3011,6 +3011,18 @@
         <location filename="../src/printview3d/units.py"></location>
         <source>{v} cm³</source>
         <translation>{v} cm³</translation>
+    </message>
+    <message>
+        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
+        <translation type="vanished">Trage un punct ca să-l muți, trage în altă parte ca să rotești vederea.</translation>
+    </message>
+    <message>
+        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
+        <translation type="vanished">Sare la cel mai apropiat colț, la mijlocul unei muchii sau la un punct de pe o muchie a modelului când mouse-ul este aproape de unul.</translation>
+    </message>
+    <message>
+        <source>Click three points on the edge of a circle or hole.</source>
+        <translation type="vanished">Fă clic pe trei puncte de pe marginea unui cerc sau a unei găuri.</translation>
     </message>
     <message>
         <source>Other</source>

@@ -116,11 +116,16 @@ Zolang Meten aan staat, staat onderaan de 3D-weergave hoe het gekozen gereedscha
 (de hints van het afsnijden beginnen met *Snede:*, zodat twee tegelijk uit elkaar te houden zijn). Een
 klik zet een punt, slepen draait nog steeds de weergave, zodat je het model tussen de punten kunt
 draaien. Voltooide metingen blijven staan met hun waarde ernaast, en de volgende klik begint een nieuwe;
-**Wissen** (<kbd>K</kbd>) haalt ze allemaal weg. Sleep een geplaatst punt om het te verplaatsen.
+**Wissen** (<kbd>K</kbd>) haalt ze allemaal weg. Meten uitzetten verbergt ze alleen: ze komen terug als je
+Meten weer aanzet, tot je ze wist of een ander bestand opent. Sleep een geplaatst punt om het te verplaatsen;
+klik er met rechts op om alleen die meting te verwijderen (rechts slepen verschuift nog steeds de weergave).
 **Magnetisch uitlijnen** (bij elke start aan) springt naar de dichtstbijzijnde hoek, het midden van een
 rand of een punt op een rand. Met een snede aan (Weergave → afsnijden) telt de omtrek van de snede ook
 als rand: haar hoeken, de middens van haar rechte stukken en elk punt erop, zodat je wanden en gaten in
-het model kunt meten. Alleen het deel dat je ziet telt mee. **Stippellijn** tekent de lijnen
+het model kunt meten. Alleen het deel dat je ziet telt mee. Het middelpunt van elke gemeten cirkel telt
+ook als hoek, al is het middelpunt van een gat lege ruimte: meet van gat tot gat, of van een gat tot een
+hoek of rand. Met **ΔX ΔY ΔZ tonen** aan lees je af hoe ver een gat langs elke as van een rand ligt. Een
+punt op een middelpunt blijft staan als je de cirkel daarna verandert. **Stippellijn** tekent de lijnen
 gestippeld. Hoe dik de lijnen zijn, stel je in bij **Instellingen → Weergave** (**Meetlijnen**).
 Waarden die elkaar zouden overlappen, zoals bij concentrische cirkels, komen boven elkaar te staan.
 **Weergave herstellen** laat je metingen staan. *Nieuw in PrintView3D 0.28; meten op de snede is nieuw
@@ -132,6 +137,12 @@ Met een snede aan kun je ook op de omtrek van de snede meten, hier de diameter v
 ervoor, doorgesneden op 25 mm:
 
 ![Van boven afsnijden door het pomphuis: de diameter van de kamer (44 mm) en de wand van 10 mm ervoor, gemeten op de omtrek van de snede](assets/inside/measure-cut.nl.png)
+
+Van gat tot gat: meet elk gat als **Cirkel** en meet daarna een **Afstand** van middelpunt tot
+middelpunt. Hier liggen de inlaat en een schroefgat 61,08 mm uit elkaar, 55,50 mm langs X en 25,50 mm
+langs Y:
+
+![De inlaat en een schroefgat gemeten als cirkels, en de afstand tussen hun middelpunten met ΔX ΔY ΔZ](assets/inside/measure-centres.nl.png)
 
 ## Kleuren en het zijpaneel
 

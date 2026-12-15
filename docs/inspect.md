@@ -108,11 +108,16 @@ measure with the buttons in it:
 
 How to use the chosen tool is written at the bottom of the 3D view while Measure is on, after *Measure:* (the hints of Clip start with *Clip:*, so two at once stay apart). A click places a point, a drag still turns the view, so you can turn the model between points.
 Finished measurements stay on screen with their value written next to them, and the next click
-starts another; **Clear** (<kbd>K</kbd>) removes them all. Drag a placed point to move it. **Snapping** (on at
+starts another; **Clear** (<kbd>K</kbd>) removes them all. Turning Measure off only hides them: they
+come back when you turn it on again, until you clear them or open another file. Drag a placed point to move it;
+right-click it to delete that one measurement (a right-drag still pans the view). **Snapping** (on at
 every start) jumps to the nearest corner, the middle of an edge or a point on an edge. With a cut
 on (View → Clip), the outline of the cut counts as an edge too: its corners, the middles of its
 straight runs and any point on it, so you can measure walls and holes inside the model. Only the
-part you can see is snapped to. **Dotted line**
+part you can see is snapped to. The centre of every circle you measured counts as a corner too,
+although a hole's centre is empty space: measure from hole to hole, or from a hole to a corner or
+an edge. With **Show ΔX ΔY ΔZ** on you can read how far a hole is from an edge along each axis.
+A point placed on a centre stays where it is if you change the circle afterwards. **Dotted line**
 draws the lines as dots. How thick the lines are is a slider in **Settings → Viewer**
 (**Measurement lines**). Values that would overlap, such as concentric circles, are stacked above
 each other. **Reset view** leaves your measurements in place. *New in PrintView3D 0.28; measuring on
@@ -124,6 +129,11 @@ With a cut on, the outline of the cut can be measured too, here the chamber's di
 in front of it, cut through at 25 mm:
 
 ![Clip from the top through the pump housing: the chamber's diameter (44 mm) and the 10 mm wall in front of it, measured on the outline of the cut](assets/inside/measure-cut.png)
+
+From hole to hole: measure each hole as a **Circle**, then measure a **Distance** from centre to
+centre. Here the inlet and a screw hole are 61.08 mm apart, 55.50 mm along X and 25.50 mm along Y:
+
+![The inlet and a screw hole measured as circles, and the distance between their centres with its ΔX ΔY ΔZ](assets/inside/measure-centres.png)
 
 ## Colours and the side panel
 

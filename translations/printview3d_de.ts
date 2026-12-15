@@ -1001,8 +1001,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
-        <translation type="unfinished">Springt zur nächsten Ecke, zur Mitte einer Kante oder zu einem Punkt auf einer Kante des Modells, wenn die Maus in der Nähe ist.</translation>
+        <source>Jumps to the nearest corner, the middle of an edge, a point on an edge of the model or the centre of a measured circle when the mouse is close to one.</source>
+        <translation type="unfinished">Springt zur nächsten Ecke, zur Mitte einer Kante, zu einem Punkt auf einer Kante des Modells oder zum Mittelpunkt eines gemessenen Kreises, wenn die Maus in der Nähe ist.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1574,13 +1574,13 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Click three points on the edge of a circle or hole.</source>
-        <translation type="unfinished">Klicke drei Punkte auf dem Rand eines Kreises oder Lochs an.</translation>
+        <source>Click three points on the edge of a circle or hole. Its centre can then be measured from.</source>
+        <translation type="unfinished">Klicke drei Punkte auf dem Rand eines Kreises oder Lochs an. Von seinem Mittelpunkt aus kannst du danach weiter messen.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
-        <translation type="unfinished">Ziehe einen Punkt, um ihn zu verschieben; ziehe woanders, um die Ansicht zu drehen.</translation>
+        <source>Drag a point to move it, right-click it to delete its measurement, drag elsewhere to turn the view.</source>
+        <translation type="unfinished">Ziehe einen Punkt, um ihn zu verschieben; klicke ihn mit rechts an, um seine Messung zu löschen; ziehe woanders, um die Ansicht zu drehen.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -3011,6 +3011,18 @@
         <location filename="../src/printview3d/units.py"></location>
         <source>{v} cm³</source>
         <translation type="unfinished">{v} cm³</translation>
+    </message>
+    <message>
+        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
+        <translation type="vanished">Ziehe einen Punkt, um ihn zu verschieben; ziehe woanders, um die Ansicht zu drehen.</translation>
+    </message>
+    <message>
+        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
+        <translation type="vanished">Springt zur nächsten Ecke, zur Mitte einer Kante oder zu einem Punkt auf einer Kante des Modells, wenn die Maus in der Nähe ist.</translation>
+    </message>
+    <message>
+        <source>Click three points on the edge of a circle or hole.</source>
+        <translation type="vanished">Klicke drei Punkte auf dem Rand eines Kreises oder Lochs an.</translation>
     </message>
     <message>
         <source>Other</source>

@@ -1001,8 +1001,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
-        <translation type="unfinished">Saute au coin le plus proche, au milieu d&apos;une arête ou à un point d&apos;une arête du modèle quand la souris en est proche.</translation>
+        <source>Jumps to the nearest corner, the middle of an edge, a point on an edge of the model or the centre of a measured circle when the mouse is close to one.</source>
+        <translation type="unfinished">Saute au coin le plus proche, au milieu d&apos;une arête, à un point d&apos;une arête du modèle ou au centre d&apos;un cercle mesuré quand la souris en est proche.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1574,13 +1574,13 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Click three points on the edge of a circle or hole.</source>
-        <translation type="unfinished">Cliquez sur trois points du bord d&apos;un cercle ou d&apos;un trou.</translation>
+        <source>Click three points on the edge of a circle or hole. Its centre can then be measured from.</source>
+        <translation type="unfinished">Cliquez sur trois points du bord d&apos;un cercle ou d&apos;un trou. Vous pouvez ensuite mesurer à partir de son centre.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
-        <translation type="unfinished">Faites glisser un point pour le déplacer, glissez ailleurs pour faire pivoter la vue.</translation>
+        <source>Drag a point to move it, right-click it to delete its measurement, drag elsewhere to turn the view.</source>
+        <translation type="unfinished">Faites glisser un point pour le déplacer, faites un clic droit dessus pour supprimer sa mesure, glissez ailleurs pour faire pivoter la vue.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -3011,6 +3011,18 @@
         <location filename="../src/printview3d/units.py"></location>
         <source>{v} cm³</source>
         <translation type="unfinished">{v} cm³</translation>
+    </message>
+    <message>
+        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
+        <translation type="vanished">Faites glisser un point pour le déplacer, glissez ailleurs pour faire pivoter la vue.</translation>
+    </message>
+    <message>
+        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
+        <translation type="vanished">Saute au coin le plus proche, au milieu d&apos;une arête ou à un point d&apos;une arête du modèle quand la souris en est proche.</translation>
+    </message>
+    <message>
+        <source>Click three points on the edge of a circle or hole.</source>
+        <translation type="vanished">Cliquez sur trois points du bord d&apos;un cercle ou d&apos;un trou.</translation>
     </message>
     <message>
         <source>Other</source>

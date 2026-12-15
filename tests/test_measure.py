@@ -737,3 +737,317 @@ def test_measurements_and_cuts_go_when_a_zip_shows_all_side_by_side(window, tmp_
     w.zip_show_all(sync=True)
     assert m.items == [] and m.label_texts == []
     assert not w.act_clip.isChecked() and w.scene.clip_z is None
+
+
+# ------------------------------------------------------------ #94: kept while Measure is off
+def test_measurements_are_kept_when_measure_is_turned_off_and_on(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    _click(w, C)
+    _click(w, D)
+    w.act_measure.setChecked(False)
+    assert not m.active and len(m.items) == 2
+    assert not m._ren.GetDraw() and not m._ren_top.GetDraw()           # hidden from the view
+    w.act_measure.setChecked(True)
+    assert m.active and len(m.items) == 2
+    assert np.allclose(m.items[1].points[1], D, atol=1e-3)
+    assert len(m.label_texts) == 2 and m._lines_poly.GetNumberOfLines() == 2
+    assert w.measure_clear_btn.isEnabled()
+    _click(w, A)                                         # and can be added to
+    _click(w, C)
+    assert len(m.items) == 3
+
+
+def test_turning_measure_off_drops_only_an_unfinished_measurement(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    _click(w, C)                                         # a second one, not finished
+    w.act_measure.setChecked(False)
+    w.act_measure.setChecked(True)
+    assert len(m.items) == 1 and m.items[0].complete
+    assert m.current is m.items[0]
+
+
+def test_clear_still_removes_them_all(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    w.act_measure.setChecked(False)
+    w.act_measure.setChecked(True)
+    w.measure_clear_btn.click()
+    assert m.items == [] and not w.measure_clear_btn.isEnabled()
+    w.act_measure.setChecked(False)
+    w.act_measure.setChecked(True)
+    assert m.items == []
+
+
+def test_another_model_opened_while_measure_is_off_drops_the_measurements(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    w.act_measure.setChecked(False)
+    w.load_sync(CUBE)                                    # another file (here: the same one again)
+    assert m.items == []
+    w.plotter.ren_win.SetSize(800, 600)
+    w.scene.set_view("iso", render=True)
+    w.act_measure.setChecked(True)
+    assert m.items == [] and m.label_texts == []
+
+
+def test_closing_the_file_drops_the_measurements(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    w.go_home()
+    assert not m.active and m.items == []
+
+
+def test_kept_measurements_do_not_hold_on_to_a_closed_model(window):
+    import gc
+    import weakref
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    w.act_measure.setChecked(False)
+    gone = weakref.ref(w.scene.model_actors[0])
+    w.go_home()
+    gc.collect()
+    assert gone() is None                                # the measure tool kept no strong reference
+
+
+# ------------------------------------------------------------ #92: snap to a circle's centre
+def _ring(tmp_path):
+    """A flat ring: outer radius 10, a hole of radius 5 through it, 4 mm thick, centred on the
+    origin. Its corners lie every 10° (36 around), so (5, 0, 4), (0, 5, 4), (-5, 0, 4) on the top
+    edge of the hole are corners to click on."""
+    import pyvista as pv
+    disc = pv.Disc(center=(0, 0, 0), inner=5.0, outer=10.0, r_res=1, c_res=36)
+    ring = disc.extrude((0, 0, 4.0), capping=True).triangulate().clean()
+    path = str(tmp_path / "ring.stl")
+    ring.save(path)
+    return path
+
+
+def _measuring_ring(w, tmp_path, mode="circle"):
+    w.load_sync(_ring(tmp_path))
+    w.plotter.ren_win.SetSize(800, 600)
+    w.scene.set_view("top", render=True)
+    w.choose_measure_mode(mode)
+    w.plotter.render()
+    return w.measure
+
+
+def _hole(w):
+    for p in ((5.0, 0.0, 4.0), (0.0, 5.0, 4.0), (-5.0, 0.0, 4.0)):
+        _click(w, p)
+
+
+def test_a_measured_circle_has_a_centre(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    assert len(m.centres()) == 0
+    _hole(w)
+    c = m.centres()
+    assert c.shape == (1, 3) and np.allclose(c[0], (0, 0, 4), atol=1e-3)
+
+
+def test_the_centre_of_a_hole_can_be_clicked_with_nothing_under_the_mouse(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    w.choose_measure_mode("distance")
+    sx, sy = _screen(w, (0.0, 0.0, 4.0))
+    assert m._pick(sx + 3, sy - 2)[1] == "centre"        # the hole: no model under the mouse
+    m.click(sx + 3, sy - 2)
+    _click(w, (10.0, 0.0, 4.0))                          # to the outer edge
+    d = m.items[-1]
+    assert np.allclose(d.points[0], (0, 0, 4), atol=1e-3)
+    assert m.current_values()["distance"] == pytest.approx(10.0, abs=1e-3)
+
+
+def test_the_centre_is_shown_as_a_snap_while_hovering(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    sx, sy = _screen(w, (0.0, 0.0, 4.0))
+    m.hover(sx + 1, sy + 1)
+    assert m.hover_kind == "centre" and np.allclose(m.hover_point, (0, 0, 4), atol=1e-3)
+    assert m._hover_rgb["centre"] == m._hover_rgb["corner"]
+
+
+def test_centre_to_centre_of_two_circles(window):
+    w = window
+    m = _measuring(w, "circle")
+    _click(w, A)                                         # bottom face: centre (10, 10, 0)
+    _click(w, B)
+    _click(w, C)
+    _click(w, TOP)                                       # top face: centre (10, 10, 20)
+    _click(w, (20.0, 0.0, 20.0))
+    _click(w, D)
+    assert len(m.centres()) == 2
+    w.choose_measure_mode("distance")
+    for c in m.centres():
+        m.click(*_screen(w, c))
+    assert m.current_values()["distance"] == pytest.approx(20.0, abs=1e-3)
+    assert m.current_values()["dz"] == pytest.approx(20.0, abs=1e-3)
+
+
+def test_no_centre_snap_with_snapping_off(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    w.measure_snap_cb.setChecked(False)
+    sx, sy = _screen(w, (0.0, 0.0, 4.0))
+    assert m._pick(sx, sy) is None                       # the hole: nothing to click on
+
+
+def test_a_point_from_a_centre_does_not_follow_the_circle(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    w.choose_measure_mode("distance")
+    m.click(*_screen(w, (0.0, 0.0, 4.0)))
+    _click(w, (10.0, 0.0, 4.0))
+    circle = m.items[0]
+    sx, sy = _screen(w, (-5.0, 0.0, 4.0))
+    assert m.grab(sx, sy)
+    m.drag_to(*_screen(w, (-10.0, 0.0, 4.0)))            # onto the outer edge: another circle ...
+    m.drop()
+    assert not np.allclose(m.centres()[0], (0, 0, 4), atol=1e-3)
+    assert np.allclose(m.items[1].points[0], (0, 0, 4), atol=1e-3)     # ... the distance stays
+    assert circle.complete
+
+
+def test_a_circle_point_does_not_snap_to_its_own_centre(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    sx, sy = _screen(w, (-5.0, 0.0, 4.0))
+    assert m.grab(sx, sy)
+    cx, cy = _screen(w, (0.0, 0.0, 4.0))
+    assert m._pick(cx, cy) is None or m._pick(cx, cy)[1] != "centre"
+    m.drop()
+
+
+def test_angle_with_its_corner_on_a_centre(window, tmp_path):
+    w = window
+    m = _measuring_ring(w, tmp_path)
+    _hole(w)
+    w.choose_measure_mode("angle")
+    _click(w, (10.0, 0.0, 4.0))
+    m.click(*_screen(w, (0.0, 0.0, 4.0)))
+    _click(w, (0.0, 10.0, 4.0))
+    assert m.current_values()["angle"] == pytest.approx(90.0, abs=1e-3)
+
+
+# ------------------------------------------------------------ #93: delete one measurement
+def test_remove_at_deletes_only_the_measurement_of_that_point(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    _click(w, C)
+    _click(w, D)
+    first, second = m.items
+    assert m.remove_at(*_screen(w, A))
+    assert m.items == [second] and m.current is second
+    assert len(m.label_texts) == 1 and m._lines_poly.GetNumberOfLines() == 1
+    assert w.measure_clear_btn.isEnabled()
+    assert m.remove_at(*_screen(w, D))
+    assert m.items == [] and m.current is None and not w.measure_clear_btn.isEnabled()
+
+
+def test_remove_at_on_nothing_deletes_nothing(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    assert not m.remove_at(*_screen(w, D))
+    assert len(m.items) == 1
+
+
+def test_an_unfinished_measurement_can_be_deleted_too(window):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    _click(w, C)                                         # a second one, not finished
+    assert m.remove_at(*_screen(w, C))
+    assert len(m.items) == 1 and m.items[0].complete
+    _click(w, C)                                         # the next click starts a new one
+    assert len(m.items) == 2 and not m.items[1].complete
+
+
+def test_right_click_on_a_placed_point_deletes_its_measurement(window, monkeypatch):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    pos = [_screen(w, B)]
+    _patch_iren(w, monkeypatch, pos)
+    before = np.array(w.plotter.camera.position)
+    w.controls._right_down()
+    assert w.controls.mode == "measure_remove"
+    pos[0] = (pos[0][0] + 1, pos[0][1] + 1)              # a wobble is still a click
+    w.controls._move()
+    w.controls._button_up()
+    assert m.items == [] and w.controls.mode is None
+    assert np.allclose(before, w.plotter.camera.position)
+
+
+def test_right_drag_from_a_placed_point_still_pans_and_deletes_nothing(window, monkeypatch):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    pos = [_screen(w, B)]
+    _patch_iren(w, monkeypatch, pos)
+    before = np.array(w.plotter.camera.position)
+    w.controls._right_down()
+    pos[0] = (pos[0][0] + 60, pos[0][1])
+    w.controls._move()
+    assert w.controls.mode == "pan"
+    w.controls._button_up()
+    assert len(m.items) == 1
+    assert not np.allclose(before, w.plotter.camera.position)
+
+
+def test_right_click_away_from_the_points_pans_as_always(window, monkeypatch):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    pos = [_screen(w, D)]
+    _patch_iren(w, monkeypatch, pos)
+    w.controls._right_down()
+    assert w.controls.mode == "pan"
+    w.controls._button_up()
+    assert len(m.items) == 1
+
+
+def test_right_click_with_measure_off_only_pans(window, monkeypatch):
+    w = window
+    m = _measuring(w)
+    _click(w, A)
+    _click(w, B)
+    w.act_measure.setChecked(False)
+    pos = [_screen(w, B)]
+    _patch_iren(w, monkeypatch, pos)
+    w.controls._right_down()
+    assert w.controls.mode == "pan"
+    w.controls._button_up()
+    assert len(m.items) == 1                             # kept (#94), not deleted
+
+
+def test_the_hint_says_how_to_delete_a_measurement(window):
+    w = window
+    _measuring(w)
+    assert any("right-click" in t for t in w.hints.texts)

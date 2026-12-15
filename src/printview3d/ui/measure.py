@@ -9,12 +9,20 @@ How it works
   * A click on the model places a point; a click on nothing does nothing. While a measurement is
     unfinished, the line (or angle, or circle) follows the mouse and its value is live. Finished
     measurements stay on screen; the next click starts another one. Clear removes them all.
+  * Turning Measure off hides the measurements, turning it on shows them again (#94): you can
+    switch to another tool and come back. Only Clear, or another model, removes them. The tool
+    remembers which parts they were made on (weak references, so a closed file is not kept in
+    memory), and refresh_model() drops them when other parts are shown.
   * A click is a point, a drag still turns the view (camera_controls.py tells them apart), so you
     can turn the model between two points. A drag that starts on a placed point moves that point
-    instead.
+    instead. A right-click on a placed point deletes its measurement (#93); a right-drag still pans.
   * The value is written next to the line, the angle's arc and the circle.
   * Snapping: first to the model's corners (vertices), then to the middle of an edge, then to
-    the nearest point on an edge. Only the corners and edges of the triangle under the mouse are
+    the nearest point on an edge. The centre of every finished circle counts as a corner too (#92),
+    so holes can be measured to each other and to the model's corners and edges. A hole's centre
+    is empty space, so it is found like the outline of a cut: by its place on the screen, also
+    with nothing under the mouse and when the hole's wall is in front of it. A point placed there
+    is a copy: it does not move when the circle is changed later. Only the corners and edges of the triangle under the mouse are
     looked at, and only real edges of the model: the diagonals that split a flat face into
     triangles and the edges inside a smooth curve are not edges.
   * Speed: finding the point under the mouse on every mouse move would walk every triangle, which
@@ -33,6 +41,7 @@ the side panel) and one to ask for a redraw.
 from __future__ import annotations
 
 import math
+import weakref
 from typing import Callable, NamedTuple, Optional
 
 import numpy as np
@@ -385,6 +394,7 @@ class MeasureTool:
         self._grab: Optional[tuple] = None           # (item, index of its point) under the press
         self._dragging = False
         self._locators: dict = {}                    # id(actor) -> (actor, its mesh, locator)
+        self._shown: list = []                       # weak references to the parts measured on
         self._picker = vtkCellPicker()
         self._picker.SetTolerance(0.0005)
         self._ren: Optional[vtkRenderer] = None
@@ -396,8 +406,8 @@ class MeasureTool:
         self._line_rgb = LINE_RGB
         self._label_rgb = (255, 255, 255)
         self._label_bg = (15, 20, 25)
-        self._hover_rgb = {"corner": (44, 193, 178), "mid": (79, 208, 195), "edge": (255, 255, 255),
-                           "free": (190, 190, 190)}
+        self._hover_rgb = {"corner": (44, 193, 178), "centre": (44, 193, 178), "mid": (79, 208, 195),
+                           "edge": (255, 255, 255), "free": (190, 190, 190)}
         self._solid_src: list = []                # the lines before dotting
         self._dots_for = None                     # the view the dots were made for
         self._label_items: list = []              # (anchor, width, height) of the values shown
@@ -411,8 +421,8 @@ class MeasureTool:
 
     # ------------------------------------------------------------ on / off
     def start(self):
+        """Measure on: the measurements made before (on the same model) come back."""
         self.active = True
-        self._reset()
         self._ensure_overlay()
         self._ren.SetDraw(True)
         self._ren_top.SetDraw(True)
@@ -420,9 +430,16 @@ class MeasureTool:
         self._update()
 
     def stop(self):
+        """Measure off: the measurements are hidden, not removed (Clear removes them). A
+        measurement that is not finished is dropped, as when the kind of measurement changes."""
         self.active = False
-        self._reset()
-        self._locators = {}
+        if self.items and not self.items[-1].complete:
+            self.items.pop()
+            self.current = self.items[-1] if self.items else None
+        self.hover_point = None
+        self._grab = None
+        self._dragging = False
+        self._locators = {}                          # built again at the next start
         if self._ren is not None:
             self._ren.SetDraw(False)
             self._ren_top.SetDraw(False)
@@ -447,8 +464,8 @@ class MeasureTool:
         self._line_rgb = _rgb(t["text"])
         self._label_rgb = _rgb(t["text"])
         self._label_bg = _rgb(t["window"])
-        self._hover_rgb = {"corner": _rgb(t["primary"]), "mid": _rgb(t["primary_hover"]),
-                           "edge": _rgb(t["text"]), "free": _rgb(t["muted"])}
+        self._hover_rgb = {"corner": _rgb(t["primary"]), "centre": _rgb(t["primary"]),
+                           "mid": _rgb(t["primary_hover"]), "edge": _rgb(t["text"]), "free": _rgb(t["muted"])}
         self._label_cache = {}
         if self._ren is not None:
             self._lines.GetProperty().SetColor(*(v / 255 for v in self._line_rgb))
@@ -499,19 +516,21 @@ class MeasureTool:
         self._update()
 
     def refresh_model(self) -> bool:
-        """Call after a model was shown: new parts, new locators, no old measurements. True if
-        it was another model than before."""
+        """Call after a model was shown or closed, with Measure on or off: other parts mean the
+        measurements go (they were made on the old ones). While Measure is on, the parts also
+        get their locators now, not at the first mouse move. True if the parts changed."""
         actors = self._actors()
-        known = [e[0] for e in self._locators.values()]
-        same = len(known) == len(actors) and all(a is b for a, b in zip(known, actors))
-        if same:
-            return False
-        self._locators = {}
-        self._reset()
-        for a in actors:                             # build now, not on the first mouse move
-            self._locator(a)
-        self._update()                               # the old lines and values go from the view too
-        return True
+        same = len(self._shown) == len(actors) and all(r() is a for r, a in zip(self._shown, actors))
+        if not same:
+            self._shown = [weakref.ref(a) for a in actors]
+            self._locators = {}
+            self._reset()
+        if self.active:
+            for a in actors:
+                self._locator(a)
+        if not same:
+            self._update()                           # the old lines and values go from the view too
+        return not same
 
     # ------------------------------------------------------------ state
     @property
@@ -569,9 +588,10 @@ class MeasureTool:
             self.hover_point = None
             self._update()
 
-    # --- moving a placed point
-    def grab(self, x: int, y: int) -> bool:
-        """A press at x, y: is it on a placed point? Then a drag moves that point."""
+    # --- moving a placed point, deleting a measurement
+    def point_at(self, x: int, y: int) -> Optional[tuple]:
+        """(measurement, index of its point) of the placed point nearest to x, y within GRAB_PX,
+        or None."""
         best, best_d = None, GRAB_PX
         m = np.array([x, y], dtype=float)
         for item in self.items:
@@ -579,8 +599,27 @@ class MeasureTool:
                 d = float(np.linalg.norm(np.array(self._to_screen(p)) - m))
                 if d <= best_d:
                     best, best_d = (item, i), d
-        self._grab = best
-        return best is not None
+        return best
+
+    def grab(self, x: int, y: int) -> bool:
+        """A press at x, y: is it on a placed point? Then a drag moves that point."""
+        self._grab = self.point_at(x, y)
+        return self._grab is not None
+
+    def remove_at(self, x: int, y: int) -> bool:
+        """A right-click at x, y: delete the measurement whose point is there (an unfinished one
+        too). False if there is no point there."""
+        hit = self.point_at(x, y)
+        if hit is None:
+            return False
+        item = hit[0]
+        self.items.remove(item)
+        if self.current is item:
+            self.current = self.items[-1] if self.items else None
+        self._grab = None
+        self._dragging = False
+        self._update()
+        return True
 
     def drag_to(self, x: int, y: int):
         """The grabbed point follows the mouse (and snaps, like a new point)."""
@@ -635,7 +674,8 @@ class MeasureTool:
 
     def _pick(self, x: int, y: int) -> Optional[tuple]:
         """(point, how) on the model under display position x, y, or None. `how` says what the
-        point snapped to: "corner", "mid" (middle of an edge), "edge", or "free" (no snapping)."""
+        point snapped to: "corner", "centre" (of a measured circle), "mid" (middle of an edge),
+        "edge", or "free" (no snapping)."""
         actors = self._actors()
         if not actors:
             return None
@@ -661,11 +701,38 @@ class MeasureTool:
         on_cut = self._snap_section(x, y, pos)
         if on_cut is not None:
             found.append(on_cut)
+        on_centre = self._snap_centre(x, y)
+        if on_centre is not None:
+            found.append(on_centre)
         if found:
             m = np.array([x, y], dtype=float)
-            rank = {"corner": 0, "mid": 1, "edge": 2}
+            rank = {"corner": 0, "centre": 0, "mid": 1, "edge": 2}
             return min(found, key=lambda f: (rank[f[1]], float(np.linalg.norm(np.array(self._to_screen(f[0])) - m))))
         return (pos, "free") if hit else None
+
+    # --- the centres of measured circles (#92): snapped to like a corner of the model
+    def centres(self, exclude: Optional[Item] = None) -> np.ndarray:
+        """The centre of every finished circle, as an (n, 3) array; not that of `exclude` (the
+        circle whose point is being dragged, which can't snap to its own centre)."""
+        out = []
+        for item in self.items:
+            if item.kind == "circle" and item.complete and item is not exclude:
+                res = circle_through(*item.points[:3])
+                if res is not None:
+                    out.append(res[0])
+        return np.array(out) if out else np.zeros((0, 3))
+
+    def _snap_centre(self, x: int, y: int) -> Optional[tuple]:
+        """(centre, "centre") of a measured circle near the mouse, or None. Found by where it is on
+        the screen, with no check of what is in front of it: a hole's centre is empty space, and
+        the hole's own wall often hides it from the side."""
+        pts = self.centres(exclude=self._grab[0] if self._grab is not None else None)
+        if not len(pts):
+            return None
+        scr, _ = self._project(pts)
+        d = np.linalg.norm(scr - np.array([x, y], dtype=float), axis=1)
+        i = int(np.argmin(d))
+        return (np.array(pts[i], dtype=float), "centre") if d[i] <= SNAP_PX else None
 
     # --- the outline of a cut (View -> Clip): snapped to like an edge of the model
     def _section(self) -> Optional[dict]:

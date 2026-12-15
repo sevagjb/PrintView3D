@@ -1001,8 +1001,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
-        <translation>ينتقل إلى أقرب زاوية أو منتصف حافة أو نقطة على حافة النموذج عندما يقترب المؤشر منها.</translation>
+        <source>Jumps to the nearest corner, the middle of an edge, a point on an edge of the model or the centre of a measured circle when the mouse is close to one.</source>
+        <translation>ينتقل إلى أقرب زاوية أو منتصف حافة أو نقطة على حافة النموذج أو مركز دائرة مقيسة عندما يقترب المؤشر منها.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1574,13 +1574,13 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Click three points on the edge of a circle or hole.</source>
-        <translation>انقر على ثلاث نقاط على حافة دائرة أو ثقب.</translation>
+        <source>Click three points on the edge of a circle or hole. Its centre can then be measured from.</source>
+        <translation>انقر على ثلاث نقاط على حافة دائرة أو ثقب. ويمكنك بعدها القياس من مركزها.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
-        <translation>اسحب نقطة لتحريكها، واسحب في مكان آخر لتدوير العرض.</translation>
+        <source>Drag a point to move it, right-click it to delete its measurement, drag elsewhere to turn the view.</source>
+        <translation>اسحب نقطة لتحريكها، وانقر عليها بالزر الأيمن لحذف قياسها، واسحب في مكان آخر لتدوير العرض.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -3011,6 +3011,18 @@
         <location filename="../src/printview3d/units.py"></location>
         <source>{v} cm³</source>
         <translation>{v} سم³</translation>
+    </message>
+    <message>
+        <source>Drag a point to move it, drag elsewhere to turn the view.</source>
+        <translation type="vanished">اسحب نقطة لتحريكها، واسحب في مكان آخر لتدوير العرض.</translation>
+    </message>
+    <message>
+        <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>
+        <translation type="vanished">ينتقل إلى أقرب زاوية أو منتصف حافة أو نقطة على حافة النموذج عندما يقترب المؤشر منها.</translation>
+    </message>
+    <message>
+        <source>Click three points on the edge of a circle or hole.</source>
+        <translation type="vanished">انقر على ثلاث نقاط على حافة دائرة أو ثقب.</translation>
     </message>
     <message>
         <source>Other</source>

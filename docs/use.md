@@ -111,9 +111,11 @@ Wireframe and X-ray stay on when you open the next model; the cuts and the measu
 
 - **Measure** (`M`, the button next to **View**): **Distance** (with ΔX ΔY ΔZ if you like),
   **Angle** and **Circle** (diameter and radius). A click places a point, a drag still turns the
-  view, and a placed point can be dragged. Points snap to corners and edges, and with a cut on also
-  to the outline of the cut, so you can measure inside the model; the value is written next to
-  every measurement, and **Clear** (`K`) removes them all.
+  view, and a placed point can be dragged, or right-clicked to delete its measurement. Points snap
+  to corners and edges, with a cut on also to the outline of the cut, so you can measure inside the
+  model, and to the centre of a measured circle, so you can measure from hole to hole. The value is
+  written next to every measurement, and **Clear** (`K`) removes them all. Turning Measure off only
+  hides the measurements; they are back when you turn it on again.
 - **Object colours**: click the colour box of an object in the **Objects** list to give it another
   colour; right-click goes back to the file's colour. Not saved.
 - **Grid numbers**: **Settings → Viewer → Show scale numbers on the grid** writes millimetres
