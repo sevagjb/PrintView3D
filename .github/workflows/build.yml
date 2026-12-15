@@ -482,7 +482,21 @@ jobs:
             echo "::error title=Signature inside the .dmg::$(tail -n 5 sign.log | tr '\n' ' ')"; exit 1
           fi
           echo "Signature inside the .dmg OK"
-          hdiutil detach /tmp/pv3d || hdiutil detach -force /tmp/pv3d
+          # Unmount the test copy. macOS sometimes still holds a fresh volume (Spotlight indexing
+          # it): the first detach then unmounts it but can't eject the disk ("Resource busy"), and
+          # the mount folder is gone, so a retry by that folder fails with "No such file or
+          # directory". Detach the disk itself (from attach.log), a few times, forced at the end.
+          # This is only cleanup of a copy on a throwaway machine: never fail the build for it.
+          dev=$(grep -o '^/dev/disk[0-9]*' attach.log | head -n 1 || true)
+          detached=no
+          for try in 1 2 3 4; do
+            force=""; [ $try -ge 3 ] && force="-force"
+            if hdiutil detach ${force} "${dev:-/tmp/pv3d}" > detach.log 2>&1; then detached=yes; break; fi
+            sleep $((try * 5))
+          done
+          if [ $detached != yes ]; then
+            echo "::warning title=hdiutil detach::$(tail -n 3 detach.log | tr '\n' ' ') (only the test copy; the .dmg is fine)"
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
