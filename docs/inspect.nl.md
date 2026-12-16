@@ -111,6 +111,9 @@ daarin wat je meet:
   "hoe hoog van hier tot daar".
 - **Hoek**: klik op een punt op de ene zijde, de hoek, en dan een punt op de andere zijde.
 - **Cirkel**: klik op drie punten op de rand van een cirkel of gat voor de diameter en de straal.
+- **Vlakken**: klik op twee platte vlakken. Evenwijdige vlakken geven de afstand ertussen, recht
+  overgemeten. Handig als er geen nette hoek is om op te klikken, zoals bij een doos met afgeronde
+  randen, of voor de dikte van een wand. Zie [Vlakken](#faces) hieronder.
 
 Zolang Meten aan staat, staat onderaan de 3D-weergave hoe het gekozen gereedschap werkt, na *Meten:*
 (de hints van het afsnijden beginnen met *Snede:*, zodat twee tegelijk uit elkaar te houden zijn). Een
@@ -143,6 +146,27 @@ middelpunt. Hier liggen de inlaat en een schroefgat 61,08 mm uit elkaar, 55,50 m
 langs Y:
 
 ![De inlaat en een schroefgat gemeten als cirkels, en de afstand tussen hun middelpunten met ΔX ΔY ΔZ](assets/inside/measure-centres.nl.png)
+
+### Vlakken {#faces}
+
+**Vlakken** (<kbd>E</kbd>) meet tussen twee platte vlakken in plaats van punten. Een klik kiest het hele
+platte vlak eromheen, en dat vlak licht op (amber, of violet op een oranje of geel onderdeel), zodat je
+precies ziet wat gekozen is. Het neemt elk driehoekje dat met de klik verbonden is en dezelfde kant op
+wijst, en stopt waar het oppervlak buigt, dus een afgeronde rand hoort niet bij het vlak. Op een
+oneffen oppervlak, zoals een scan of een slechte export, tellen de driehoekjes die een beetje scheef
+staan maar wel op het vlak liggen ook mee. Daarna wordt een plat vlak door het hele vlak gelegd.
+
+- **Evenwijdige vlakken** (binnen 0,5°): de afstand ertussen, recht overgemeten, als een lijn vanaf
+  waar je op het tweede vlak klikte. Zijn ze niet precies evenwijdig, dan staat erbij hoeveel, bijvoorbeeld
+  *12,40 mm · 0,3° van evenwijdig*.
+- **Vlakken die niet evenwijdig zijn**: dat staat er dan, met de hoek ertussen.
+
+Dit werkt waar punten aanklikken niet lukt: de vlakken hoeven niet langs een as te liggen, en het model
+heeft geen scherpe hoek nodig. Klik je twee keer op hetzelfde vlak, dan wordt er niets gemeten. De punten
+van een meting met Vlakken kun je niet verslepen (slepen draait daar de weergave), maar met rechts klikken
+verwijdert de meting.
+
+![Een blok met afgeronde randen: de hoogte (20 mm, bovenkant tot bovenkant) en diepte (24 mm, voorkant tot voorkant) van de richel, elk gemeten door twee vlakken aan te klikken; de gekozen vlakken lichten op](assets/inside/measure-faces.nl.png)
 
 ## Kleuren en het zijpaneel
 
@@ -244,7 +268,7 @@ tiende van zijn grootte. Ze blijven daar als je de weergave draait en verdwijnen
 | <kbd>F</kbd> | Passend: het hele model in beeld (verder verandert er niets) |
 | <kbd>R</kbd> | Weergave herstellen: draadmodel, röntgen en de sneden uit, model passend (metingen blijven); bij G-code past het de weergave aan |
 | <kbd>M</kbd> | Meten aan / uit |
-| <kbd>D</kbd> / <kbd>A</kbd> / <kbd>O</kbd> | Een afstand, een hoek, een cirkel meten |
+| <kbd>D</kbd> / <kbd>A</kbd> / <kbd>O</kbd> / <kbd>E</kbd> | Een afstand, een hoek, een cirkel, tussen twee vlakken meten |
 | <kbd>V</kbd> | Onderdeel Weergave aan / uit |
 | <kbd>C</kbd> | Model controleren aan / uit |
 | <kbd>P</kbd> | Printplaat aan / uit |
@@ -262,7 +286,8 @@ Draadmodel en röntgen blijven aan als je het volgende model opent; de sneden en
 
 Het pomphuis op deze pagina is
 [`examples/demo_housing.3mf`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_housing.3mf)
-in de broncode: download het en open het in PrintView3D.
+in de broncode: download het en open het in PrintView3D. Het blok met de richel, voor **Vlakken**,
+is [`examples/demo_ledge.stl`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_ledge.stl).
 
 Deze functies zijn voorgesteld door [@covrig](https://github.com/covrig), die ook Meten, het onderdeel
 Weergave, de objectkleuren, de getallen op het raster en Model controleren heeft gebouwd

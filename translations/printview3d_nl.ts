@@ -254,6 +254,11 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/keys.py"></location>
+        <source>Measure between two faces</source>
+        <translation>Tussen twee vlakken meten</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/keys.py"></location>
         <source>Next layer (G-code), or the file above in the list (ZIP or folder)</source>
         <translation type="unfinished">Volgende laag (G-code), of het bestand erboven in de lijst (ZIP of map)</translation>
     </message>
@@ -1533,9 +1538,20 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Faces</source>
+        <extracomment>Measure button: measure between two flat faces of the model (the distance between parallel faces).</extracomment>
+        <translation>Vlakken</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Circle (diameter, radius)</source>
         <extracomment>Measure menu: measure a circle or hole; it gives its diameter and its radius.</extracomment>
         <translation>Cirkel (diameter, straal)</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Faces: the distance between two flat faces</source>
+        <translation>Vlakken: de afstand tussen twee platte vlakken</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1576,6 +1592,16 @@
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Click three points on the edge of a circle or hole. Its centre can then be measured from.</source>
         <translation>Klik op drie punten op de rand van een cirkel of gat. Vanaf het middelpunt kun je daarna verder meten.</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Click two flat faces: parallel ones give the distance between them.</source>
+        <translation>Klik op twee platte vlakken: bij evenwijdige vlakken krijg je de afstand ertussen.</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Right-click a point to delete its measurement, drag to turn the view.</source>
+        <translation>Klik met rechts op een punt om de meting te verwijderen, sleep om de weergave te draaien.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1888,6 +1914,17 @@
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>PrintView3D could not restart by itself. Close it and start it again.</source>
         <translation>PrintView3D kon niet vanzelf herstarten. Sluit het en start het opnieuw.</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/measure.py"></location>
+        <source>{a}° off parallel</source>
+        <extracomment>Measure, Faces: written after the distance between two faces when they are not exactly parallel. {a} is degrees.</extracomment>
+        <translation>{a}° van evenwijdig</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/measure.py"></location>
+        <source>Not parallel: {a}° between the faces</source>
+        <translation>Niet evenwijdig: {a}° tussen de vlakken</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/measure.py"></location>

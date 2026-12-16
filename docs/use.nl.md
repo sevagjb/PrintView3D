@@ -62,7 +62,7 @@ een andere actie al heeft. De muisbediening ligt vast.
 | `L` | De snede vanaf jouw kant vastzetten: ze draait niet meer mee met de weergave (modellen) |
 | `R` | Weergave herstellen: draadmodel, röntgen en de sneden uit, model passend (bij G-code: passend) |
 | `M` | Meten aan / uit (modellen) |
-| `D` · `A` · `O` | Een afstand · een hoek · een cirkel meten |
+| `D` · `A` · `O` · `E` | Een afstand · een hoek · een cirkel · tussen twee vlakken meten |
 | `K` | Alle metingen verwijderen (Meten blijft aan) |
 | `↑` / `↓` | Volgende / vorige laag (G-code), of het bestand erboven / eronder in een ZIP of map |
 | `Page Up` / `Page Down` | 10 lagen omhoog / omlaag |
@@ -110,7 +110,8 @@ Draadmodel en röntgen blijven aan als je het volgende model opent; de sneden en
 ## Meten, objectkleuren en getallen op het raster {#measure-object-colours-and-grid-numbers}
 
 - **Meten** (`M`, de knop naast **Weergave**): **Afstand** (desgewenst met ΔX ΔY ΔZ), **Hoek** en
-  **Cirkel** (diameter en straal). Een klik zet een punt, slepen draait nog steeds de weergave, en een
+  **Cirkel** (diameter en straal), en **Vlakken** (tussen twee platte vlakken, ook zonder nette
+  hoek om op te klikken). Een klik zet een punt, slepen draait nog steeds de weergave, en een
   geplaatst punt kun je verslepen, of met rechts aanklikken om de meting te verwijderen. Punten springen naar hoeken en randen, en met een snede aan ook
   naar de omtrek van de snede, zodat je in het model kunt meten, en naar het middelpunt van een gemeten
   cirkel, zodat je van gat tot gat kunt meten; bij elke meting staat de waarde, en

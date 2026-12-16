@@ -78,6 +78,8 @@ NOTES = {
     "Freeze the cutting plane": "View section checkbox: the cut of 'Clip facing you' stays where it is while the model is turned or moved.",
     "Snapping": "Measure checkbox: the points jump to the corners and edges of the model when the mouse is close to one.",
     "Circle": "Measure button: measure a circle or hole (its diameter and radius).",
+    "Faces": "Measure button: measure between two flat faces of the model (the distance between parallel faces).",
+    "{a}° off parallel": "Measure, Faces: written after the distance between two faces when they are not exactly parallel. {a} is degrees.",
     "ΔX {x}   ΔY {y}   ΔZ {z}": "Measure: the distance along each axis, written under the value of a distance. Δ is the difference.",
     "Filetype: {kind}  ·  Size: {size}": "Side panel: the type of the open file ({kind}, for example STL) and its size ({size}, for example 12.4 KB).",
     "Show the cut-away part": "Checkbox under the clip slider: keep the part the cut hides visible as a faint, see-through 'ghost' copy.",

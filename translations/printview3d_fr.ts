@@ -254,6 +254,11 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/keys.py"></location>
+        <source>Measure between two faces</source>
+        <translation type="unfinished">Mesurer entre deux faces</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/keys.py"></location>
         <source>Next layer (G-code), or the file above in the list (ZIP or folder)</source>
         <translation type="unfinished">Couche suivante (G-code), ou le fichier au-dessus dans la liste (ZIP ou dossier)</translation>
     </message>
@@ -1533,9 +1538,20 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Faces</source>
+        <extracomment>Measure button: measure between two flat faces of the model (the distance between parallel faces).</extracomment>
+        <translation type="unfinished">Faces</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Circle (diameter, radius)</source>
         <extracomment>Measure menu: measure a circle or hole; it gives its diameter and its radius.</extracomment>
         <translation type="unfinished">Cercle (diamètre, rayon)</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Faces: the distance between two flat faces</source>
+        <translation type="unfinished">Faces : la distance entre deux faces planes</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1576,6 +1592,16 @@
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Click three points on the edge of a circle or hole. Its centre can then be measured from.</source>
         <translation type="unfinished">Cliquez sur trois points du bord d&apos;un cercle ou d&apos;un trou. Vous pouvez ensuite mesurer à partir de son centre.</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Click two flat faces: parallel ones give the distance between them.</source>
+        <translation type="unfinished">Cliquez sur deux faces planes : des faces parallèles donnent la distance entre elles.</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Right-click a point to delete its measurement, drag to turn the view.</source>
+        <translation type="unfinished">Faites un clic droit sur un point pour supprimer sa mesure, glissez pour faire pivoter la vue.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1888,6 +1914,17 @@
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>PrintView3D could not restart by itself. Close it and start it again.</source>
         <translation type="unfinished">PrintView3D n&apos;a pas pu redémarrer tout seul. Fermez-le et relancez-le.</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/measure.py"></location>
+        <source>{a}° off parallel</source>
+        <extracomment>Measure, Faces: written after the distance between two faces when they are not exactly parallel. {a} is degrees.</extracomment>
+        <translation type="unfinished">{a}° d&apos;écart au parallélisme</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/measure.py"></location>
+        <source>Not parallel: {a}° between the faces</source>
+        <translation type="unfinished">Non parallèles : {a}° entre les faces</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/measure.py"></location>

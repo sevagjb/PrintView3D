@@ -324,6 +324,42 @@ def make_stills_029(c: Capture, lang: str):
     c.still(f"measure-cut{sfx}.png")
     c.off()
     make_stills_031(c, lang)
+    make_stills_032(c, lang)
+
+
+def make_stills_032(c: Capture, lang: str):
+    """0.32: Measure -> Faces (#102) on examples/demo_ledge.stl (python tools/make_faces_demo.py), a
+    block with rounded edges: the ledge's height (top to top) and depth (front to front), each
+    picked by clicking two faces. Loads that file, so it comes last."""
+    w = c.w
+    sfx = "" if lang == "en" else "." + lang
+    ledge = os.path.join(os.path.dirname(DEMO), "demo_ledge.stl")
+    c.off()
+    w.load_sync(ledge)
+    c.settle()
+    c.iso()
+    w.plotter.camera.Zoom(1.15)
+    c.render()
+    w.choose_measure_mode("faces")
+    c.settle()
+    m = w.measure
+
+    def click(p):
+        ren = w.plotter.renderer
+        ren.SetWorldPoint(*p, 1.0)
+        ren.WorldToDisplay()
+        x, y, _ = ren.GetDisplayPoint()
+        m.click(int(round(x)), int(round(y)))
+
+    for a, b in (((165.0, 160.0, 14.0), (165.0, 190.0, 34.0)),      # height: the two tops
+                 ((200.0, 150.0, 7.0), (200.0, 174.0, 20.0))):      # depth: the two fronts
+        click(a)
+        click(b)
+    m.hover_point = None
+    m._update()
+    c.settle()
+    c.still(f"measure-faces{sfx}.png")
+    c.off()
 
 
 def make_stills_031(c: Capture, lang: str):
