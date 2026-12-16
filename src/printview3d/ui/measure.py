@@ -211,13 +211,17 @@ def shape_of(kind: str, pts: list, deltas: bool = False, faces: Optional[list] =
     if kind == "faces":
         if not faces or len(faces) < 2 or len(pts) < 2:
             return EMPTY
-        r = mf.between(faces[0], faces[1], on_b=pts[1])
+        r = mf.between(faces[0], faces[1], on_a=pts[0], on_b=pts[1])
         values = {"kind": "faces", "parallel": r["parallel"], "angle": r["angle"],
                   "other_angle": 180.0 - r["angle"]}
         if r["parallel"]:
             p, q = r["line"]
             values["distance"] = r["distance"]
-            return Shape([(q, p)], [], ((p + q) / 2, faces_text(r)), values)
+            # Each click joined to its end of the line, along its own face (when it isn't there
+            # already): faces that don't overlap leave no point on its own.
+            ext = [np.array(e) for e in (r["ext_a"], r["ext_b"])
+                   if e is not None and np.linalg.norm(e[0] - e[1]) > 1e-6 * (1.0 + r["distance"])]
+            return Shape([(q, p)], ext, ((p + q) / 2, faces_text(r)), values)
         return Shape([], [], ((pts[0] + pts[1]) / 2, faces_text(r)), values)
     if kind == "distance":
         if len(pts) < 2:

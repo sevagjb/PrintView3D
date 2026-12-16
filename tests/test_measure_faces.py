@@ -119,7 +119,7 @@ def test_values_written_next_to_two_faces():
     a, b = _face(fm, m, (0, 15, 10)), _face(fm, m, (40, 15, 10))
     s = ms.shape_of("faces", [(0, 15, 10), (40, 15, 10)], faces=[a, b])
     assert s.values["distance"] == pytest.approx(40.0) and s.label[1] == "40.00 mm"
-    assert len(s.dist_lines) == 1
+    assert len(s.dist_lines) == 1 and s.lines == []            # clicked straight opposite: no extensions
     side, top = a, _face(fm, m, (20, 15, 20))
     s = ms.shape_of("faces", [(0, 15, 10), (20, 15, 20)], faces=[side, top])
     assert not s.values["parallel"] and s.values["other_angle"] == pytest.approx(90.0)
@@ -162,7 +162,8 @@ def test_two_parallel_faces_in_the_window(window, tmp_path):
     assert v["kind"] == "faces" and v["parallel"]
     assert v["distance"] == pytest.approx(10.0, abs=1e-6)
     assert m.label_texts == ["10.00 mm"]
-    assert m._lines_poly.GetNumberOfLines() == 1
+    # The two tops don't overlap: the line across, and each click joined to it along its face.
+    assert m._lines_poly.GetNumberOfLines() == 3
 
 
 def test_two_faces_at_an_angle_in_the_window(window, tmp_path):
@@ -271,3 +272,27 @@ def test_the_lit_face_is_drawn_on_both_sides(window, tmp_path):
     _click(w, LOW)
     face = m.items[0].faces[0]
     assert m._face_poly.GetNumberOfCells() == 2 * len(face.tris)
+
+
+def test_faces_that_dont_overlap_leave_no_click_on_its_own():
+    """#102: the ledge's two fronts don't overlap. The line goes straight across midway between
+    the clicks, and each click is joined to its end of it along its own face."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+    import make_faces_demo
+    block = make_faces_demo.build()
+    fm, m = _mesh(block)
+    low, high = (200.0, 150.0, 7.0), (200.0, 174.0, 20.0)          # the lower front, the upper front
+    a, b = _face(fm, m, low), _face(fm, m, high)
+    s = ms.shape_of("faces", [low, high], faces=[a, b])
+    assert s.values["distance"] == pytest.approx(24.0)
+    (q, p), = s.dist_lines
+    assert np.linalg.norm(p - q) == pytest.approx(24.0)
+    assert len(s.lines) == 2                                       # one extension for each click
+    ends = [tuple(np.round(e[0], 6)) for e in s.lines]
+    assert tuple(np.round(low, 6)) in ends and tuple(np.round(high, 6)) in ends
+    for e in s.lines:                                              # each lies in its own face's plane
+        f = a if np.allclose(e[0], low) else b
+        assert abs(np.dot(e[1] - f.centroid, f.normal)) < 1e-6
+    mid_line = (p + q) / 2
+    assert mid_line[2] == pytest.approx((7.0 + 20.0) / 2)          # midway between the clicks
