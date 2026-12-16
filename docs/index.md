@@ -21,7 +21,13 @@ file to Creality Print, OrcaSlicer, Bambu Studio, PrusaSlicer, Cura and others w
 Designing in FreeCAD? Open the `.FCStd` file and send it to your slicer as a model directly,
 without exporting an STL first.
 
-## New: hole to hole, your own toolbar, check, measure and look inside
+## New: face to face, hole to hole, your own toolbar, check, measure and look inside
+
+**New in 0.32: measure between faces.** Click two flat faces instead of points: parallel faces give
+the distance between them, others the angle, also when they don't meet. Made for models without a
+clean corner to click, like rounded edges, poor exports and scans. [How it works](inspect.md#faces)
+
+![A block with rounded edges: the ledge's height (20 mm) and depth (24 mm), each measured by clicking two faces, which light up](assets/inside/measure-faces.png)
 
 **New in 0.31: measure from hole to hole.** Measure a hole as a circle, and its centre becomes a
 point to snap to: measure from centre to centre, or from a hole to a corner or an edge. Also new:

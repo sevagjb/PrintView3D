@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.32.0
+- **Meten tussen vlakken.** Een nieuwe soort meting, **Vlakken** (toets `E`): klik op twee platte
+  vlakken in plaats van punten. Evenwijdige vlakken geven de afstand ertussen, recht overgemeten;
+  andere vlakken de hoek ertussen, ook als ze elkaar niet raken, met beide vlakken doorgetrokken tot
+  waar ze dat zouden doen. Dicht bij 90° staat er ook bij hoeveel het van haaks is, voor het nakijken
+  van een lossingshoek: *88,0° (2,0° van haaks)*. Gemaakt voor modellen zonder nette hoek om op te
+  klikken: afgeronde randen, slechte exports en scans, vlakken die niet langs een as liggen.
+  [Hoe het werkt](https://sevagjb.github.io/PrintView3D/nl/inspect.html#faces).
+- **De gekozen vlakken lichten op**, het eerste amber en het tweede roze, en stoppen waar het
+  oppervlak buigt, zodat je precies ziet wat er gemeten is.
+- **Twee nieuwe voorbeeldmodellen** om het mee te proberen: [een blok met een richel](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_ledge.stl)
+  en [een V](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_vblock.stl).
+- **Arabisch**: een getal met ° na Arabische woorden staat nu goed om (40.0°, niet °40.0).
+- **Dank aan [@falo2k](https://github.com/falo2k)** voor de vraag erom ([#102](https://github.com/sevagjb/PrintView3D/issues/102)),
+  voor het testmodel, en voor het testen van beide delen, waarbij hij drie dingen vond om te verbeteren.
+
 ## 0.31.0
 - **Meet van gat tot gat.** Meet een gat met **Cirkel**, en het middelpunt wordt een punt om naar te
   springen, net als een hoek, ook al is het midden van een gat lege ruimte. Meet van middelpunt tot
