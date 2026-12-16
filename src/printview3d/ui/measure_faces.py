@@ -145,14 +145,21 @@ class FaceMesh:
         """The flat face around triangle `seed`, or None (a triangle of no size)."""
         if not 0 <= seed < len(self.tris) or self.area[seed] <= 0:
             return None
-        # Which way the face points: not the clicked triangle alone, which on an uneven surface
-        # can itself lean a few degrees, but the average of it and two rings of its neighbours
-        # (those within ROUGH_DEG of it, so not across a sharp edge).
+        # Which way the face points. If the clicked triangle has neighbours lying flat with it (any
+        # clean mesh), those decide: the face is grown from them, and a shallow crease (a 7° slope
+        # next to a wall, #102) stops it. Only on an uneven surface, where the clicked triangle
+        # leans on its own and has no such neighbour, the average of two rings of neighbours
+        # (within ROUGH_DEG of it) is used instead: averaging on a clean mesh would let a shallow
+        # crease's other side pull the direction over.
         near = np.array([seed], dtype=np.int64)
         for _ in range(2):
             near = np.unique(np.concatenate([near, self._neighbours(near)]))
         near = near[(self.normals[near] @ self.normals[seed]) >= math.cos(math.radians(ROUGH_DEG))]
-        ref = self._fit(near)[1]
+        own = self._grow(seed, self.normals[seed].astype(float))
+        if len(own) >= 2:
+            ref = self._fit(own)[1]
+        else:
+            ref = self._fit(near)[1]
         if ref is None:
             ref = self.normals[seed].astype(float)
         tris = self._grow(seed, ref)

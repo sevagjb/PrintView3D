@@ -416,3 +416,40 @@ def test_faces_that_dont_overlap_leave_no_click_on_its_own():
         assert abs(np.dot(e[1] - f.centroid, f.normal)) < 1e-6
     mid_line = (p + q) / 2
     assert mid_line[2] == pytest.approx((7.0 + 20.0) / 2)          # midway between the clicks
+
+
+def _bulged_wall():
+    """A post with a shallow bulge, like the Echo Dot holder in #102: straight sides up to z = 8,
+    a slope out by 7.1° to z = 10, a slope back in to z = 12, straight again up to z = 18."""
+    import pyvista as pv
+    t = 2.0 * math.tan(math.radians(7.125))
+    half = 4.0
+    prof = [(-half, 0), (half, 0), (half, 8), (half + t, 10), (half, 12), (half, 18),
+            (-half, 18), (-half, 12), (-half - t, 10), (-half, 8)]            # (x, z)
+    pts = np.array([(x, 0.0, z) for x, z in prof])
+    base = pv.PolyData(pts, faces=[len(pts)] + list(range(len(pts))))
+    return base.extrude((0, 8, 0), capping=True).triangulate().clean()
+
+
+def test_a_shallow_crease_stops_the_face_wherever_it_is_clicked():
+    """#102: clicking one particular triangle of the bulge's lower slope gave a face of that slope
+    and the wall below (7° apart), with a direction in between. Every click on a slope must give
+    the slope alone, and every click on the wall the wall alone."""
+    fm, m = _mesh(_bulged_wall())
+    tilt = np.degrees(np.arccos(np.clip(fm.normals[:, 0], -1, 1)))      # how far each leans off +x
+    right = np.flatnonzero(fm.normals[:, 0] > 0.9)                       # the +x side: wall and bulge
+    assert len(right) >= 6
+    for seed in right:
+        f = fm.face(int(seed))
+        own = tilt[f.tris]
+        assert np.ptp(own) < 1.0, (seed, own)                            # one flat part only
+        assert abs(math.degrees(math.acos(min(1.0, abs(f.normal[0])))) - tilt[seed]) < 1.0
+
+
+def test_the_bulge_measures_from_its_faces():
+    fm, m = _mesh(_bulged_wall())
+    low = fm.face(int(np.flatnonzero((fm.normals[:, 0] > 0.9) & (fm.normals[:, 2] < -0.1))[0]))
+    up = fm.face(int(np.flatnonzero((fm.normals[:, 0] > 0.9) & (fm.normals[:, 2] > 0.1))[0]))
+    wall = fm.face(int(np.flatnonzero(fm.normals[:, 0] > 0.999)[0]))
+    assert mf.between(low, wall)["angle"] == pytest.approx(7.125, abs=1e-3)
+    assert mf.between(low, up)["angle"] == pytest.approx(14.25, abs=1e-3)
