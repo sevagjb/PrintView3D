@@ -142,8 +142,8 @@ centre. Here the inlet and a screw hole are 61.08 mm apart, 55.50 mm along X and
 ### Faces {#faces}
 
 **Faces** (<kbd>E</kbd>) measures between two flat faces instead of points. A click picks the whole
-flat face around it, and the face lights up (amber, or violet on an orange or yellow part), so you
-see exactly what was picked. It takes every triangle connected to the click that points the same
+flat face around it, and the face lights up (the first face amber, the second pink; violet and sky
+blue on an orange or yellow part), so you see exactly what was picked, also where two faces touch. It takes every triangle connected to the click that points the same
 way, and stops where the surface bends, so a rounded edge is not part of the face. On an uneven
 surface, such as a scan or a poor export, the triangles that lean a little but still lie on the face
 count too. A flat plane is then fitted through the whole face.

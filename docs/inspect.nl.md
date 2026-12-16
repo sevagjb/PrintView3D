@@ -151,8 +151,8 @@ langs Y:
 ### Vlakken {#faces}
 
 **Vlakken** (<kbd>E</kbd>) meet tussen twee platte vlakken in plaats van punten. Een klik kiest het hele
-platte vlak eromheen, en dat vlak licht op (amber, of violet op een oranje of geel onderdeel), zodat je
-precies ziet wat gekozen is. Het neemt elk driehoekje dat met de klik verbonden is en dezelfde kant op
+platte vlak eromheen, en dat vlak licht op (het eerste vlak amber, het tweede roze; violet en hemelsblauw
+op een oranje of geel onderdeel), zodat je precies ziet wat gekozen is, ook waar twee vlakken elkaar raken. Het neemt elk driehoekje dat met de klik verbonden is en dezelfde kant op
 wijst, en stopt waar het oppervlak buigt, dus een afgeronde rand hoort niet bij het vlak. Op een
 oneffen oppervlak, zoals een scan of een slechte export, tellen de driehoekjes die een beetje scheef
 staan maar wel op het vlak liggen ook mee. Daarna wordt een plat vlak door het hele vlak gelegd.

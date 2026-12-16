@@ -71,8 +71,10 @@ MARKER_PX = 12                # size of the markers of placed points
 HOVER_PX = 9                  # size of the marker that follows the mouse
 FACE_OPACITY = 0.55           # a picked face is drawn over the model in a colour that stands out ...
 FACE_LIFT = 2e-4              # ... this much of the model's size in front of it (no flicker)
-FACE_RGB = (255, 176, 0)      # amber: stands out on the usual model colours (blue, grey, white) ...
-FACE_RGB_WARM = (176, 110, 255)   # ... violet instead on a part that is itself orange or yellow
+FACE_RGB = ((255, 176, 0), (255, 84, 168))   # the first and second face: amber and pink, which stand
+                                             # out on the usual model colours (blue, grey, white),
+                                             # and from each other where two faces touch (#102) ...
+FACE_RGB_WARM = ((176, 110, 255), (40, 200, 255))   # ... violet and sky blue on an orange or yellow part
 CORE_PX = 4                   # the small black dot in the middle of every marker
 DOT_MIN_WIDTH = 3             # a dotted line is at least this thick: 1 px dots can hardly be seen
 START_RGB = (46, 196, 255)    # first point
@@ -1249,8 +1251,8 @@ class MeasureTool:
         """The picked faces, drawn over the model (in the main 3D view, so the model in front of a
         face hides it) in amber, or violet on an orange or yellow part (_face_colour). Made again
         only when other faces are picked."""
-        faces = [(f, self._face_meshes.get(f.part)) for it in self.items for f in it.faces]
-        key = tuple((id(f), self.active) for f, _ in faces)
+        faces = [(f, self._face_meshes.get(f.part), k) for it in self.items for k, f in enumerate(it.faces)]
+        key = tuple((id(f), self.active) for f, _, _ in faces)
         ren = self.p.renderer
         if self._face_actor is None:
             self._face_poly = vtkPolyData()
@@ -1274,7 +1276,7 @@ class MeasureTool:
         b = getattr(self.scene, "focus_bounds", None)
         lift = FACE_LIFT * (float(max(b[1] - b[0], b[3] - b[2], b[5] - b[4])) if b else 100.0)
         chunks, rgb = [], []
-        for f, ent in faces:
+        for f, ent, k in faces:
             if ent is None:
                 continue
             # On both sides of the face: on a mesh that is inside out (its triangles facing in, as
@@ -1283,7 +1285,7 @@ class MeasureTool:
             t = ent[2].triangles(f)
             t = np.concatenate([t + f.normal * lift, t - f.normal * lift])
             chunks.append(t)
-            rgb.append(np.tile(np.array(self._face_colour(ent[0]), dtype=np.uint8), (len(t), 1)))
+            rgb.append(np.tile(np.array(self._face_colour(ent[0], k), dtype=np.uint8), (len(t), 1)))
         tri = np.concatenate(chunks) if chunks else np.zeros((0, 3, 3))
         from vtkmodules.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
         vpts = vtkPoints()
@@ -1302,15 +1304,18 @@ class MeasureTool:
         self._face_poly.Modified()
 
     @staticmethod
-    def _face_colour(actor) -> tuple:
-        """Amber, or violet on a part that is itself orange or yellow (hue 15-75°, coloured)."""
+    def _face_colour(actor, which: int = 0) -> tuple:
+        """The first face of a measurement amber, the second pink; violet and sky blue on a part
+        that is itself orange or yellow (hue 15-75°, coloured)."""
         import colorsys
+        pair = FACE_RGB
         try:
-            r, g, b = actor.GetProperty().GetColor()
+            h, s, v = colorsys.rgb_to_hsv(*actor.GetProperty().GetColor())
+            if 15 / 360 <= h <= 75 / 360 and s > 0.35 and v > 0.3:
+                pair = FACE_RGB_WARM
         except Exception:   # noqa: BLE001
-            return FACE_RGB
-        h, s, v = colorsys.rgb_to_hsv(r, g, b)
-        return FACE_RGB_WARM if (15 / 360 <= h <= 75 / 360 and s > 0.35 and v > 0.3) else FACE_RGB
+            pass
+        return pair[min(which, 1)]
 
     def _draw(self):
         self._draw_faces()

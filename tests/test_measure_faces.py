@@ -453,3 +453,16 @@ def test_the_bulge_measures_from_its_faces():
     wall = fm.face(int(np.flatnonzero(fm.normals[:, 0] > 0.999)[0]))
     assert mf.between(low, wall)["angle"] == pytest.approx(7.125, abs=1e-3)
     assert mf.between(low, up)["angle"] == pytest.approx(14.25, abs=1e-3)
+
+
+def test_the_two_faces_light_up_in_different_colours(window, tmp_path):
+    """#102: two picked faces that touch looked like one face. The first is amber, the second pink."""
+    w = window
+    m = _faces_on(w, tmp_path)
+    _click(w, LOW)
+    _click(w, HIGH)
+    from vtkmodules.util.numpy_support import vtk_to_numpy
+    rgb = vtk_to_numpy(m._face_poly.GetCellData().GetScalars())
+    n0 = 2 * len(m.items[0].faces[0].tris)
+    assert {tuple(c) for c in rgb[:n0]} == {ms.FACE_RGB[0]}
+    assert {tuple(c) for c in rgb[n0:]} == {ms.FACE_RGB[1]}
