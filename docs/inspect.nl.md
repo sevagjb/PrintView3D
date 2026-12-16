@@ -112,8 +112,9 @@ daarin wat je meet:
 - **Hoek**: klik op een punt op de ene zijde, de hoek, en dan een punt op de andere zijde.
 - **Cirkel**: klik op drie punten op de rand van een cirkel of gat voor de diameter en de straal.
 - **Vlakken**: klik op twee platte vlakken. Evenwijdige vlakken geven de afstand ertussen, recht
-  overgemeten. Handig als er geen nette hoek is om op te klikken, zoals bij een doos met afgeronde
-  randen, of voor de dikte van een wand. Zie [Vlakken](#faces) hieronder.
+  overgemeten; andere vlakken de hoek ertussen, ook als ze elkaar niet raken. Handig als er geen nette
+  hoek is om op te klikken, zoals bij een doos met afgeronde randen, voor de dikte van een wand of een
+  lossingshoek. Zie [Vlakken](#faces) hieronder.
 
 Zolang Meten aan staat, staat onderaan de 3D-weergave hoe het gekozen gereedschap werkt, na *Meten:*
 (de hints van het afsnijden beginnen met *Snede:*, zodat twee tegelijk uit elkaar te houden zijn). Een
@@ -150,8 +151,8 @@ langs Y:
 ### Vlakken {#faces}
 
 **Vlakken** (<kbd>E</kbd>) meet tussen twee platte vlakken in plaats van punten. Een klik kiest het hele
-platte vlak eromheen, en dat vlak licht op (amber, of violet op een oranje of geel onderdeel), zodat je
-precies ziet wat gekozen is. Het neemt elk driehoekje dat met de klik verbonden is en dezelfde kant op
+platte vlak eromheen, en dat vlak licht op (het eerste vlak amber, het tweede roze; violet en hemelsblauw
+op een oranje of geel onderdeel), zodat je precies ziet wat gekozen is, ook waar twee vlakken elkaar raken. Het neemt elk driehoekje dat met de klik verbonden is en dezelfde kant op
 wijst, en stopt waar het oppervlak buigt, dus een afgeronde rand hoort niet bij het vlak. Op een
 oneffen oppervlak, zoals een scan of een slechte export, tellen de driehoekjes die een beetje scheef
 staan maar wel op het vlak liggen ook mee. Daarna wordt een plat vlak door het hele vlak gelegd.
@@ -159,7 +160,13 @@ staan maar wel op het vlak liggen ook mee. Daarna wordt een plat vlak door het h
 - **Evenwijdige vlakken** (binnen 0,5°): de afstand ertussen, recht overgemeten, als een lijn vanaf
   waar je op het tweede vlak klikte. Zijn ze niet precies evenwijdig, dan staat erbij hoeveel, bijvoorbeeld
   *12,40 mm · 0,3° van evenwijdig*.
-- **Vlakken die niet evenwijdig zijn**: dat staat er dan, met de hoek ertussen.
+- **Vlakken die niet evenwijdig zijn**: de hoek ertussen. Twee vlakken maken altijd twee hoeken die
+  samen 180° zijn; de kleinste wordt getoond (hooguit 90°), zoals CAD-programma's dat doen, met de
+  andere eronder. Dicht bij 90° staat er ook bij hoeveel het van haaks is, wat je nodig hebt voor een
+  lossingshoek, bijvoorbeeld *88,0° (2,0° van haaks)*. Beide vlakken worden doorgetrokken tot de lijn
+  waar ze elkaar zouden raken, met de boog in de opening waar de hoek bij hoort, zodat duidelijk is wat
+  er gemeten is, ook als de vlakken elkaar niet raken, zoals de twee armen van een V. Vlakken die
+  bijna evenwijdig zijn raken elkaar ver weg: dan staat alleen de waarde er.
 
 Dit werkt waar punten aanklikken niet lukt: de vlakken hoeven niet langs een as te liggen, en het model
 heeft geen scherpe hoek nodig. Klik je twee keer op hetzelfde vlak, dan wordt er niets gemeten. De punten
@@ -167,6 +174,11 @@ van een meting met Vlakken kun je niet verslepen (slepen draait daar de weergave
 verwijdert de meting.
 
 ![Een blok met afgeronde randen: de hoogte (20 mm, bovenkant tot bovenkant) en diepte (24 mm, voorkant tot voorkant) van de richel, elk gemeten door twee vlakken aan te klikken; de gekozen vlakken lichten op](assets/inside/measure-faces.nl.png)
+
+De hoek tussen de binnenvlakken van een V, waarvan de armen niet in een scherpe hoek samenkomen: 40°,
+met 140° aan de andere kant, en de vlakken doorgetrokken tot waar ze elkaar zouden raken:
+
+![Een V van twee dikke armen: de hoek tussen hun binnenvlakken, 40,0° (140,0° aan de andere kant), getekend met de vlakken doorgetrokken tot waar ze elkaar raken](assets/inside/measure-faces-angle.nl.png)
 
 ## Kleuren en het zijpaneel
 
@@ -287,7 +299,8 @@ Draadmodel en röntgen blijven aan als je het volgende model opent; de sneden en
 Het pomphuis op deze pagina is
 [`examples/demo_housing.3mf`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_housing.3mf)
 in de broncode: download het en open het in PrintView3D. Het blok met de richel, voor **Vlakken**,
-is [`examples/demo_ledge.stl`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_ledge.stl).
+is [`examples/demo_ledge.stl`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_ledge.stl), en de V
+[`examples/demo_vblock.stl`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_vblock.stl).
 
 Deze functies zijn voorgesteld door [@covrig](https://github.com/covrig), die ook Meten, het onderdeel
 Weergave, de objectkleuren, de getallen op het raster en Model controleren heeft gebouwd

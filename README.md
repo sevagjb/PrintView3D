@@ -357,8 +357,8 @@ Wireframe and X-ray stay on when you open the next model; the cuts and the measu
 ![Measuring a distance, an angle and a hole](docs/assets/inside/measure.png)
 
 - **Measure** (`M`, the button next to **View**): **Distance** (with ΔX ΔY ΔZ if you like),
-  **Angle**, **Circle** (diameter and radius) and **Faces** (between two flat faces, also without a
-  clean corner to click). A click places a point, a drag still turns the
+  **Angle**, **Circle** (diameter and radius) and **Faces** (the distance or the angle between two flat
+  faces, also without a clean corner to click). A click places a point, a drag still turns the
   view, and a placed point can be dragged, or right-clicked to delete its measurement. Points snap
   to corners and edges, with a cut on also to the outline of the cut, so you can measure inside the
   model, and to the centre of a measured circle, so you can measure from hole to hole. The value is
@@ -368,6 +368,8 @@ Wireframe and X-ray stay on when you open the next model; the cuts and the measu
   ![The inlet and a screw hole measured as circles, and the distance between their centres with its ΔX ΔY ΔZ](docs/assets/inside/measure-centres.png)
 
   ![Measure, Faces: a block with rounded edges, its ledge's height and depth measured by clicking two faces](docs/assets/inside/measure-faces.png)
+
+  ![Measure, Faces: the angle between the inner faces of a V, 40° (140° on the other side), with the faces extended to where they meet](docs/assets/inside/measure-faces-angle.png)
 - **Object colours**: click the colour box of an object in the **Objects** list to give it another
   colour; right-click goes back to the file's colour. Not saved.
 - **Grid numbers**: **Settings → Viewer → Show scale numbers on the grid** writes millimetres

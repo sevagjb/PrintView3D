@@ -361,6 +361,29 @@ def make_stills_032(c: Capture, lang: str):
     c.still(f"measure-faces{sfx}.png")
     c.off()
 
+    # The angle between two faces: the V from the issue (examples/demo_vblock.stl), its two inner
+    # faces, 40° (140° on the other side), with the faces extended to where they meet.
+    w.load_sync(os.path.join(os.path.dirname(DEMO), "demo_vblock.stl"))
+    c.settle()
+    w.scene.set_view("front", render=True)              # straight in front, then from above:
+    cam = w.plotter.camera                              # both inner faces show
+    cam.Elevation(35)
+    cam.OrthogonalizeViewUp()
+    w.plotter.reset_camera(bounds=w.scene.focus_bounds)
+    cam.Zoom(1.25)
+    w.plotter.reset_camera_clipping_range()
+    c.render()
+    w.choose_measure_mode("faces")
+    c.settle()
+    m = w.measure
+    click((175.0 - 7.5, 175.0, 33.0))                   # the inner face of the left arm
+    click((175.0 + 7.5, 175.0, 33.0))                   # ... and of the right arm
+    m.hover_point = None
+    m._update()
+    c.settle()
+    c.still(f"measure-faces-angle{sfx}.png")
+    c.off()
+
 
 def make_stills_031(c: Capture, lang: str):
     """0.31: measuring from the centre of a measured circle (#92): the inlet on top (Ø 14) and the

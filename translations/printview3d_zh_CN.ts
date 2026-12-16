@@ -1539,7 +1539,7 @@
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Faces</source>
-        <extracomment>Measure button: measure between two flat faces of the model (the distance between parallel faces).</extracomment>
+        <extracomment>Measure button: measure between two flat faces of the model (the distance between parallel faces, else the angle).</extracomment>
         <translation type="unfinished">面</translation>
     </message>
     <message>
@@ -1550,8 +1550,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Faces: the distance between two flat faces</source>
-        <translation type="unfinished">面：两个平面之间的距离</translation>
+        <source>Faces: the distance or the angle between two flat faces</source>
+        <translation type="unfinished">面：两个平面之间的距离或角度</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1595,8 +1595,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Click two flat faces: parallel ones give the distance between them.</source>
-        <translation type="unfinished">点击两个平面：平行的面会给出它们之间的距离。</translation>
+        <source>Click two flat faces: parallel ones give the distance between them, others the angle.</source>
+        <translation type="unfinished">点击两个平面：平行的面给出它们之间的距离，其他的给出角度。</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1923,20 +1923,27 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/measure.py"></location>
-        <source>Not parallel: {a}° between the faces</source>
-        <translation type="unfinished">不平行：两个面之间 {a}°</translation>
+        <source>{a}°</source>
+        <extracomment>Measure: the angle written next to a measured angle in the 3D view; {a} is the number of degrees.</extracomment>
+        <translation type="unfinished">{a}°</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/measure.py"></location>
+        <source>({s}° from square)</source>
+        <extracomment>Measure, Faces: written after an angle between two faces close to 90°, e.g. &apos;88.0° (2.0° from square)&apos;. {s} is degrees; &apos;square&apos; means a right angle.</extracomment>
+        <translation type="unfinished">（偏离直角 {s}°）</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/measure.py"></location>
+        <source>{o}° on the other side</source>
+        <extracomment>Measure, Faces: a second line under the angle between two faces: the other angle they make (180° minus the first). {o} is degrees.</extracomment>
+        <translation type="unfinished">另一侧 {o}°</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/measure.py"></location>
         <source>ΔX {x}   ΔY {y}   ΔZ {z}</source>
         <extracomment>Measure: the distance along each axis, written under the value of a distance. Δ is the difference.</extracomment>
         <translation type="unfinished">ΔX {x}   ΔY {y}   ΔZ {z}</translation>
-    </message>
-    <message>
-        <location filename="../src/printview3d/ui/measure.py"></location>
-        <source>{a}°</source>
-        <extracomment>Measure: the angle written next to a measured angle in the 3D view; {a} is the number of degrees.</extracomment>
-        <translation type="unfinished">{a}°</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/measure.py"></location>
@@ -3048,6 +3055,18 @@
         <location filename="../src/printview3d/units.py"></location>
         <source>{v} cm³</source>
         <translation type="unfinished">{v} cm³</translation>
+    </message>
+    <message>
+        <source>Faces: the distance between two flat faces</source>
+        <translation type="vanished">面：两个平面之间的距离</translation>
+    </message>
+    <message>
+        <source>Click two flat faces: parallel ones give the distance between them.</source>
+        <translation type="vanished">点击两个平面：平行的面会给出它们之间的距离。</translation>
+    </message>
+    <message>
+        <source>Not parallel: {a}° between the faces</source>
+        <translation type="vanished">不平行：两个面之间 {a}°</translation>
     </message>
     <message>
         <source>Jumps to the nearest corner, the middle of an edge or a point on an edge of the model when the mouse is close to one.</source>

@@ -1462,22 +1462,22 @@
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Turn left 45°</source>
-        <translation>استدارة 45° لليسار</translation>
+        <translation>استدارة ⁦45°⁩ لليسار</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Turn right 45°</source>
-        <translation>استدارة 45° لليمين</translation>
+        <translation>استدارة ⁦45°⁩ لليمين</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Tilt up 45° (towards Top)</source>
-        <translation>إمالة 45° للأعلى (نحو أعلى)</translation>
+        <translation>إمالة ⁦45°⁩ للأعلى (نحو أعلى)</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Tilt down 45° (towards Bottom)</source>
-        <translation>إمالة 45° للأسفل (نحو أسفل)</translation>
+        <translation>إمالة ⁦45°⁩ للأسفل (نحو أسفل)</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1539,7 +1539,7 @@
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Faces</source>
-        <extracomment>Measure button: measure between two flat faces of the model (the distance between parallel faces).</extracomment>
+        <extracomment>Measure button: measure between two flat faces of the model (the distance between parallel faces, else the angle).</extracomment>
         <translation>الأوجه</translation>
     </message>
     <message>
@@ -1550,8 +1550,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Faces: the distance between two flat faces</source>
-        <translation>الأوجه: المسافة بين وجهين مستويين</translation>
+        <source>Faces: the distance or the angle between two flat faces</source>
+        <translation>الأوجه: المسافة أو الزاوية بين وجهين مستويين</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1595,8 +1595,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Click two flat faces: parallel ones give the distance between them.</source>
-        <translation>انقر على وجهين مستويين: الوجهان المتوازيان يعطيان المسافة بينهما.</translation>
+        <source>Click two flat faces: parallel ones give the distance between them, others the angle.</source>
+        <translation>انقر على وجهين مستويين: الوجهان المتوازيان يعطيان المسافة بينهما، وغيرهما يعطيان الزاوية.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1919,24 +1919,31 @@
         <location filename="../src/printview3d/ui/measure.py"></location>
         <source>{a}° off parallel</source>
         <extracomment>Measure, Faces: written after the distance between two faces when they are not exactly parallel. {a} is degrees.</extracomment>
-        <translation>منحرف عن التوازي {a}°</translation>
-    </message>
-    <message>
-        <location filename="../src/printview3d/ui/measure.py"></location>
-        <source>Not parallel: {a}° between the faces</source>
-        <translation>غير متوازيين: {a}° بين الوجهين</translation>
-    </message>
-    <message>
-        <location filename="../src/printview3d/ui/measure.py"></location>
-        <source>ΔX {x}   ΔY {y}   ΔZ {z}</source>
-        <extracomment>Measure: the distance along each axis, written under the value of a distance. Δ is the difference.</extracomment>
-        <translation>ΔX {x}   ΔY {y}   ΔZ {z}</translation>
+        <translation>منحرف عن التوازي ⁦{a}°⁩</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/measure.py"></location>
         <source>{a}°</source>
         <extracomment>Measure: the angle written next to a measured angle in the 3D view; {a} is the number of degrees.</extracomment>
         <translation>{a}°</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/measure.py"></location>
+        <source>({s}° from square)</source>
+        <extracomment>Measure, Faces: written after an angle between two faces close to 90°, e.g. &apos;88.0° (2.0° from square)&apos;. {s} is degrees; &apos;square&apos; means a right angle.</extracomment>
+        <translation>(منحرف عن القائمة ⁦{s}°⁩)</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/measure.py"></location>
+        <source>{o}° on the other side</source>
+        <extracomment>Measure, Faces: a second line under the angle between two faces: the other angle they make (180° minus the first). {o} is degrees.</extracomment>
+        <translation>{o}° في الجهة الأخرى</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/measure.py"></location>
+        <source>ΔX {x}   ΔY {y}   ΔZ {z}</source>
+        <extracomment>Measure: the distance along each axis, written under the value of a distance. Δ is the difference.</extracomment>
+        <translation>ΔX {x}   ΔY {y}   ΔZ {z}</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/measure.py"></location>
@@ -3048,6 +3055,18 @@
         <location filename="../src/printview3d/units.py"></location>
         <source>{v} cm³</source>
         <translation>{v} سم³</translation>
+    </message>
+    <message>
+        <source>Faces: the distance between two flat faces</source>
+        <translation type="vanished">الأوجه: المسافة بين وجهين مستويين</translation>
+    </message>
+    <message>
+        <source>Click two flat faces: parallel ones give the distance between them.</source>
+        <translation type="vanished">انقر على وجهين مستويين: الوجهان المتوازيان يعطيان المسافة بينهما.</translation>
+    </message>
+    <message>
+        <source>Not parallel: {a}° between the faces</source>
+        <translation type="vanished">غير متوازيين: {a}° بين الوجهين</translation>
     </message>
     <message>
         <source>Drag a point to move it, drag elsewhere to turn the view.</source>

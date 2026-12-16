@@ -71,8 +71,10 @@ MARKER_PX = 12                # size of the markers of placed points
 HOVER_PX = 9                  # size of the marker that follows the mouse
 FACE_OPACITY = 0.55           # a picked face is drawn over the model in a colour that stands out ...
 FACE_LIFT = 2e-4              # ... this much of the model's size in front of it (no flicker)
-FACE_RGB = (255, 176, 0)      # amber: stands out on the usual model colours (blue, grey, white) ...
-FACE_RGB_WARM = (176, 110, 255)   # ... violet instead on a part that is itself orange or yellow
+FACE_RGB = ((255, 176, 0), (255, 84, 168))   # the first and second face: amber and pink, which stand
+                                             # out on the usual model colours (blue, grey, white),
+                                             # and from each other where two faces touch (#102) ...
+FACE_RGB_WARM = ((176, 110, 255), (40, 200, 255))   # ... violet and sky blue on an orange or yellow part
 CORE_PX = 4                   # the small black dot in the middle of every marker
 DOT_MIN_WIDTH = 3             # a dotted line is at least this thick: 1 px dots can hardly be seen
 START_RGB = (46, 196, 255)    # first point
@@ -193,14 +195,24 @@ def _signed(mm: float) -> str:
     return ("+" if v > tiny else ("−" if v < -tiny else "")) + units.number(abs(mm), 2)
 
 
+SQUARE_NEAR = 10.0            # within this of 90°, an angle between faces also says how far from square
+
+
 def faces_text(r: dict) -> str:
-    """The value of two faces as written next to them."""
+    """The value of two faces as written next to them: a distance, or the smaller angle (with how
+    far it is from square when it's close to 90°) and, under it, the angle on the other side."""
     if r["parallel"]:
         text = tr("{d} {unit}").format(d=units.number(r["distance"], 2), unit=units.name())
         if r["angle"] >= 0.05:                       # shown when it rounds to 0.1° or more
             text += "  ·  " + tr("{a}° off parallel").format(a=num(r["angle"], 1))
         return text
-    return tr("Not parallel: {a}° between the faces").format(a=num(r["angle"], 1))
+    a = r["angle"]
+    text = tr("{a}°").format(a=num(a, 1))
+    if round(a, 1) >= 90.0:
+        return text                                  # square: both sides are 90°
+    if a >= 90.0 - SQUARE_NEAR:
+        text += "  " + tr("({s}° from square)").format(s=num(90.0 - a, 1))
+    return text + "\n" + tr("{o}° on the other side").format(o=num(180.0 - a, 1))
 
 
 def shape_of(kind: str, pts: list, deltas: bool = False, faces: Optional[list] = None) -> Shape:
@@ -211,14 +223,36 @@ def shape_of(kind: str, pts: list, deltas: bool = False, faces: Optional[list] =
     if kind == "faces":
         if not faces or len(faces) < 2 or len(pts) < 2:
             return EMPTY
-        r = mf.between(faces[0], faces[1], on_b=pts[1])
+        r = mf.between(faces[0], faces[1], on_a=pts[0], on_b=pts[1])
         values = {"kind": "faces", "parallel": r["parallel"], "angle": r["angle"],
                   "other_angle": 180.0 - r["angle"]}
         if r["parallel"]:
             p, q = r["line"]
             values["distance"] = r["distance"]
-            return Shape([(q, p)], [], ((p + q) / 2, faces_text(r)), values)
-        return Shape([], [], ((pts[0] + pts[1]) / 2, faces_text(r)), values)
+            # Each click joined to its end of the line, along its own face (when it isn't there
+            # already): faces that don't overlap leave no point on its own.
+            ext = [np.array(e) for e in (r["ext_a"], r["ext_b"])
+                   if e is not None and np.linalg.norm(e[0] - e[1]) > 1e-6 * (1.0 + r["distance"])]
+            return Shape([(q, p)], ext, ((p + q) / 2, faces_text(r)), values)
+        g = mf.meeting(faces[0], faces[1], pts[0], pts[1])
+        if g is None or g["far"]:                    # nearly parallel: they meet far away
+            return Shape([], [], ((pts[0] + pts[1]) / 2, faces_text(r)), values)
+        c = g["corner"]
+        lines = [np.array([c, g["end_a"]]), np.array([c, g["end_b"]])]     # each face, extended
+        for key in ("a", "b"):                       # to where it was clicked, if that's beside
+            if np.linalg.norm(g["click_" + key] - g["end_" + key]) > 1e-6 * (1 + g["len_" + key]):
+                lines.append(np.array([g["end_" + key], g["click_" + key]]))
+        radius = 0.35 * min(g["len_a"], g["len_b"])
+        if g["arc_b"] is not g["dir_b"]:             # the smaller angle is beside face b's extension
+            lines.append(np.array([c, c + g["arc_b"] * radius * 1.3]))
+        arc = arc_points(c, c + g["dir_a"], c + g["arc_b"], radius)
+        if arc is not None:
+            lines.append(arc)
+        bis = _unit(g["dir_a"] + g["arc_b"])
+        if bis is None:
+            bis = _perpendicular(g["dir_a"])
+        values["corner"] = c
+        return Shape([], lines, (c + bis * radius * 1.25, faces_text(r)), values)
     if kind == "distance":
         if len(pts) < 2:
             return EMPTY
@@ -1217,8 +1251,8 @@ class MeasureTool:
         """The picked faces, drawn over the model (in the main 3D view, so the model in front of a
         face hides it) in amber, or violet on an orange or yellow part (_face_colour). Made again
         only when other faces are picked."""
-        faces = [(f, self._face_meshes.get(f.part)) for it in self.items for f in it.faces]
-        key = tuple((id(f), self.active) for f, _ in faces)
+        faces = [(f, self._face_meshes.get(f.part), k) for it in self.items for k, f in enumerate(it.faces)]
+        key = tuple((id(f), self.active) for f, _, _ in faces)
         ren = self.p.renderer
         if self._face_actor is None:
             self._face_poly = vtkPolyData()
@@ -1242,7 +1276,7 @@ class MeasureTool:
         b = getattr(self.scene, "focus_bounds", None)
         lift = FACE_LIFT * (float(max(b[1] - b[0], b[3] - b[2], b[5] - b[4])) if b else 100.0)
         chunks, rgb = [], []
-        for f, ent in faces:
+        for f, ent, k in faces:
             if ent is None:
                 continue
             # On both sides of the face: on a mesh that is inside out (its triangles facing in, as
@@ -1251,7 +1285,7 @@ class MeasureTool:
             t = ent[2].triangles(f)
             t = np.concatenate([t + f.normal * lift, t - f.normal * lift])
             chunks.append(t)
-            rgb.append(np.tile(np.array(self._face_colour(ent[0]), dtype=np.uint8), (len(t), 1)))
+            rgb.append(np.tile(np.array(self._face_colour(ent[0], k), dtype=np.uint8), (len(t), 1)))
         tri = np.concatenate(chunks) if chunks else np.zeros((0, 3, 3))
         from vtkmodules.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
         vpts = vtkPoints()
@@ -1270,15 +1304,18 @@ class MeasureTool:
         self._face_poly.Modified()
 
     @staticmethod
-    def _face_colour(actor) -> tuple:
-        """Amber, or violet on a part that is itself orange or yellow (hue 15-75°, coloured)."""
+    def _face_colour(actor, which: int = 0) -> tuple:
+        """The first face of a measurement amber, the second pink; violet and sky blue on a part
+        that is itself orange or yellow (hue 15-75°, coloured)."""
         import colorsys
+        pair = FACE_RGB
         try:
-            r, g, b = actor.GetProperty().GetColor()
+            h, s, v = colorsys.rgb_to_hsv(*actor.GetProperty().GetColor())
+            if 15 / 360 <= h <= 75 / 360 and s > 0.35 and v > 0.3:
+                pair = FACE_RGB_WARM
         except Exception:   # noqa: BLE001
-            return FACE_RGB
-        h, s, v = colorsys.rgb_to_hsv(r, g, b)
-        return FACE_RGB_WARM if (15 / 360 <= h <= 75 / 360 and s > 0.35 and v > 0.3) else FACE_RGB
+            pass
+        return pair[min(which, 1)]
 
     def _draw(self):
         self._draw_faces()

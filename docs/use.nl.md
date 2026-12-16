@@ -110,8 +110,8 @@ Draadmodel en röntgen blijven aan als je het volgende model opent; de sneden en
 ## Meten, objectkleuren en getallen op het raster {#measure-object-colours-and-grid-numbers}
 
 - **Meten** (`M`, de knop naast **Weergave**): **Afstand** (desgewenst met ΔX ΔY ΔZ), **Hoek** en
-  **Cirkel** (diameter en straal), en **Vlakken** (tussen twee platte vlakken, ook zonder nette
-  hoek om op te klikken). Een klik zet een punt, slepen draait nog steeds de weergave, en een
+  **Cirkel** (diameter en straal), en **Vlakken** (de afstand of de hoek tussen twee platte
+  vlakken, ook zonder nette hoek om op te klikken). Een klik zet een punt, slepen draait nog steeds de weergave, en een
   geplaatst punt kun je verslepen, of met rechts aanklikken om de meting te verwijderen. Punten springen naar hoeken en randen, en met een snede aan ook
   naar de omtrek van de snede, zodat je in het model kunt meten, en naar het middelpunt van een gemeten
   cirkel, zodat je van gat tot gat kunt meten; bij elke meting staat de waarde, en

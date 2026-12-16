@@ -11,7 +11,10 @@ is still the one fitted on the triangles within FLAT_DEG.
 
 Two faces:
   * parallel (within PARALLEL_DEG): the distance between them, measured straight across;
-  * otherwise: the angle between them, the smaller of the two (at most 90°).
+  * otherwise: the angle between them, the smaller of the two (at most 90°). Drawn where the
+    faces' planes meet (meeting()): each face extended to that line, and the arc in the gap that
+    angle belongs to. "Outside" or "inside" can't be told in general (two arms of a V that don't
+    touch), so the smaller angle is the one shown, as CAD programs do (#102).
 
 Only numpy, no VTK, so it can be tested on its own. measure.py does the picking and drawing.
 
@@ -28,6 +31,8 @@ from typing import NamedTuple, Optional
 
 import numpy as np
 
+FAR = 10.0              # the faces meet further away than this many times the clicks are apart:
+                        # nearly parallel faces; only the value is written, nothing is drawn
 FLAT_DEG = 2.0          # triangles of one face point the same way within this
 ROUGH_DEG = 10.0        # ... or within this, on an uneven face, if they lie on its plane
 PARALLEL_DEG = 0.5      # two faces this close to parallel: a distance, not an angle
@@ -140,14 +145,21 @@ class FaceMesh:
         """The flat face around triangle `seed`, or None (a triangle of no size)."""
         if not 0 <= seed < len(self.tris) or self.area[seed] <= 0:
             return None
-        # Which way the face points: not the clicked triangle alone, which on an uneven surface
-        # can itself lean a few degrees, but the average of it and two rings of its neighbours
-        # (those within ROUGH_DEG of it, so not across a sharp edge).
+        # Which way the face points. If the clicked triangle has neighbours lying flat with it (any
+        # clean mesh), those decide: the face is grown from them, and a shallow crease (a 7° slope
+        # next to a wall, #102) stops it. Only on an uneven surface, where the clicked triangle
+        # leans on its own and has no such neighbour, the average of two rings of neighbours
+        # (within ROUGH_DEG of it) is used instead: averaging on a clean mesh would let a shallow
+        # crease's other side pull the direction over.
         near = np.array([seed], dtype=np.int64)
         for _ in range(2):
             near = np.unique(np.concatenate([near, self._neighbours(near)]))
         near = near[(self.normals[near] @ self.normals[seed]) >= math.cos(math.radians(ROUGH_DEG))]
-        ref = self._fit(near)[1]
+        own = self._grow(seed, self.normals[seed].astype(float))
+        if len(own) >= 2:
+            ref = self._fit(own)[1]
+        else:
+            ref = self._fit(near)[1]
         if ref is None:
             ref = self.normals[seed].astype(float)
         tris = self._grow(seed, ref)
@@ -204,11 +216,14 @@ def angle_between(a: Face, b: Face) -> float:
     return math.degrees(math.acos(max(-1.0, min(1.0, c))))
 
 
-def between(a: Face, b: Face, on_b=None) -> dict:
+def between(a: Face, b: Face, on_a=None, on_b=None) -> dict:
     """What two faces measure. Always: "angle" (0 to 90°) and "parallel". Parallel faces also
     give "distance" (straight across, between their fitted planes) and "line": where to draw it,
-    from `on_b` (a point on face b, e.g. where it was clicked; else its centre) straight across
-    to face a's plane, so the line is exactly as long as the distance."""
+    as long as the distance, from face b's plane to face a's. With both clicks (on_a, on_b) it
+    goes straight across midway between them, like a dimension in a drawing, and "ext_a" /
+    "ext_b" join each click to its end of the line along its own face, so neither click is left
+    on its own when the faces don't overlap (#102). With on_b alone it starts at on_b; with
+    neither, at face b's centre."""
     ang = angle_between(a, b)
     out = {"angle": ang, "parallel": ang <= PARALLEL_DEG}
     if out["parallel"]:
@@ -216,8 +231,51 @@ def between(a: Face, b: Face, on_b=None) -> dict:
         if n is None:
             n = a.normal
         d = float(np.dot(b.centroid - a.centroid, n))
-        p = b.centroid if on_b is None else np.asarray(on_b, dtype=float)
+        if on_a is not None and on_b is not None:
+            pa, pb = np.asarray(on_a, dtype=float), np.asarray(on_b, dtype=float)
+            p = (pa + pb) / 2
+        else:
+            pa = None
+            pb = p = b.centroid if on_b is None else np.asarray(on_b, dtype=float)
         start = p - np.dot(p - b.centroid, n) * n               # on face b's plane
+        end = start - d * n                                       # on face a's plane
         out["distance"] = abs(d)
-        out["line"] = (start, start - d * n)
+        out["line"] = (start, end)
+        out["ext_b"] = (pb, start)
+        out["ext_a"] = (pa, end) if pa is not None else None
+    return out
+
+
+def meeting(a: Face, b: Face, on_a, on_b) -> Optional[dict]:
+    """How to draw the angle between two faces that are not parallel, clicked at on_a and on_b.
+    In the plane across the line where the faces' planes meet, through the point of that line
+    nearest the middle of the two clicks ("corner"):
+      "dir_a", "len_a": the way from the corner along face a towards its click, and how far;
+      "dir_b", "len_b": the same for face b;
+      "arc_b": the direction the arc ends in: dir_b, or -dir_b when the angle between dir_a and
+               dir_b is the bigger one, so the arc always spans the smaller angle;
+      "far": True when the faces meet far away (nearly parallel): then nothing is drawn.
+    None for parallel faces."""
+    d = _unit(np.cross(a.normal, b.normal))
+    if d is None:
+        return None
+    pa, pb = np.asarray(on_a, dtype=float), np.asarray(on_b, dtype=float)
+    mid = (pa + pb) / 2
+    m = np.array([a.normal, b.normal, d])
+    corner = np.linalg.solve(m, [a.normal @ a.centroid, b.normal @ b.centroid, d @ mid])
+    out = {"corner": corner, "line": d}
+    for key, f, p in (("a", a, pa), ("b", b, pb)):
+        u = _unit(np.cross(d, f.normal))
+        along = float(np.dot(p - corner, u))
+        if abs(along) < 1e-9:                     # clicked right on the meeting line: use its middle
+            along = float(np.dot(f.centroid - corner, u)) or 1.0
+        if along < 0:
+            u, along = -u, -along
+        out["dir_" + key], out["len_" + key] = u, along
+        out["end_" + key] = corner + u * along    # in the plane across the line, at the click
+        out["click_" + key] = p
+    big = float(np.dot(out["dir_a"], out["dir_b"])) < 0          # their angle is over 90°
+    out["arc_b"] = -out["dir_b"] if big else out["dir_b"]
+    apart = max(float(np.linalg.norm(pa - pb)), 1e-9)
+    out["far"] = max(out["len_a"], out["len_b"]) > FAR * apart
     return out
