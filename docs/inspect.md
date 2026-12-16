@@ -105,6 +105,9 @@ measure with the buttons in it:
   "how tall from here to there".
 - **Angle**: click a point on one side, the corner, then a point on the other side.
 - **Circle**: click three points on the edge of a circle or hole to read its diameter and radius.
+- **Faces**: click two flat faces. Parallel faces give the distance between them, measured straight
+  across. Handy when there is no clean corner to click, such as on a box with rounded edges, or for a
+  wall's thickness. See [Faces](#faces) below.
 
 How to use the chosen tool is written at the bottom of the 3D view while Measure is on, after *Measure:* (the hints of Clip start with *Clip:*, so two at once stay apart). A click places a point, a drag still turns the view, so you can turn the model between points.
 Finished measurements stay on screen with their value written next to them, and the next click
@@ -134,6 +137,26 @@ From hole to hole: measure each hole as a **Circle**, then measure a **Distance*
 centre. Here the inlet and a screw hole are 61.08 mm apart, 55.50 mm along X and 25.50 mm along Y:
 
 ![The inlet and a screw hole measured as circles, and the distance between their centres with its ΔX ΔY ΔZ](assets/inside/measure-centres.png)
+
+### Faces {#faces}
+
+**Faces** (<kbd>E</kbd>) measures between two flat faces instead of points. A click picks the whole
+flat face around it, and the face lights up (amber, or violet on an orange or yellow part), so you
+see exactly what was picked. It takes every triangle connected to the click that points the same
+way, and stops where the surface bends, so a rounded edge is not part of the face. On an uneven
+surface, such as a scan or a poor export, the triangles that lean a little but still lie on the face
+count too. A flat plane is then fitted through the whole face.
+
+- **Parallel faces** (within 0.5°): the distance between them, straight across, as a line from where
+  you clicked the second face. If they are not exactly parallel, it says how far off they are, for
+  example *12.40 mm · 0.3° off parallel*.
+- **Faces that are not parallel**: it says so, with the angle between them.
+
+This works where clicking points can't: the faces don't need to line up with an axis, and the model
+doesn't need a sharp corner. Click the same face twice and nothing is measured. The points of a
+Faces measurement can't be dragged (a drag there turns the view), but a right-click deletes it.
+
+![A block with rounded edges: the ledge's height (20 mm, top to top) and depth (24 mm, front to front), each measured by clicking two faces; the picked faces are lit up](assets/inside/measure-faces.png)
 
 ## Colours and the side panel
 
@@ -230,7 +253,7 @@ stay there as you turn the view and hide with the plate. *New in PrintView3D 0.2
 | <kbd>F</kbd> | Fit: the whole model in the view (nothing else changes) |
 | <kbd>R</kbd> | Reset view: wireframe, X-ray and the cuts off, model fitted (measurements stay); on G-code it fits the view |
 | <kbd>M</kbd> | Measure on / off |
-| <kbd>D</kbd> / <kbd>A</kbd> / <kbd>O</kbd> | Measure a distance, an angle, a circle |
+| <kbd>D</kbd> / <kbd>A</kbd> / <kbd>O</kbd> / <kbd>E</kbd> | Measure a distance, an angle, a circle, between two faces |
 | <kbd>V</kbd> | View section on / off |
 | <kbd>C</kbd> | Check model on / off |
 | <kbd>P</kbd> | Build plate on / off |
@@ -248,7 +271,8 @@ Wireframe and X-ray stay on when you open the next model; the cuts and the measu
 
 The pump housing on this page is
 [`examples/demo_housing.3mf`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_housing.3mf)
-in the source code: download it and open it in PrintView3D.
+in the source code: download it and open it in PrintView3D. The block with the ledge, for
+**Faces**, is [`examples/demo_ledge.stl`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_ledge.stl).
 
 These features were suggested, and Measure, the View section, the object colours, the grid
 numbers and Check model built, by [@covrig](https://github.com/covrig)

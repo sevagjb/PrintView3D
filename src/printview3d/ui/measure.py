@@ -1,9 +1,13 @@
 """The Measure tool: distances, angles and circles on the model.
 
-Three kinds (picked with the toolbar's Measure button):
+Four kinds (picked with the toolbar's Measure button):
   * distance - two points: the straight line between them (and its ΔX / ΔY / ΔZ in the panel);
   * angle    - three points: a point on one side, the corner, a point on the other side;
-  * circle   - three points on the edge of a circle or hole: its diameter and radius.
+  * circle   - three points on the edge of a circle or hole: its diameter and radius;
+  * faces    - two flat faces (#102): parallel ones give the distance straight across, others the
+               angle between them. A click picks the whole flat face around it, which lights up
+               (measure_faces.py grows and fits it). Its points mark where the faces were clicked:
+               they can be right-clicked to delete, but not dragged.
 
 How it works
   * A click on the model places a point; a click on nothing does nothing. While a measurement is
@@ -54,9 +58,10 @@ from vtkmodules.vtkRenderingCore import (
 from .. import units
 from ..i18n import num, tr
 from .overlay_text import label_picture
+from . import measure_faces as mf
 
-KINDS = ("distance", "angle", "circle")
-NEED = {"distance": 2, "angle": 3, "circle": 3}      # points a measurement needs
+KINDS = ("distance", "angle", "circle", "faces")
+NEED = {"distance": 2, "angle": 3, "circle": 3, "faces": 2}      # points a measurement needs
 
 SNAP_PX = 16                  # a corner this close to the mouse (screen pixels) is snapped to
 MID_PX = 12                   # the middle of an edge this close ...
@@ -64,6 +69,10 @@ EDGE_PX = 8                   # ... or the edge itself this close
 GRAB_PX = 12                  # a placed point this close to the mouse can be dragged
 MARKER_PX = 12                # size of the markers of placed points
 HOVER_PX = 9                  # size of the marker that follows the mouse
+FACE_OPACITY = 0.55           # a picked face is drawn over the model in a colour that stands out ...
+FACE_LIFT = 2e-4              # ... this much of the model's size in front of it (no flicker)
+FACE_RGB = (255, 176, 0)      # amber: stands out on the usual model colours (blue, grey, white) ...
+FACE_RGB_WARM = (176, 110, 255)   # ... violet instead on a part that is itself orange or yellow
 CORE_PX = 4                   # the small black dot in the middle of every marker
 DOT_MIN_WIDTH = 3             # a dotted line is at least this thick: 1 px dots can hardly be seen
 START_RGB = (46, 196, 255)    # first point
@@ -184,10 +193,32 @@ def _signed(mm: float) -> str:
     return ("+" if v > tiny else ("−" if v < -tiny else "")) + units.number(abs(mm), 2)
 
 
-def shape_of(kind: str, pts: list, deltas: bool = False) -> Shape:
+def faces_text(r: dict) -> str:
+    """The value of two faces as written next to them."""
+    if r["parallel"]:
+        text = tr("{d} {unit}").format(d=units.number(r["distance"], 2), unit=units.name())
+        if r["angle"] >= 0.05:                       # shown when it rounds to 0.1° or more
+            text += "  ·  " + tr("{a}° off parallel").format(a=num(r["angle"], 1))
+        return text
+    return tr("Not parallel: {a}° between the faces").format(a=num(r["angle"], 1))
+
+
+def shape_of(kind: str, pts: list, deltas: bool = False, faces: Optional[list] = None) -> Shape:
     """The drawing and the numbers for a measurement of `kind` with these points (the last may
-    be the mouse, for the live preview). deltas: a distance's value also lists its ΔX, ΔY, ΔZ."""
+    be the mouse, for the live preview). deltas: a distance's value also lists its ΔX, ΔY, ΔZ.
+    faces: for kind "faces", the picked faces (measure_faces.Face), one per point."""
     pts = [np.asarray(p, dtype=float) for p in pts]
+    if kind == "faces":
+        if not faces or len(faces) < 2 or len(pts) < 2:
+            return EMPTY
+        r = mf.between(faces[0], faces[1], on_b=pts[1])
+        values = {"kind": "faces", "parallel": r["parallel"], "angle": r["angle"],
+                  "other_angle": 180.0 - r["angle"]}
+        if r["parallel"]:
+            p, q = r["line"]
+            values["distance"] = r["distance"]
+            return Shape([(q, p)], [], ((p + q) / 2, faces_text(r)), values)
+        return Shape([], [], ((pts[0] + pts[1]) / 2, faces_text(r)), values)
     if kind == "distance":
         if len(pts) < 2:
             return EMPTY
@@ -361,12 +392,14 @@ def section_targets(seg: np.ndarray, size: float) -> dict:
 
 
 class Item:
-    """One measurement: its kind and the points placed so far."""
-    __slots__ = ("kind", "points")
+    """One measurement: its kind and the points placed so far (and, for kind "faces", the face
+    picked at each point)."""
+    __slots__ = ("kind", "points", "faces")
 
     def __init__(self, kind: str):
         self.kind = kind
         self.points: list[np.ndarray] = []
+        self.faces: list = []
 
     @property
     def complete(self) -> bool:
@@ -395,6 +428,10 @@ class MeasureTool:
         self._dragging = False
         self._locators: dict = {}                    # id(actor) -> (actor, its mesh, locator)
         self._shown: list = []                       # weak references to the parts measured on
+        self._face_meshes: dict = {}                 # id(actor) -> (actor, mesh, FaceMesh): Faces
+        self._face_actor = None                      # the picked faces, drawn over the model
+        self._face_key = None                        # which faces it shows
+        self.busy: Optional[Callable[[bool], None]] = None   # the main window: a busy cursor or not
         self._picker = vtkCellPicker()
         self._picker.SetTolerance(0.0005)
         self._ren: Optional[vtkRenderer] = None
@@ -440,6 +477,7 @@ class MeasureTool:
         self._grab = None
         self._dragging = False
         self._locators = {}                          # built again at the next start
+        self._face_meshes = {}                       # (and these at the next click on a face)
         if self._ren is not None:
             self._ren.SetDraw(False)
             self._ren_top.SetDraw(False)
@@ -524,6 +562,7 @@ class MeasureTool:
         if not same:
             self._shown = [weakref.ref(a) for a in actors]
             self._locators = {}
+            self._face_meshes = {}
             self._reset()
         if self.active:
             for a in actors:
@@ -538,9 +577,11 @@ class MeasureTool:
         return bool(self.items)
 
     def _preview(self, item: Item) -> list:
-        """The item's points, and - while it is unfinished - the mouse as its next point."""
+        """The item's points, and - while it is unfinished - the mouse as its next point (not for
+        faces: a face is only known once it is clicked)."""
         pts = list(item.points)
-        if not item.complete and self.hover_point is not None and not self._dragging:
+        if (item.kind != "faces" and not item.complete and self.hover_point is not None
+                and not self._dragging):
             pts.append(self.hover_point)
         return pts
 
@@ -548,12 +589,15 @@ class MeasureTool:
         """The numbers of the measurement the panel shows (as drawn, live while unfinished)."""
         if self.current is None:
             return None
-        return shape_of(self.current.kind, self._preview(self.current), self.deltas).values
+        return shape_of(self.current.kind, self._preview(self.current), self.deltas, self.current.faces).values
 
     # ------------------------------------------------------------ mouse
     def click(self, x: int, y: int):
         """A click (not a drag) at display position x, y: the next point."""
         self._grab = None
+        if self.mode == "faces":
+            self._click_face(x, y)
+            return
         hit = self._pick(x, y)
         if hit is None:
             return
@@ -569,6 +613,78 @@ class MeasureTool:
         self.current = item
         self.hover_point, self.hover_kind = pos, kind
         self._update()
+
+    def _click_face(self, x: int, y: int):
+        """Faces: pick the flat face under x, y as the next one."""
+        hit = self._pick_face(x, y)
+        if hit is None:
+            return
+        pos, face = hit
+        item = self.items[-1] if self.items and not self.items[-1].complete else None
+        if item is not None and mf.same_face(item.faces[0], face):
+            return                                   # the same face again: nothing to measure
+        if item is None:
+            item = Item("faces")
+            self.items.append(item)
+        item.points.append(pos)
+        item.faces.append(face)
+        self.current = item
+        self.hover_point, self.hover_kind = pos, "free"
+        self._update()
+
+    def _face_mesh(self, actor) -> Optional[tuple]:
+        """(mesh, FaceMesh) of a part: made at the first click on one of its faces."""
+        mesh = actor.GetMapper().GetInput()
+        ent = self._face_meshes.get(id(actor))
+        if ent is not None and ent[0] is actor and ent[1] is mesh:
+            return mesh, ent[2]
+        try:
+            from vtkmodules.util.numpy_support import vtk_to_numpy
+            polys = mesh.GetPolys()
+            if mesh.GetNumberOfPolys() == 0 or mesh.GetNumberOfCells() != mesh.GetNumberOfPolys():
+                return None                          # only meshes of polygons (models are)
+            conn = vtk_to_numpy(polys.GetConnectivityArray())
+            offs = vtk_to_numpy(polys.GetOffsetsArray())
+            sizes = np.diff(offs)
+            if (sizes == 3).all():
+                tris = conn.reshape(-1, 3)
+            else:                                    # polygons: as fans of triangles
+                parts, owner = [], []
+                for c, (a, n) in enumerate(zip(offs[:-1], sizes)):
+                    for k in range(1, n - 1):
+                        parts.append((conn[a], conn[a + k], conn[a + k + 1]))
+                        owner.append(c)
+                tris = np.array(parts, dtype=np.int64).reshape(-1, 3)
+            points = vtk_to_numpy(mesh.GetPoints().GetData()).astype(float)
+        except Exception:   # noqa: BLE001 - no face picking on this part
+            return None
+        b = getattr(self.scene, "focus_bounds", None)
+        size = float(max(b[1] - b[0], b[3] - b[2], b[5] - b[4])) if b else None
+        if self.busy:
+            self.busy(True)
+        try:
+            fm = mf.FaceMesh(points, tris, size)
+        finally:
+            if self.busy:
+                self.busy(False)
+        if not (sizes == 3).all():
+            fm.cell_tri = np.searchsorted(np.array(owner), np.arange(len(sizes)))   # first triangle of a cell
+        self._face_meshes[id(actor)] = (actor, mesh, fm)
+        return mesh, fm
+
+    def _pick_face(self, x: int, y: int) -> Optional[tuple]:
+        """(the point under x, y, the flat face around it) or None."""
+        hit = self._pick_raw(x, y)
+        if hit is None:
+            return None
+        pos, actor, cell = hit
+        got = self._face_mesh(actor)
+        if got is None:
+            return None
+        _, fm = got
+        tri = int(fm.cell_tri[cell]) if hasattr(fm, "cell_tri") else cell
+        face = fm.face(tri, part=id(actor))
+        return None if face is None else (pos, face)
 
     def hover(self, x: int, y: int):
         """The mouse moved over the view with no button down."""
@@ -589,12 +705,14 @@ class MeasureTool:
             self._update()
 
     # --- moving a placed point, deleting a measurement
-    def point_at(self, x: int, y: int) -> Optional[tuple]:
+    def point_at(self, x: int, y: int, movable: bool = False) -> Optional[tuple]:
         """(measurement, index of its point) of the placed point nearest to x, y within GRAB_PX,
-        or None."""
+        or None. movable: only points that can be dragged (not those of faces)."""
         best, best_d = None, GRAB_PX
         m = np.array([x, y], dtype=float)
         for item in self.items:
+            if movable and item.kind == "faces":
+                continue
             for i, p in enumerate(item.points):
                 d = float(np.linalg.norm(np.array(self._to_screen(p)) - m))
                 if d <= best_d:
@@ -603,7 +721,7 @@ class MeasureTool:
 
     def grab(self, x: int, y: int) -> bool:
         """A press at x, y: is it on a placed point? Then a drag moves that point."""
-        self._grab = self.point_at(x, y)
+        self._grab = self.point_at(x, y, movable=True)
         return self._grab is not None
 
     def remove_at(self, x: int, y: int) -> bool:
@@ -676,19 +794,13 @@ class MeasureTool:
         """(point, how) on the model under display position x, y, or None. `how` says what the
         point snapped to: "corner", "centre" (of a measured circle), "mid" (middle of an edge),
         "edge", or "free" (no snapping)."""
-        actors = self._actors()
-        if not actors:
+        if not self._actors():
             return None
+        raw = self._pick_raw(x, y)
+        hit = raw is not None
+        pos = raw[0] if hit else None
         pk = self._picker
-        pk.InitializePickList()
-        pk.PickFromListOn()
-        pk.RemoveAllLocators()
-        for a in actors:
-            pk.AddPickList(a)
-            pk.AddLocator(self._locator(a))
-        hit = pk.Pick(x, y, 0, self.p.renderer) and pk.GetCellId() >= 0 and pk.GetActor() is not None
-        pos = np.array(pk.GetPickPosition(), dtype=float) if hit else None
-        if not self.snap:
+        if not self.snap or self.mode == "faces":     # faces: the plain point on the surface
             return (pos, "free") if hit else None
         # What to snap to: the model's own corners and edges under the mouse, and - with a cut on -
         # the outline of the cut, as if it were an edge of the model. The best kind wins (corner,
@@ -709,6 +821,22 @@ class MeasureTool:
             rank = {"corner": 0, "centre": 0, "mid": 1, "edge": 2}
             return min(found, key=lambda f: (rank[f[1]], float(np.linalg.norm(np.array(self._to_screen(f[0])) - m))))
         return (pos, "free") if hit else None
+
+    def _pick_raw(self, x: int, y: int) -> Optional[tuple]:
+        """(point, part, cell) of the model under display position x, y, no snapping, or None."""
+        actors = self._actors()
+        if not actors:
+            return None
+        pk = self._picker
+        pk.InitializePickList()
+        pk.PickFromListOn()
+        pk.RemoveAllLocators()
+        for a in actors:
+            pk.AddPickList(a)
+            pk.AddLocator(self._locator(a))
+        if not (pk.Pick(x, y, 0, self.p.renderer) and pk.GetCellId() >= 0 and pk.GetActor() is not None):
+            return None
+        return np.array(pk.GetPickPosition(), dtype=float), pk.GetActor(), int(pk.GetCellId())
 
     # --- the centres of measured circles (#92): snapped to like a corner of the model
     def centres(self, exclude: Optional[Item] = None) -> np.ndarray:
@@ -1085,7 +1213,75 @@ class MeasureTool:
         poly.SetLines(cells)
         poly.Modified()
 
+    def _draw_faces(self):
+        """The picked faces, drawn over the model (in the main 3D view, so the model in front of a
+        face hides it) in amber, or violet on an orange or yellow part (_face_colour). Made again
+        only when other faces are picked."""
+        faces = [(f, self._face_meshes.get(f.part)) for it in self.items for f in it.faces]
+        key = tuple((id(f), self.active) for f, _ in faces)
+        ren = self.p.renderer
+        if self._face_actor is None:
+            self._face_poly = vtkPolyData()
+            mapper = vtkPolyDataMapper()
+            mapper.SetInputData(self._face_poly)
+            mapper.SetColorModeToDirectScalars()
+            mapper.SetScalarModeToUseCellData()
+            mapper.ScalarVisibilityOn()
+            self._face_actor = vtkActor()
+            self._face_actor.SetMapper(mapper)
+            prop = self._face_actor.GetProperty()
+            prop.SetOpacity(FACE_OPACITY)
+            prop.LightingOff()
+            self._face_actor.PickableOff()
+        if not ren.HasViewProp(self._face_actor):
+            ren.AddActor(self._face_actor)           # (again, after a new model cleared the view)
+        self._face_actor.SetVisibility(bool(self.active and faces))
+        if key == self._face_key:
+            return
+        self._face_key = key
+        b = getattr(self.scene, "focus_bounds", None)
+        lift = FACE_LIFT * (float(max(b[1] - b[0], b[3] - b[2], b[5] - b[4])) if b else 100.0)
+        chunks, rgb = [], []
+        for f, ent in faces:
+            if ent is None:
+                continue
+            # On both sides of the face: on a mesh that is inside out (its triangles facing in, as
+            # in some poor exports) the face's normal points into the model, and one side alone
+            # would be hidden inside it.
+            t = ent[2].triangles(f)
+            t = np.concatenate([t + f.normal * lift, t - f.normal * lift])
+            chunks.append(t)
+            rgb.append(np.tile(np.array(self._face_colour(ent[0]), dtype=np.uint8), (len(t), 1)))
+        tri = np.concatenate(chunks) if chunks else np.zeros((0, 3, 3))
+        from vtkmodules.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
+        vpts = vtkPoints()
+        vpts.SetData(numpy_to_vtk(np.ascontiguousarray(tri.reshape(-1, 3)), deep=True))
+        cells = vtkCellArray()
+        n = len(tri)
+        if n:
+            offsets = numpy_to_vtkIdTypeArray(np.arange(0, 3 * n + 1, 3, dtype=np.int64), deep=True)
+            conn = numpy_to_vtkIdTypeArray(np.arange(3 * n, dtype=np.int64), deep=True)
+            cells.SetData(offsets, conn)
+        self._face_poly.SetPoints(vpts)
+        self._face_poly.SetPolys(cells)
+        colours = numpy_to_vtk(np.concatenate(rgb) if rgb else np.zeros((0, 3), np.uint8), deep=True)
+        colours.SetName("rgb")
+        self._face_poly.GetCellData().SetScalars(colours)
+        self._face_poly.Modified()
+
+    @staticmethod
+    def _face_colour(actor) -> tuple:
+        """Amber, or violet on a part that is itself orange or yellow (hue 15-75°, coloured)."""
+        import colorsys
+        try:
+            r, g, b = actor.GetProperty().GetColor()
+        except Exception:   # noqa: BLE001
+            return FACE_RGB
+        h, s, v = colorsys.rgb_to_hsv(r, g, b)
+        return FACE_RGB_WARM if (15 / 360 <= h <= 75 / 360 and s > 0.35 and v > 0.3) else FACE_RGB
+
     def _draw(self):
+        self._draw_faces()
         pts = vtkPoints()
         colors = vtkUnsignedCharArray()
         colors.SetNumberOfComponents(3)
@@ -1095,7 +1291,7 @@ class MeasureTool:
             for i, p in enumerate(item.points):
                 pts.InsertNextPoint(float(p[0]), float(p[1]), float(p[2]))
                 colors.InsertNextTuple3(*(START_RGB if i == 0 else END_RGB if i == need - 1 else MIDDLE_RGB))
-            shape = shape_of(item.kind, self._preview(item), self.deltas)
+            shape = shape_of(item.kind, self._preview(item), self.deltas, item.faces)
             lines = [np.array(seg) for seg in shape.dist_lines] + list(shape.lines)
             for line in lines:
                 solid.append(line)

@@ -137,7 +137,7 @@ def test_toolbar_button_sits_next_to_view_and_only_opens_the_section(window):
     assert w.measure_btn.defaultAction() is w.act_measure
     assert w.measure_btn.menu() is None                                   # no menu: a plain switch
     assert not w.act_measure.icon().isNull()
-    assert list(w.measure_actions) == ["distance", "angle", "circle"]
+    assert list(w.measure_actions) == ["distance", "angle", "circle", "faces"]
     assert w.act_measure.shortcut().toString() == "M"
     assert w.measure_actions["distance"].isChecked()
 
@@ -145,7 +145,7 @@ def test_toolbar_button_sits_next_to_view_and_only_opens_the_section(window):
 def test_mode_buttons_sit_side_by_side_in_the_section_with_icons(window):
     w = window
     buttons = [b for b in w.measure_box.findChildren(type(w.measure_btn)) if b.objectName() == "sectionButton"]
-    assert [b.defaultAction() for b in buttons] == [w.measure_actions[k] for k in ("distance", "angle", "circle")]
+    assert [b.defaultAction() for b in buttons] == [w.measure_actions[k] for k in ("distance", "angle", "circle", "faces")]
     ys = {b.mapTo(w.measure_box, b.rect().topLeft()).y() for b in buttons}
     assert len(ys) == 1                                                   # one row
     assert all(not a.icon().isNull() for a in w.measure_actions.values())

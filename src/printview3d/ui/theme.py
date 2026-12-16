@@ -1099,6 +1099,21 @@ def _tool_glyph(p: QPainter, kind: str, fg: QColor) -> None:
         p.drawLine(QPointF(10, 50), QPointF(56, 50))
         p.drawLine(QPointF(10, 50), QPointF(42, 12))
         p.drawArc(QRectF(10 - 24, 50 - 24, 48, 48), 0, 50 * 16)
+    elif kind == "faces":                        # two parallel faces and the distance across
+        for x0 in (8, 40):
+            face = QPainterPath()
+            face.moveTo(QPointF(x0, 20))
+            face.lineTo(QPointF(x0 + 16, 8))
+            face.lineTo(QPointF(x0 + 16, 44))
+            face.lineTo(QPointF(x0, 56))
+            face.closeSubpath()
+            p.drawPath(face)
+        p.drawLine(QPointF(16, 32), QPointF(48, 32))
+        p.save()
+        p.setBrush(fg)
+        p.drawEllipse(QPointF(16, 32), 4, 4)
+        p.drawEllipse(QPointF(48, 32), 4, 4)
+        p.restore()
     elif kind == "circle":                       # a circle with its diameter
         p.drawEllipse(QPointF(32, 32), 24, 24)
         p.drawLine(QPointF(8, 32), QPointF(56, 32))
@@ -1162,7 +1177,7 @@ def _tool_glyph(p: QPainter, kind: str, fg: QColor) -> None:
 
 TOOL_ICONS = ("menu", "toolbar", "home", "open", "recent", "screenshot", "theme", "slicer", "freecad", "export",
               "settings", "updates", "about", "whats_new",
-              "view", "plate", "measure", "fit", "check", "distance", "angle", "circle",
+              "view", "plate", "measure", "fit", "check", "distance", "angle", "circle", "faces",
               "wireframe", "xray", "clip_top", "clip_face", "reset")
 
 

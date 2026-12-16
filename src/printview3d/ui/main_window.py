@@ -1005,7 +1005,7 @@ class MainWindow(QMainWindow):
         self.toolbar_slots["view"] = tb.addWidget(self.view_btn)
         self.measure_group = QActionGroup(self)
         self.measure_actions = {}
-        for kind in ("distance", "angle", "circle"):
+        for kind in ("distance", "angle", "circle", "faces"):
             a = QAction(self, checkable=True)
             a.triggered.connect(lambda _=False, k=kind: self.choose_measure_mode(k))
             self.measure_group.addAction(a)
@@ -1365,6 +1365,7 @@ class MainWindow(QMainWindow):
         self.measure = MeasureTool(self.plotter, self.scene, self._update_measure_panel,
                                    self.controls.request_render)
         self.measure.set_snap(True)
+        self.measure.busy = self._measure_busy           # Faces: a big part is prepared at its first click
         self.measure.set_dotted(bool(self.settings.get("measure_dotted", False)))
         self.measure.set_deltas(bool(self.settings.get("measure_deltas", False)))
         self.measure.set_line_width(self.settings.get("measure_line_width", 4))
@@ -1594,7 +1595,7 @@ class MainWindow(QMainWindow):
         mode_row = QHBoxLayout()
         mode_row.setSpacing(6)
         mode_group: list = []
-        for kind in ("distance", "angle", "circle"):
+        for kind in ("distance", "angle", "circle", "faces"):
             mode_row.addWidget(self._section_button(self.measure_actions[kind], mode_group), 1)
         ml.addLayout(mode_row)
         # Snapping is on at every start (a choice made last time is not kept: with it off, clicks
@@ -1857,6 +1858,7 @@ class MainWindow(QMainWindow):
             "clip_face": self.act_clip_face, "lock_face": self.act_lock_face, "reset_view": self.act_reset_view,
             "measure": self.act_measure, "distance": self.measure_actions["distance"],
             "angle": self.measure_actions["angle"], "circle": self.measure_actions["circle"],
+            "faces": self.measure_actions["faces"],
             "measure_clear": short(self._measure_clear),
             # Up/Down: layers of a G-code; in a ZIP list showing a model, the previous/next file.
             "next": short(lambda: self._arrow_key(1)),
@@ -3510,15 +3512,20 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------ measure
     def _measure_mode_setting(self) -> str:
         mode = self.settings.get("measure_mode", "distance")
-        return mode if mode in ("distance", "angle", "circle") else "distance"
+        return mode if mode in ("distance", "angle", "circle", "faces") else "distance"
 
     @staticmethod
     def _measure_mode_label(kind: str) -> str:
-        return {"distance": tr("Distance"), "angle": tr("Angle"), "circle": tr("Circle")}[kind]
+        return {"distance": tr("Distance"), "angle": tr("Angle"), "circle": tr("Circle"),
+                "faces": tr("Faces")}[kind]
 
     @staticmethod
     def _measure_mode_tip(kind: str) -> str:
-        return tr("Circle (diameter, radius)") if kind == "circle" else MainWindow._measure_mode_label(kind)
+        if kind == "circle":
+            return tr("Circle (diameter, radius)")
+        if kind == "faces":
+            return tr("Faces: the distance between two flat faces")
+        return MainWindow._measure_mode_label(kind)
 
     def set_measure_on(self, on: bool):
         """The Measure button (M): a click on the model places a point (instead of setting the
@@ -3545,13 +3552,21 @@ class MainWindow(QMainWindow):
             self.plotter.render()
 
     def choose_measure_mode(self, kind: str):
-        """The Measure button's menu: a distance, an angle or a circle. Turns Measure on."""
+        """The Measure button's menu: a distance, an angle, a circle or two faces. Turns Measure on."""
         self.settings.set("measure_mode", kind)
         self.measure_actions[kind].setChecked(True)
         self.measure.set_mode(kind)
         if not self.act_measure.isChecked() and self.act_measure.isEnabled():
             self.act_measure.setChecked(True)
         self._update_measure_panel()
+
+    @staticmethod
+    def _measure_busy(on: bool):
+        """A wait cursor while Faces prepares a big part (a second or more for millions of triangles)."""
+        if on:
+            QApplication.setOverrideCursor(Qt.WaitCursor)
+        else:
+            QApplication.restoreOverrideCursor()
 
     def set_measure_snap(self, on: bool):
         self.measure.set_snap(on)
@@ -3627,8 +3642,12 @@ class MainWindow(QMainWindow):
                     "angle": tr("Click three points: one side, the corner, the other side."),
                     "circle": tr("Click three points on the edge of a circle or hole. Its centre can then be "
                                  "measured from."),
-                }[self.measure.mode] + " " + tr("Drag a point to move it, right-click it to delete its "
-                                                 "measurement, drag elsewhere to turn the view.")))
+                    "faces": tr("Click two flat faces: parallel ones give the distance between them."),
+                }[self.measure.mode] + " " + (
+                    tr("Right-click a point to delete its measurement, drag to turn the view.")
+                    if self.measure.mode == "faces" else
+                    tr("Drag a point to move it, right-click it to delete its measurement, drag elsewhere "
+                       "to turn the view."))))
             cuts = self._clip_cuts()
             parts = []
             if "face" in cuts:
