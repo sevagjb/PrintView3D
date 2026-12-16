@@ -193,14 +193,24 @@ def _signed(mm: float) -> str:
     return ("+" if v > tiny else ("−" if v < -tiny else "")) + units.number(abs(mm), 2)
 
 
+SQUARE_NEAR = 10.0            # within this of 90°, an angle between faces also says how far from square
+
+
 def faces_text(r: dict) -> str:
-    """The value of two faces as written next to them."""
+    """The value of two faces as written next to them: a distance, or the smaller angle (with how
+    far it is from square when it's close to 90°) and, under it, the angle on the other side."""
     if r["parallel"]:
         text = tr("{d} {unit}").format(d=units.number(r["distance"], 2), unit=units.name())
         if r["angle"] >= 0.05:                       # shown when it rounds to 0.1° or more
             text += "  ·  " + tr("{a}° off parallel").format(a=num(r["angle"], 1))
         return text
-    return tr("Not parallel: {a}° between the faces").format(a=num(r["angle"], 1))
+    a = r["angle"]
+    text = tr("{a}°").format(a=num(a, 1))
+    if round(a, 1) >= 90.0:
+        return text                                  # square: both sides are 90°
+    if a >= 90.0 - SQUARE_NEAR:
+        text += "  " + tr("({s}° from square)").format(s=num(90.0 - a, 1))
+    return text + "\n" + tr("{o}° on the other side").format(o=num(180.0 - a, 1))
 
 
 def shape_of(kind: str, pts: list, deltas: bool = False, faces: Optional[list] = None) -> Shape:
@@ -218,7 +228,25 @@ def shape_of(kind: str, pts: list, deltas: bool = False, faces: Optional[list] =
             p, q = r["line"]
             values["distance"] = r["distance"]
             return Shape([(q, p)], [], ((p + q) / 2, faces_text(r)), values)
-        return Shape([], [], ((pts[0] + pts[1]) / 2, faces_text(r)), values)
+        g = mf.meeting(faces[0], faces[1], pts[0], pts[1])
+        if g is None or g["far"]:                    # nearly parallel: they meet far away
+            return Shape([], [], ((pts[0] + pts[1]) / 2, faces_text(r)), values)
+        c = g["corner"]
+        lines = [np.array([c, g["end_a"]]), np.array([c, g["end_b"]])]     # each face, extended
+        for key in ("a", "b"):                       # to where it was clicked, if that's beside
+            if np.linalg.norm(g["click_" + key] - g["end_" + key]) > 1e-6 * (1 + g["len_" + key]):
+                lines.append(np.array([g["end_" + key], g["click_" + key]]))
+        radius = 0.35 * min(g["len_a"], g["len_b"])
+        if g["arc_b"] is not g["dir_b"]:             # the smaller angle is beside face b's extension
+            lines.append(np.array([c, c + g["arc_b"] * radius * 1.3]))
+        arc = arc_points(c, c + g["dir_a"], c + g["arc_b"], radius)
+        if arc is not None:
+            lines.append(arc)
+        bis = _unit(g["dir_a"] + g["arc_b"])
+        if bis is None:
+            bis = _perpendicular(g["dir_a"])
+        values["corner"] = c
+        return Shape([], lines, (c + bis * radius * 1.25, faces_text(r)), values)
     if kind == "distance":
         if len(pts) < 2:
             return EMPTY

@@ -110,8 +110,8 @@ Wireframe and X-ray stay on when you open the next model; the cuts and the measu
 ## Measure, object colours and grid numbers
 
 - **Measure** (`M`, the button next to **View**): **Distance** (with ΔX ΔY ΔZ if you like),
-  **Angle**, **Circle** (diameter and radius) and **Faces** (between two flat faces, also without a
-  clean corner to click). A click places a point, a drag still turns the
+  **Angle**, **Circle** (diameter and radius) and **Faces** (the distance or the angle between two flat
+  faces, also without a clean corner to click). A click places a point, a drag still turns the
   view, and a placed point can be dragged, or right-clicked to delete its measurement. Points snap
   to corners and edges, with a cut on also to the outline of the cut, so you can measure inside the
   model, and to the centre of a measured circle, so you can measure from hole to hole. The value is

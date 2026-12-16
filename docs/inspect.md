@@ -106,8 +106,9 @@ measure with the buttons in it:
 - **Angle**: click a point on one side, the corner, then a point on the other side.
 - **Circle**: click three points on the edge of a circle or hole to read its diameter and radius.
 - **Faces**: click two flat faces. Parallel faces give the distance between them, measured straight
-  across. Handy when there is no clean corner to click, such as on a box with rounded edges, or for a
-  wall's thickness. See [Faces](#faces) below.
+  across; other faces give the angle between them, also when they don't meet. Handy when there is no
+  clean corner to click, such as on a box with rounded edges, for a wall's thickness or a draft angle.
+  See [Faces](#faces) below.
 
 How to use the chosen tool is written at the bottom of the 3D view while Measure is on, after *Measure:* (the hints of Clip start with *Clip:*, so two at once stay apart). A click places a point, a drag still turns the view, so you can turn the model between points.
 Finished measurements stay on screen with their value written next to them, and the next click
@@ -150,13 +151,24 @@ count too. A flat plane is then fitted through the whole face.
 - **Parallel faces** (within 0.5°): the distance between them, straight across, as a line from where
   you clicked the second face. If they are not exactly parallel, it says how far off they are, for
   example *12.40 mm · 0.3° off parallel*.
-- **Faces that are not parallel**: it says so, with the angle between them.
+- **Faces that are not parallel**: the angle between them. Two faces always make two angles that add
+  up to 180°; the smaller one is shown (at most 90°), as CAD programs do, with the other one under
+  it. Close to 90° it also says how far from square it is, which is what a draft check needs, for
+  example *88.0° (2.0° from square)*. Both faces are drawn extended to the line where they would
+  meet, with the arc in the gap the angle belongs to, so it is clear what was measured, also when
+  the faces don't touch, like the two arms of a V. Faces that are nearly parallel meet far away:
+  then only the value is written.
 
 This works where clicking points can't: the faces don't need to line up with an axis, and the model
 doesn't need a sharp corner. Click the same face twice and nothing is measured. The points of a
 Faces measurement can't be dragged (a drag there turns the view), but a right-click deletes it.
 
 ![A block with rounded edges: the ledge's height (20 mm, top to top) and depth (24 mm, front to front), each measured by clicking two faces; the picked faces are lit up](assets/inside/measure-faces.png)
+
+The angle between the inner faces of a V, whose arms don't meet in a sharp corner: 40°, with 140°
+on the other side, and the faces extended to where they would meet:
+
+![A V of two thick arms: the angle between their inner faces, 40.0° (140.0° on the other side), drawn with the faces extended to where they meet](assets/inside/measure-faces-angle.png)
 
 ## Colours and the side panel
 
@@ -272,7 +284,8 @@ Wireframe and X-ray stay on when you open the next model; the cuts and the measu
 The pump housing on this page is
 [`examples/demo_housing.3mf`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_housing.3mf)
 in the source code: download it and open it in PrintView3D. The block with the ledge, for
-**Faces**, is [`examples/demo_ledge.stl`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_ledge.stl).
+**Faces**, is [`examples/demo_ledge.stl`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_ledge.stl), and the V is
+[`examples/demo_vblock.stl`](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_vblock.stl).
 
 These features were suggested, and Measure, the View section, the object colours, the grid
 numbers and Check model built, by [@covrig](https://github.com/covrig)

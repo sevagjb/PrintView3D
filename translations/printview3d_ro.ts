@@ -1539,7 +1539,7 @@
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Faces</source>
-        <extracomment>Measure button: measure between two flat faces of the model (the distance between parallel faces).</extracomment>
+        <extracomment>Measure button: measure between two flat faces of the model (the distance between parallel faces, else the angle).</extracomment>
         <translation type="unfinished">Fețe</translation>
     </message>
     <message>
@@ -1550,8 +1550,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Faces: the distance between two flat faces</source>
-        <translation type="unfinished">Fețe: distanța dintre două fețe plane</translation>
+        <source>Faces: the distance or the angle between two flat faces</source>
+        <translation type="unfinished">Fețe: distanța sau unghiul dintre două fețe plane</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1595,8 +1595,8 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
-        <source>Click two flat faces: parallel ones give the distance between them.</source>
-        <translation type="unfinished">Fă clic pe două fețe plane: fețele paralele dau distanța dintre ele.</translation>
+        <source>Click two flat faces: parallel ones give the distance between them, others the angle.</source>
+        <translation type="unfinished">Fă clic pe două fețe plane: fețele paralele dau distanța dintre ele, celelalte unghiul.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -1923,20 +1923,27 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/measure.py"></location>
-        <source>Not parallel: {a}° between the faces</source>
-        <translation type="unfinished">Neparalele: {a}° între fețe</translation>
+        <source>{a}°</source>
+        <extracomment>Measure: the angle written next to a measured angle in the 3D view; {a} is the number of degrees.</extracomment>
+        <translation type="unfinished">{a}°</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/measure.py"></location>
+        <source>({s}° from square)</source>
+        <extracomment>Measure, Faces: written after an angle between two faces close to 90°, e.g. &apos;88.0° (2.0° from square)&apos;. {s} is degrees; &apos;square&apos; means a right angle.</extracomment>
+        <translation type="unfinished">({s}° față de unghiul drept)</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/measure.py"></location>
+        <source>{o}° on the other side</source>
+        <extracomment>Measure, Faces: a second line under the angle between two faces: the other angle they make (180° minus the first). {o} is degrees.</extracomment>
+        <translation type="unfinished">{o}° pe cealaltă parte</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/measure.py"></location>
         <source>ΔX {x}   ΔY {y}   ΔZ {z}</source>
         <extracomment>Measure: the distance along each axis, written under the value of a distance. Δ is the difference.</extracomment>
         <translation type="unfinished">ΔX {x}   ΔY {y}   ΔZ {z}</translation>
-    </message>
-    <message>
-        <location filename="../src/printview3d/ui/measure.py"></location>
-        <source>{a}°</source>
-        <extracomment>Measure: the angle written next to a measured angle in the 3D view; {a} is the number of degrees.</extracomment>
-        <translation type="unfinished">{a}°</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/measure.py"></location>
@@ -3048,6 +3055,18 @@
         <location filename="../src/printview3d/units.py"></location>
         <source>{v} cm³</source>
         <translation>{v} cm³</translation>
+    </message>
+    <message>
+        <source>Faces: the distance between two flat faces</source>
+        <translation type="vanished">Fețe: distanța dintre două fețe plane</translation>
+    </message>
+    <message>
+        <source>Click two flat faces: parallel ones give the distance between them.</source>
+        <translation type="vanished">Fă clic pe două fețe plane: fețele paralele dau distanța dintre ele.</translation>
+    </message>
+    <message>
+        <source>Not parallel: {a}° between the faces</source>
+        <translation type="vanished">Neparalele: {a}° între fețe</translation>
     </message>
     <message>
         <source>Drag a point to move it, drag elsewhere to turn the view.</source>

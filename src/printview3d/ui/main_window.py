@@ -3524,7 +3524,7 @@ class MainWindow(QMainWindow):
         if kind == "circle":
             return tr("Circle (diameter, radius)")
         if kind == "faces":
-            return tr("Faces: the distance between two flat faces")
+            return tr("Faces: the distance or the angle between two flat faces")
         return MainWindow._measure_mode_label(kind)
 
     def set_measure_on(self, on: bool):
@@ -3642,7 +3642,8 @@ class MainWindow(QMainWindow):
                     "angle": tr("Click three points: one side, the corner, the other side."),
                     "circle": tr("Click three points on the edge of a circle or hole. Its centre can then be "
                                  "measured from."),
-                    "faces": tr("Click two flat faces: parallel ones give the distance between them."),
+                    "faces": tr("Click two flat faces: parallel ones give the distance between them, "
+                                "others the angle."),
                 }[self.measure.mode] + " " + (
                     tr("Right-click a point to delete its measurement, drag to turn the view.")
                     if self.measure.mode == "faces" else

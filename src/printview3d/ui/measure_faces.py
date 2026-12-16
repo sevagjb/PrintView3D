@@ -11,7 +11,10 @@ is still the one fitted on the triangles within FLAT_DEG.
 
 Two faces:
   * parallel (within PARALLEL_DEG): the distance between them, measured straight across;
-  * otherwise: the angle between them, the smaller of the two (at most 90°).
+  * otherwise: the angle between them, the smaller of the two (at most 90°). Drawn where the
+    faces' planes meet (meeting()): each face extended to that line, and the arc in the gap that
+    angle belongs to. "Outside" or "inside" can't be told in general (two arms of a V that don't
+    touch), so the smaller angle is the one shown, as CAD programs do (#102).
 
 Only numpy, no VTK, so it can be tested on its own. measure.py does the picking and drawing.
 
@@ -28,6 +31,8 @@ from typing import NamedTuple, Optional
 
 import numpy as np
 
+FAR = 10.0              # the faces meet further away than this many times the clicks are apart:
+                        # nearly parallel faces; only the value is written, nothing is drawn
 FLAT_DEG = 2.0          # triangles of one face point the same way within this
 ROUGH_DEG = 10.0        # ... or within this, on an uneven face, if they lie on its plane
 PARALLEL_DEG = 0.5      # two faces this close to parallel: a distance, not an angle
@@ -220,4 +225,39 @@ def between(a: Face, b: Face, on_b=None) -> dict:
         start = p - np.dot(p - b.centroid, n) * n               # on face b's plane
         out["distance"] = abs(d)
         out["line"] = (start, start - d * n)
+    return out
+
+
+def meeting(a: Face, b: Face, on_a, on_b) -> Optional[dict]:
+    """How to draw the angle between two faces that are not parallel, clicked at on_a and on_b.
+    In the plane across the line where the faces' planes meet, through the point of that line
+    nearest the middle of the two clicks ("corner"):
+      "dir_a", "len_a": the way from the corner along face a towards its click, and how far;
+      "dir_b", "len_b": the same for face b;
+      "arc_b": the direction the arc ends in: dir_b, or -dir_b when the angle between dir_a and
+               dir_b is the bigger one, so the arc always spans the smaller angle;
+      "far": True when the faces meet far away (nearly parallel): then nothing is drawn.
+    None for parallel faces."""
+    d = _unit(np.cross(a.normal, b.normal))
+    if d is None:
+        return None
+    pa, pb = np.asarray(on_a, dtype=float), np.asarray(on_b, dtype=float)
+    mid = (pa + pb) / 2
+    m = np.array([a.normal, b.normal, d])
+    corner = np.linalg.solve(m, [a.normal @ a.centroid, b.normal @ b.centroid, d @ mid])
+    out = {"corner": corner, "line": d}
+    for key, f, p in (("a", a, pa), ("b", b, pb)):
+        u = _unit(np.cross(d, f.normal))
+        along = float(np.dot(p - corner, u))
+        if abs(along) < 1e-9:                     # clicked right on the meeting line: use its middle
+            along = float(np.dot(f.centroid - corner, u)) or 1.0
+        if along < 0:
+            u, along = -u, -along
+        out["dir_" + key], out["len_" + key] = u, along
+        out["end_" + key] = corner + u * along    # in the plane across the line, at the click
+        out["click_" + key] = p
+    big = float(np.dot(out["dir_a"], out["dir_b"])) < 0          # their angle is over 90°
+    out["arc_b"] = -out["dir_b"] if big else out["dir_b"]
+    apart = max(float(np.linalg.norm(pa - pb)), 1e-9)
+    out["far"] = max(out["len_a"], out["len_b"]) > FAR * apart
     return out

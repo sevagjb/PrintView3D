@@ -1,9 +1,16 @@
-"""Create examples/demo_ledge.stl: a block with a ledge and rounded edges, for Measure -> Faces.
+"""Create the examples for Measure -> Faces (#102):
+
+examples/demo_ledge.stl: a block with a ledge and rounded edges.
 
 All its edges along X are rounded, so there is no clean corner to click: the case Faces is made
 for (#102). Seen from the front, from above (the Iso view), both tops and both fronts show:
   * the ledge's height: the lower top (z = 14) to the upper top (z = 34): 20 mm;
   * the ledge's depth: the lower front (y = 0) to the upper front (y = 24): 24 mm.
+
+examples/demo_vblock.stl: the V from the issue: two arms 8 mm thick, 40° apart, standing up, so
+from the front, from above, you look down between them:
+  * the two inner faces: 40° (140° on the other side);
+  * the two faces of one arm: parallel, 8 mm apart.
 
     python tools/make_faces_demo.py
 
@@ -67,10 +74,30 @@ def outward(mesh: pv.PolyData) -> pv.PolyData:
     return pv.PolyData(np.asarray(m.points), faces=m.faces)
 
 
+OUT_V = os.path.join(HERE, "..", "examples", "demo_vblock.stl")
+V_SPREAD, V_THICK, V_ARM, V_DEPTH = 40.0, 8.0, 50.0, 30.0
+
+
+def build_vblock() -> pv.PolyData:
+    """The V, in the XZ plane (opening upwards), 30 mm deep along Y."""
+    a = math.radians(V_SPREAD / 2)
+    t, L = V_THICK, V_ARM
+    outer_r = (L * math.sin(a) + t / 2 * math.cos(a), L * math.cos(a) - t / 2 * math.sin(a))
+    inner_r = (L * math.sin(a) - t / 2 * math.cos(a), L * math.cos(a) + t / 2 * math.sin(a))
+    notch = (0.0, t / 2 / math.sin(a))                 # where the inner faces meet
+    base_r = (t / 2 / math.cos(a), 0.0)
+    outline = [(-base_r[0], 0.0), base_r, outer_r, inner_r, notch, (-inner_r[0], inner_r[1]),
+               (-outer_r[0], outer_r[1])]
+    pts = np.array([(x, 0.0, z) for x, z in outline])
+    base = pv.PolyData(pts, faces=[len(pts)] + list(range(len(pts))))
+    v = base.extrude((0.0, V_DEPTH, 0.0), capping=True).triangulate().clean()
+    return outward(v.translate((175.0, 175.0 - V_DEPTH / 2, 0.0), inplace=False))
+
+
 def main():
-    block = build()
-    block.save(OUT, binary=True)
-    print(f"{OUT}: {block.n_cells} triangles, closed: {block.n_open_edges == 0}")
+    for out, mesh in ((OUT, build()), (OUT_V, build_vblock())):
+        mesh.save(out, binary=True)
+        print(f"{out}: {mesh.n_cells} triangles, closed: {mesh.n_open_edges == 0}")
 
 
 if __name__ == "__main__":
