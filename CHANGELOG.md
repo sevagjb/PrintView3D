@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.32.0
+- **Measure between faces.** A new kind of measurement, **Faces** (key `E`): click two flat faces
+  instead of points. Parallel faces give the distance between them, straight across; other faces
+  give the angle between them, also when they don't meet, with both faces drawn extended to where
+  they would. Close to 90° it also says how far from square, for checking a draft:
+  *88.0° (2.0° from square)*. Made for models without a clean corner to click: rounded edges,
+  poor exports and scans, faces that don't line up with an axis.
+  [How it works](https://sevagjb.github.io/PrintView3D/inspect.html#faces).
+- **The picked faces light up**, the first amber and the second pink, and stop where the surface
+  bends, so you see exactly what was measured.
+- **Two new example models** to try it on: [a block with a ledge](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_ledge.stl)
+  and [a V](https://github.com/sevagjb/PrintView3D/raw/main/examples/demo_vblock.stl).
+- **Arabic**: a number with ° after Arabic words is now shown the right way round (40.0°, not °40.0).
+- **Thanks to [@falo2k](https://github.com/falo2k)** for asking for it ([#102](https://github.com/sevagjb/PrintView3D/issues/102)),
+  for the test model, and for testing both parts and finding three things to fix along the way.
+
 ## 0.31.0
 - **Measure from hole to hole.** Measure a hole with **Circle**, and its centre becomes a point to
   snap to, like a corner, even though the middle of a hole is empty space. Measure from centre to

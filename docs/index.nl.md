@@ -21,7 +21,14 @@ printtijd en het filamentverbruik, en stuurt het bestand met één klik naar Cre
 Bambu Studio, PrusaSlicer, Cura en andere. Ontwerp je in FreeCAD? Open het `.FCStd`-bestand en stuur het
 direct als model naar je slicer, zonder eerst een STL te exporteren.
 
-## Nieuw: van gat tot gat, je eigen werkbalk, controleren, meten en in je modellen kijken
+## Nieuw: van vlak tot vlak, van gat tot gat, je eigen werkbalk, controleren, meten en in je modellen kijken
+
+**Nieuw in 0.32: meten tussen vlakken.** Klik op twee platte vlakken in plaats van punten: evenwijdige
+vlakken geven de afstand ertussen, andere de hoek, ook als ze elkaar niet raken. Gemaakt voor modellen
+zonder nette hoek om op te klikken, zoals afgeronde randen, slechte exports en scans.
+[Hoe het werkt](inspect.md#faces)
+
+![Een blok met afgeronde randen: de hoogte (20 mm) en diepte (24 mm) van de richel, elk gemeten door twee vlakken aan te klikken, die oplichten](assets/inside/measure-faces.nl.png)
 
 **Nieuw in 0.31: meet van gat tot gat.** Meet een gat als cirkel, en het middelpunt wordt een punt om
 naar te springen: meet van middelpunt tot middelpunt, of van een gat tot een hoek of rand. Ook nieuw:
