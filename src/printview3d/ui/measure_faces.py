@@ -209,11 +209,14 @@ def angle_between(a: Face, b: Face) -> float:
     return math.degrees(math.acos(max(-1.0, min(1.0, c))))
 
 
-def between(a: Face, b: Face, on_b=None) -> dict:
+def between(a: Face, b: Face, on_a=None, on_b=None) -> dict:
     """What two faces measure. Always: "angle" (0 to 90°) and "parallel". Parallel faces also
     give "distance" (straight across, between their fitted planes) and "line": where to draw it,
-    from `on_b` (a point on face b, e.g. where it was clicked; else its centre) straight across
-    to face a's plane, so the line is exactly as long as the distance."""
+    as long as the distance, from face b's plane to face a's. With both clicks (on_a, on_b) it
+    goes straight across midway between them, like a dimension in a drawing, and "ext_a" /
+    "ext_b" join each click to its end of the line along its own face, so neither click is left
+    on its own when the faces don't overlap (#102). With on_b alone it starts at on_b; with
+    neither, at face b's centre."""
     ang = angle_between(a, b)
     out = {"angle": ang, "parallel": ang <= PARALLEL_DEG}
     if out["parallel"]:
@@ -221,10 +224,18 @@ def between(a: Face, b: Face, on_b=None) -> dict:
         if n is None:
             n = a.normal
         d = float(np.dot(b.centroid - a.centroid, n))
-        p = b.centroid if on_b is None else np.asarray(on_b, dtype=float)
+        if on_a is not None and on_b is not None:
+            pa, pb = np.asarray(on_a, dtype=float), np.asarray(on_b, dtype=float)
+            p = (pa + pb) / 2
+        else:
+            pa = None
+            pb = p = b.centroid if on_b is None else np.asarray(on_b, dtype=float)
         start = p - np.dot(p - b.centroid, n) * n               # on face b's plane
+        end = start - d * n                                       # on face a's plane
         out["distance"] = abs(d)
-        out["line"] = (start, start - d * n)
+        out["line"] = (start, end)
+        out["ext_b"] = (pb, start)
+        out["ext_a"] = (pa, end) if pa is not None else None
     return out
 
 
