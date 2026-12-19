@@ -1,0 +1,84 @@
+name: winget
+
+# Sends a PrintView3D release to the Windows Package Manager (microsoft/winget-pkgs), so that
+# "winget install PrintView3D" works. Runs by itself after every new release (from build.yml),
+# or by hand: Actions -> winget -> Run workflow.
+# Needs the repository secret WINGET_TOKEN: a classic GitHub token with only "public_repo".
+# wingetcreate opens the pull request in microsoft/winget-pkgs from a fork under that account.
+# Reviewer requests and what to do about them: packaging/winget/README.md
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to send, e.g. 0.14.3 (empty = the newest release)"
+        required: false
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+    secrets:
+      WINGET_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Which version, and is it in winget already?
+        id: check
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ inputs.version }}
+        run: |
+          $v = $env:WANT
+          if (-not $v) { $v = (gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name).TrimStart('v') }
+          $base = "repos/microsoft/winget-pkgs/contents/manifests/s/sevagjb/PrintView3D"
+          gh api "$base/$v" --silent 2>$null; $versionThere = ($LASTEXITCODE -eq 0)
+          gh api $base --silent 2>$null;      $packageThere = ($LASTEXITCODE -eq 0)
+          $global:LASTEXITCODE = 0
+          # Until Microsoft has approved the first version, releases do not send new ones: each would
+          # open another "New package" pull request next to the one waiting for review. A run by hand
+          # (Actions -> winget -> Run workflow) can still send a first version.
+          $waiting = (-not $packageThere) -and ("${{ github.event_name }}" -ne "workflow_dispatch")
+          if ($waiting) { Write-Output "::notice title=winget::PrintView3D is not in winget yet (first pull request still in review); $v is not sent." }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "skip=$(($versionThere -or $waiting).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          $title = if ($packageThere) { "New version: sevagjb.PrintView3D version $v" } else { "New package: sevagjb.PrintView3D version $v" }
+          "title=$title" >> $env:GITHUB_OUTPUT
+          if ($versionThere) { Write-Output "::notice title=winget::PrintView3D $v is already in winget, nothing to send." }
+          else { Write-Output "::notice title=winget::$title" }
+
+      - name: Make the manifests
+        if: steps.check.outputs.skip == 'false'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/winget.py ${{ steps.check.outputs.version }} winget-out
+
+      - name: Send to microsoft/winget-pkgs
+        if: steps.check.outputs.skip == 'false'
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          V: ${{ steps.check.outputs.version }}
+          TITLE: ${{ steps.check.outputs.title }}
+        run: |
+          if (-not $env:WINGET_TOKEN) { throw "The repository secret WINGET_TOKEN is missing (Settings -> Secrets and variables -> Actions)." }
+          # A fixed wingetcreate version, checked before it gets the token: its SHA-256, and
+          # Windows' check that Microsoft signed it.
+          $url = "https://github.com/microsoft/winget-create/releases/download/v1.28.1.0/wingetcreate.exe"
+          Invoke-WebRequest $url -OutFile wingetcreate.exe
+          $hash = (Get-FileHash wingetcreate.exe -Algorithm SHA256).Hash
+          if ($hash -ne "63D980BA79E97042395BD6EB5992C2DB9E01E9E7A8A22958A95C288F27310413") { throw "wingetcreate.exe has an unexpected SHA-256: $hash" }
+          $sig = Get-AuthenticodeSignature wingetcreate.exe
+          if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch "O=Microsoft Corporation") { throw "wingetcreate.exe is not signed by Microsoft ($($sig.Status))" }
+          .\wingetcreate.exe submit --prtitle $env:TITLE --token $env:WINGET_TOKEN "winget-out\manifests\s\sevagjb\PrintView3D\$env:V"
+          if ($LASTEXITCODE -ne 0) { throw "wingetcreate could not submit the manifests" }
+          Write-Output "::notice title=winget::Sent. The pull request is in https://github.com/microsoft/winget-pkgs/pulls (author: the token's account)."

@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "printview3d"
+version = "0.32.0"
+description = "Lightweight viewer for STL, 3MF, G-code and FreeCAD files with one-click hand-off to your slicer; FreeCAD files go to the slicer as a model directly"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["PySide6-Essentials>=6.6,<7", "pyvista>=0.43", "pyvistaqt>=0.11", "numpy>=1.24", "certifi>=2024.2.2"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+
+[project.gui-scripts]
+printview3d = "printview3d.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+printview3d = ["resources/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

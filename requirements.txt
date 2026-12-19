@@ -1,0 +1,5 @@
+PySide6-Essentials>=6.6,<7   # the Qt parts the program uses; "PySide6" would add WebEngine, Pdf, ... (~175 MB)
+pyvista>=0.43
+pyvistaqt>=0.11
+numpy>=1.24
+certifi>=2024.2.2   # trusted certificates for the update check (works on every Linux)

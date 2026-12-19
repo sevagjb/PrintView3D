@@ -1,0 +1,112 @@
+# Security hardening checklist
+
+Working list of hardening steps from a read-only static review of v0.32.0
+(commit `ee0ae0a`). It is a plan, not a record of fixes: tick a box when the change is merged
+and add the release it shipped in. See [SECURITY.md](SECURITY.md) for how to report a problem
+and what the program already does to protect you.
+
+Scope of the review: the Python application, the Windows/macOS thumbnail helpers, release
+workflows, installers, dependency locks and tests. It was a static review plus a test run and
+small in-memory checks, not a penetration test, a fuzzing run or a native sanitizer run.
+Overall result: no standalone remote code execution, credential leak, telemetry or native
+memory-corruption path was found in PrintView3D's own code.
+
+Severity means practical impact after considering what an attacker needs first.
+
+## How to use this file
+
+1. Work top to bottom. Items are ordered by value for effort, not by ID.
+2. One pull request per item (or per small group), with a test where the "Done when" line says so.
+3. Tick the box, add the release number, and mention the fix in `CHANGELOG.md`.
+4. New findings: add a row here, or report privately as described in `SECURITY.md`.
+
+## Priority 1: do first
+
+- [ ] **H2: OBJ `mtllib` can point outside the model folder** (High)
+  - Where: `src/printview3d/loaders/formats.py` (OBJ material loading).
+  - Steps: reuse the glTF external-resource check (reject absolute, drive, UNC and parent
+    segments, resolve symlinks); accept only one relative path inside the model folder; cap the
+    number of bytes read from the `.mtl`.
+  - Done when: tests cover absolute, `..`, UNC, drive-letter and symlink `mtllib` values.
+- [ ] **H1: FreeCAD conversion runs without a safety gate** (High, depends on installed FreeCAD)
+  - Where: `src/printview3d/freecad.py`, `src/printview3d/resources/freecad_export.py`.
+  - Steps: check the advisories for the minimum safe FreeCAD version and refuse older builds for
+    automatic conversion; ask for confirmation before converting a CAD file from an untrusted
+    location; run the conversion child with a minimal environment and no extra privileges.
+  - Done when: an old FreeCAD shows a clear message instead of converting, and the confirmation
+    can be turned off in Settings for files the user trusts.
+  - Note: verify the CVE numbers and the minimum version against FreeCAD's own advisories before
+    hard-coding anything.
+- [ ] **M8: slicer and FreeCAD auto-detection searches risky places** (Medium)
+  - Where: `src/printview3d/slicer.py`, `src/printview3d/freecad.py`.
+  - Steps: never search the current working directory; leave Downloads and Desktop out of the
+    implicit candidates; prefer registry and vendor install locations; confirm before launching
+    an executable from a user-writable folder.
+
+## Priority 2: cheap hardening
+
+- [ ] **M7: predictable `.part` files follow symlinks** (Medium)
+  - Where: `loaders/mesh.py`, `ui/main_window.py`, `archive.py`, `settings.py`, `updates.py`.
+  - Steps: create temporary files exclusively in the target folder (`tempfile.mkstemp` or
+    `O_EXCL`, no symlink following), then replace the destination; keep caches in private folders.
+- [ ] **M1: ZIP size and ratio limits have gaps** (Medium)
+  - Where: `loaders/zipsafe.py`, `archive.py`, `loaders/mesh.py`, `loaders/freecad.py`.
+  - Steps: make the ratio check apply at the boundary and to small members; lower the per-entry
+    and total uncompressed budgets; enforce one budget across a whole open.
+  - Done when: tests cover a member exactly at each limit.
+- [ ] **M2: small files can cause large work in the parsers** (Medium)
+  - Where: `loaders/formats.py` (glTF), `loaders/mesh.py` (3MF), `loaders/gcode.py`.
+  - Steps: check glTF accessors against real buffer bytes; cap total instances, vertices,
+    triangles and arc segments; check file size before reading it all into memory.
+- [ ] **M3: Explorer and Quick Look thumbnail helpers can be tied up** (Medium)
+  - Where: `packaging/windows/thumbnails/thumbcore.cpp`, `packaging/macos/quicklook/Shared/`.
+  - Steps: add a total-work budget and a candidate-count cap; reject duplicate entries that share
+    the same data; cache failed part lookups; cap retained vertices and components.
+
+## Priority 3: trust and release integrity
+
+- [ ] **M5: update trust has no independent publisher anchor** (Medium)
+  - Where: `src/printview3d/updates.py`, `.github/workflows/build.yml`, `README.md`.
+  - Steps: sign the Windows files, sign and notarise the macOS app, verify the signer right
+    before launching an update, publish immutable releases. Signing costs money and setup, so
+    treat it as a roadmap item and decide the route first.
+- [ ] **M6: the release build is not fully reproducible** (Medium)
+  - Where: `build_linux.sh`, `.github/workflows/build.yml`, `requirements-build-lock.txt`.
+  - Steps: pin AppImage tooling by SHA-256 with no "latest" fallback; verify cached copies; use
+    complete per-platform hash locks with `--require-hashes`.
+- [ ] **M4: the single-instance endpoint is predictable** (Medium, multi-user machines only)
+  - Where: `src/printview3d/single_instance.py`, `src/printview3d/app.py`.
+  - Steps: use a private per-user runtime folder plus a secret or verified peer; cap message and
+    path sizes; fail closed when the peer is not verified.
+
+## Priority 4: small items
+
+- [ ] **L1: settings are untyped and some cleanup is too broad** (`settings.py`, `updates.py`,
+  `ui/update_ui.py`, `assoc_windows.py`, `assoc_linux.py`, `packaging/windows/PrintView3D.iss`).
+  Validate types and ranges; only open this project's HTTPS release URLs; only remove file
+  associations that still belong to PrintView3D.
+- [ ] **L2: native and geometry correctness** (`thumbcore.cpp`, `loaders/formats.py`, `archive.py`,
+  `loaders/mesh.py`). Reject non-finite geometry; use checked integer parsing; make the lazy
+  lookup table thread-safe; cover more reserved Windows file names; consider sanitizer and fuzz
+  jobs for the native code.
+- [ ] **L3: winget workflow puts an input into a shell step** (`.github/workflows/winget.yml`,
+  `build.yml`). Validate the version string, pass values through `env`, limit the token's scope,
+  pass only the one named secret.
+- [ ] **L4: installer and history checks** (`install_linux.sh`). Pick the newest verified
+  AppImage instead of the first match; consider requiring signed commits.
+
+## Already in good shape (keep and keep testing)
+
+- ZIP extraction stays inside the cache folder and never uses `extractall`.
+- glTF external resources are confined to the model folder.
+- File names, metadata and errors are shown as plain text or escaped.
+- Slicer, FreeCAD and updater launches use argument lists, never a shell.
+- Update downloads use fixed HTTPS endpoints and a required SHA-256.
+- CI actions are pinned to commit SHAs and the default token is read-only.
+- The Windows installer is per-user and does not overwrite the user's own file-type choices.
+
+## Not covered by the review
+
+- Live penetration testing, fuzzing, native sanitizer runs.
+- FreeCAD itself (it was not installed for the test run).
+- Repository rules and release-environment approvals that are not publicly visible.
