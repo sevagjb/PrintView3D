@@ -75,10 +75,15 @@ Severity means practical impact after considering what an attacker needs first.
   - Fixed, add the release: limits on file size, placed objects, vertices, triangles and lines for
     arcs (`loaders/limits.py`). Also found and fixed: a PLY header could keep the program busy for
     ever. Tests: `tests/test_limits.py`.
-- [ ] **M3: Explorer and Quick Look thumbnail helpers can be tied up** (Medium)
+- [x] **M3: Explorer and Quick Look thumbnail helpers can be tied up** (Medium)
   - Where: `packaging/windows/thumbnails/thumbcore.cpp`, `packaging/macos/quicklook/Shared/`.
   - Steps: add a total-work budget and a candidate-count cap; reject duplicate entries that share
     the same data; cache failed part lookups; cap retained vertices and components.
+  - Fixed, add the release: limits on the pictures tried, on everything unpacked together, on picture
+    size (64 megapixels), and on the points, triangles and objects kept. Model files that can't be
+    read are remembered. Tests: `tests/test_thumbcore.py`, and files made to harm
+    (`tests/harmful_previews.py`) in the Windows and macOS builds. From L2: the lookup table is made
+    once and picture sizes in G-code are read safely.
 
 ## Priority 3: trust and release integrity
 

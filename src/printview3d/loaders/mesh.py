@@ -348,12 +348,12 @@ def _read_3mf_objects(z: SafeZip, raw: bool = False,
 
     def collect(part_path, obj_id, matrix, out_v, out_f, top_id, depth=0):
         nonlocal n_vertices
+        placed.add(objects=1)               # first: also what is left out below takes time
         if depth > 16:
             return
         key = (_norm(part_path).lower(), obj_id)
         if key in on_path:                  # an object that contains itself: the spec forbids it
             return
-        placed.add(objects=1)
         objects, scale, _ = get_part(part_path)
         obj = objects.get(obj_id)
         if obj is None:

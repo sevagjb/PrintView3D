@@ -53,6 +53,8 @@ struct StreamSource : pv3d::Source {
     }
 };
 
+const UINT64 kMaxPicturePixels = 64000000;      // 8000 x 8000; slicers save 512 x 512 or so
+
 // 32-bit top-down DIB with premultiplied alpha, as Explorer wants it.
 HBITMAP make_bitmap(int w, int h, BYTE** bits) {
     BITMAPINFO bi = {};
@@ -84,6 +86,8 @@ HRESULT decode_image(const std::vector<uint8_t>& img, UINT cx, HBITMAP* out) {
     UINT w = 0, h = 0;
     if (SUCCEEDED(hr)) hr = frame->GetSize(&w, &h);
     if (SUCCEEDED(hr) && (w == 0 || h == 0)) hr = E_FAIL;
+    // A few MB of PNG can hold a picture of 100000 x 100000 pixels, which takes minutes to shrink.
+    if (SUCCEEDED(hr) && UINT64(w) * h > kMaxPicturePixels) hr = E_FAIL;
     UINT tw = w, th = h;
     if (SUCCEEDED(hr) && (w > cx || h > cx)) {
         if (w >= h) { tw = cx; th = UINT(std::max(1.0, double(h) * cx / w)); }

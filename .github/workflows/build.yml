@@ -130,6 +130,9 @@ jobs:
           $dll = "packaging\windows\thumbnails\out\PrintView3DThumbnails-$v.dll"
           & packaging\windows\thumbnails\out\test_thumbs.exe dll $dll examples\demo_plate.3mf examples\demo_bracket.FCStd examples\demo_vase.gcode examples\demo_vase.stl tests\data\cube_ascii.stl tests\data\cube_binary.stl
           if ($LASTEXITCODE -ne 0) { throw "Thumbnail test failed" }
+          python tests\harmful_previews.py thumbs-harmful
+          & packaging\windows\thumbnails\out\test_thumbs.exe harmful $dll (Get-ChildItem thumbs-harmful\*.3mf).FullName
+          if ($LASTEXITCODE -ne 0) { throw "A file made to harm kept the thumbnail provider busy" }
 
       - name: Build the installer (Inno Setup)
         shell: pwsh
@@ -343,6 +346,8 @@ jobs:
             tests/data/cube_ascii.stl tests/data/cube_binary.stl tests/data/two_parts.3mf \
             tests/data/busy_project.3mf tests/data/inside_view.3mf tests/data/larger_than_plate.3mf \
             tests/data/two_parts.obj tests/data/cube_binary.ply tests/data/quads_ascii.ply
+          python tests/harmful_previews.py ql-harmful
+          packaging/macos/quicklook/out/ql_test harmful ql-harmful/*.3mf
           mkdir -p dist/PrintView3D.app/Contents/PlugIns
           cp -R packaging/macos/quicklook/out/*.appex dist/PrintView3D.app/Contents/PlugIns/
 

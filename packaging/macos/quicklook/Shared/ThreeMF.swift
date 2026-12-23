@@ -9,12 +9,29 @@ import simd
 final class ThreeMFReader {
     /// A model file inside the 3MF can be large; at most this much is read.
     static let maxModelBytes: UInt64 = 300 << 20
+    /// And this much from all of them together, in at most this many files.
+    static let maxTotalBytes: UInt64 = 600 << 20
+    static let maxParts = 1000
     /// Objects placed through components, over the whole file (as in loaders/mesh.py): a crafted
     /// file can make every object place several others, level after level, which never finishes.
     static let maxPlacedObjects = 200_000
     static let unitScale: [String: Float] = [
         "micron": 0.001, "millimeter": 1, "centimeter": 10, "inch": 25.4, "foot": 304.8, "meter": 1000,
     ]
+
+    /// What is kept in memory and gone through, over all model files together.
+    final class Budget {
+        var elements = 20_000_000                         // XML elements of any kind
+        var vertices = MeshLoader.maxTriangles * 3        // even when no triangles share one
+        var triangles = MeshLoader.maxTriangles * 2
+        var components = 200_000                          // also build items and objects
+
+        /// Takes one from a count; false when nothing is left.
+        static func take(_ count: inout Int) -> Bool {
+            count -= 1
+            return count >= 0
+        }
+    }
 
     struct Component { let objectID: String; let path: String?; let matrix: simd_float4x4 }
     final class Object {
@@ -30,6 +47,9 @@ final class ThreeMFReader {
     private var out = [Float]()
     private var full = false
     private var placed = 0
+    private var looked = 0               // triangles gone through, also those that are not used
+    private var bytesLeft = ThreeMFReader.maxTotalBytes
+    private let budget = Budget()
     private var onPath = Set<String>()   // the objects being placed right now
 
     init(file: MappedFile) {
@@ -72,9 +92,18 @@ final class ThreeMFReader {
     private func part(_ path: String) -> Part? {
         let key = Self.norm(path).lowercased()
         if let p = parts[key] { return p }
-        let real = lowerNames[key] ?? Self.norm(path)
-        guard let data = file.zipRead(real, maxBytes: Self.maxModelBytes) else { return nil }
-        let reader = ModelParser()
+        // Remembered even when it can't be read: a crafted file can ask for it again and again.
+        let nothing = Part(objects: [:], items: [], scale: 1)
+        guard let real = lowerNames[key], parts.count < Self.maxParts,
+              let data = file.zipRead(real, maxBytes: min(Self.maxModelBytes, bytesLeft)) else {
+            if lowerNames[key] != nil {
+                parts[key] = nothing
+                bytesLeft -= min(bytesLeft, 100 << 20)   // finding out that it is broken takes time too
+            }
+            return nothing
+        }
+        bytesLeft -= UInt64(data.count)
+        let reader = ModelParser(budget: budget)
         let parser = XMLParser(data: data)
         parser.delegate = reader
         parser.shouldProcessNamespaces = false
@@ -86,12 +115,15 @@ final class ThreeMFReader {
     }
 
     private func collect(path: String, id: String, matrix: simd_float4x4, depth: Int) {
-        guard depth <= 16, !full else { return }
+        guard !full else { return }
+        placed += 1                          // counted first: also what is left out below takes time
+        guard placed <= Self.maxPlacedObjects else { full = true; return }
+        guard depth <= 16 else { return }
         let key = Self.norm(path).lowercased() + "\n" + id
         guard !onPath.contains(key) else { return }   // an object that contains itself
-        placed += 1
-        guard placed <= Self.maxPlacedObjects else { full = true; return }
         guard let p = part(path), let obj = p.objects[id] else { return }
+        looked += obj.triangles.count / 3
+        guard looked <= MeshLoader.maxTriangles * 2 else { full = true; return }
         let vcount = obj.vertices.count / 3
         var t = 0
         while t + 2 < obj.triangles.count {
@@ -107,7 +139,7 @@ final class ThreeMFReader {
         }
         onPath.insert(key)
         defer { onPath.remove(key) }
-        for comp in obj.components {
+        for comp in obj.components where !full {
             // 3MF uses row vectors: a component inside a placed object is placed by
             // (component transform) then (the object's placement).
             collect(path: comp.path ?? path, id: comp.objectID, matrix: matrix * comp.matrix, depth: depth + 1)
@@ -152,27 +184,32 @@ final class ThreeMFReader {
         var unit = "millimeter"
         private var current: Object?
         private var inBuild = false
-        private var triangles = 0
+        private let budget: Budget
+
+        init(budget: Budget) { self.budget = budget }
 
         func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?,
                     qualifiedName: String?, attributes a: [String: String] = [:]) {
+            guard Budget.take(&budget.elements) else { parser.abortParsing(); return }
             switch ThreeMFReader.localName(name) {
             case "vertex":
                 guard let o = current else { return }
+                guard Budget.take(&budget.vertices) else { parser.abortParsing(); return }
                 o.vertices.append(Float(a["x"] ?? "") ?? 0)
                 o.vertices.append(Float(a["y"] ?? "") ?? 0)
                 o.vertices.append(Float(a["z"] ?? "") ?? 0)
             case "triangle":
                 guard let o = current, let v1 = UInt32(a["v1"] ?? ""), let v2 = UInt32(a["v2"] ?? ""),
                       let v3 = UInt32(a["v3"] ?? "") else { return }
+                guard Budget.take(&budget.triangles) else { parser.abortParsing(); return }
                 o.triangles.append(v1); o.triangles.append(v2); o.triangles.append(v3)
-                triangles += 1
-                if triangles > MeshLoader.maxTriangles * 2 { parser.abortParsing() }
             case "component":
                 guard let o = current, let id = a["objectid"] else { return }
+                guard Budget.take(&budget.components) else { parser.abortParsing(); return }
                 o.components.append(Component(objectID: id, path: ThreeMFReader.pathAttribute(a),
                                               matrix: ThreeMFReader.transform(a["transform"])))
             case "object":
+                guard Budget.take(&budget.components) else { parser.abortParsing(); return }
                 let o = Object()
                 current = o
                 if let id = a["id"] { objects[id] = o }
@@ -180,6 +217,7 @@ final class ThreeMFReader {
                 inBuild = true
             case "item":
                 guard inBuild, let id = a["objectid"] else { return }
+                guard Budget.take(&budget.components) else { parser.abortParsing(); return }
                 items.append(Component(objectID: id, path: ThreeMFReader.pathAttribute(a),
                                        matrix: ThreeMFReader.transform(a["transform"])))
             case "model":

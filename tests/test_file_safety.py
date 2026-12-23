@@ -72,6 +72,16 @@ def test_3mf_object_that_contains_itself_ends(tmp_path):
         load_file(f)                               # at once; it used to run for ever
 
 
+def test_3mf_object_that_contains_itself_very_often_is_refused(tmp_path, monkeypatch):
+    from printview3d.loaders import limits
+    monkeypatch.setattr(limits, "MAX_PLACED", 1000)
+    comps = '<component objectid="1"/>' * 100
+    f = make_3mf(tmp_path / "self.3mf", f'<object id="1" type="model"><components>{comps}</components></object>',
+                 build='<item objectid="1"/>' * 100)
+    with pytest.raises(ValueError, match="far more objects"):
+        load_file(f)                               # 100 x 100 looks, although nothing is placed
+
+
 def test_3mf_objects_that_contain_each_other_end(tmp_path):
     res = ('<object id="1" type="model"><components><component objectid="2"/><component objectid="2"/>'
            '</components></object>'
