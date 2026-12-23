@@ -5,6 +5,7 @@ from typing import Optional
 
 from .gcode import FEATURES, GcodeData, parse_gcode_file, parse_gcode_text
 from .formats import load_gltf, load_obj, load_off, load_ply
+from .limits import check_file_size
 from .mesh import (
     MeshPart, ModelData, load_3mf, load_stl, read_3mf_for_export, read_embedded_gcode, stl_file_names,
     write_binary_stl,
@@ -42,6 +43,7 @@ def load_file(path: str, progress=None, freecad_path: str = "", trusted: bool = 
         load = freecad.load_fcstd if kind == "freecad" else freecad.load_step
         return load(path, progress, freecad.find_freecad(freecad_path), trusted)
     if kind in _LOADERS:
+        check_file_size(path)
         return _LOADERS[kind](path, progress)
     raise ValueError(f"Unsupported file type: {os.path.basename(path)}")
 
@@ -70,7 +72,7 @@ def zip_picture(path: str) -> Optional[bytes]:
     def natural(text):
         return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", text)]
 
-    with zipfile.ZipFile(path) as z:
+    with zipsafe.SafeZip(path) as z:
         infos = []
         for info in z.infolist():
             parts = [p for p in info.filename.replace("\\", "/").split("/") if p]
@@ -92,7 +94,7 @@ def zip_picture(path: str) -> Optional[bytes]:
         for info, parts in by_name:
             if parts[-1].endswith(".3mf") and not zipsafe.too_big(info, _ZIP_3MF_MAX):
                 try:
-                    with zipfile.ZipFile(io.BytesIO(zipsafe.read(z, info.filename, _ZIP_3MF_MAX))) as inner:
+                    with zipsafe.SafeZip(io.BytesIO(zipsafe.read(z, info.filename, _ZIP_3MF_MAX))) as inner:
                         data = mesh._3mf_picture(inner, inner.namelist())
                 except (zipfile.BadZipFile, ValueError, KeyError, OSError):
                     data = None
@@ -100,8 +102,7 @@ def zip_picture(path: str) -> Optional[bytes]:
                     return data
         for info, parts in by_name:
             if parts[-1].endswith(GCODE_EXTENSIONS) and not zipsafe.too_big(info):
-                with z.open(info) as f:
-                    data = gcode.thumbnail_from_head(f.read(gcode.THUMBNAIL_HEAD))
+                data = gcode.thumbnail_from_head(zipsafe.head(z, info, gcode.THUMBNAIL_HEAD))
                 if data:
                     return data
     return None
@@ -122,7 +123,7 @@ def read_thumbnail(path: str):
         if kind == "gcode":
             return gcode.read_thumbnail(path)
         if kind == "freecad":
-            with zipfile.ZipFile(path) as z:
+            with zipsafe.SafeZip(path) as z:
                 names = set(z.namelist())
                 for t in ("thumbnails/Thumbnail.png", "Thumbnail.png"):
                     if t in names:

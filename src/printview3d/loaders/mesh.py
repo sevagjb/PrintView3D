@@ -15,15 +15,17 @@ import json
 import os
 import re
 import struct
-import zipfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 import numpy as np
 
+from ..safefile import replacing
 from . import zipsafe
 from .gcode import parse_bed_shape
+from .limits import Placed
+from .zipsafe import SafeZip
 
 
 @dataclass
@@ -193,7 +195,7 @@ def _norm(p: str) -> str:
     return p.lstrip("/")
 
 
-def _find_root_model(z: zipfile.ZipFile) -> str:
+def _find_root_model(z: SafeZip) -> str:
     try:
         rels = _parse_xml(zipsafe.read(z, "_rels/.rels", zipsafe.MAX_SMALL_BYTES))
         for r in rels.iter("{%s}Relationship" % NS_RELS):
@@ -246,10 +248,6 @@ def _mesh_arrays(mesh_el) -> tuple[np.ndarray, np.ndarray]:
 #   - The 3MF core itself: <object type="support"> or type="other".
 # --------------------------------------------------------------------------
 NON_MODEL_TYPES = ("support", "other")
-# Objects placed through components, counted over the whole file. Real projects place a few
-# thousand at most; a crafted file can make every object place several others, level after
-# level, which is millions of millions and never finishes.
-MAX_PLACED_OBJECTS = 200000
 
 
 @dataclass
@@ -259,7 +257,7 @@ class _SlicerParts:
     keep_ranges: dict = field(default_factory=dict)  # object id -> [(first, last)] model-part triangles
 
 
-def _read_slicer_parts(z: zipfile.ZipFile, lower: dict) -> _SlicerParts:
+def _read_slicer_parts(z: SafeZip, lower: dict) -> _SlicerParts:
     sp = _SlicerParts()
     name = lower.get("metadata/model_settings.config")
     if name:
@@ -302,7 +300,18 @@ def _read_slicer_parts(z: zipfile.ZipFile, lower: dict) -> _SlicerParts:
     return sp
 
 
-def _read_3mf_objects(z: zipfile.ZipFile, raw: bool = False,
+def _in_ranges(ranges: list[tuple[int, int]], n: int) -> np.ndarray:
+    """For each of n triangles, whether it is in one of the (first, last) ranges."""
+    steps = np.zeros(n + 1, np.int64)               # +1 where a range starts, -1 after its end
+    for first, last in ranges:
+        first, end = max(first, 0), min(last + 1, n)
+        if first < end:
+            steps[first] += 1
+            steps[end] -= 1
+    return np.cumsum(steps[:n]) > 0
+
+
+def _read_3mf_objects(z: SafeZip, raw: bool = False,
                       progress: Optional[Callable[[float], None]] = None):
     """Read the build items of a 3MF as (name, vertices, faces), in millimetres and placed
     on the plate. raw=True leaves out modifiers, negative parts and support blockers /
@@ -330,22 +339,21 @@ def _read_3mf_objects(z: zipfile.ZipFile, raw: bool = False,
             parts_cache[part_path] = (objects, scale, root)
         return parts_cache[part_path]
 
-    placed = 0
+    # Counted over the whole file: a crafted one can make every object place several others, level
+    # after level, which is millions of millions and never finishes.
+    placed = Placed("3MF")
     on_path: set[tuple[str, Optional[str]]] = set()     # the objects being placed right now
     meshes: dict[tuple[str, Optional[str]], tuple] = {}  # an object placed many times is read once
     n_vertices = 0                                      # of the build item being collected
 
     def collect(part_path, obj_id, matrix, out_v, out_f, top_id, depth=0):
-        nonlocal placed, n_vertices
+        nonlocal n_vertices
         if depth > 16:
             return
         key = (_norm(part_path).lower(), obj_id)
         if key in on_path:                  # an object that contains itself: the spec forbids it
             return
-        placed += 1
-        if placed > MAX_PLACED_OBJECTS:
-            raise ValueError("This 3MF file places far more objects than a 3D file normally does. "
-                             "It was not opened, to protect your computer.")
+        placed.add(objects=1)
         objects, scale, _ = get_part(part_path)
         obj = objects.get(obj_id)
         if obj is None:
@@ -361,11 +369,9 @@ def _read_3mf_objects(z: zipfile.ZipFile, raw: bool = False,
                 meshes[key] = _mesh_arrays(mesh)
             v, f = meshes[key]
             if raw and depth == 0 and _norm(part_path) == _norm(root_path) and obj_id in slicer.keep_ranges:
-                keep = np.zeros(len(f), bool)
-                for first, last in slicer.keep_ranges[obj_id]:
-                    keep[max(first, 0):last + 1] = True
-                f = f[keep]
+                f = f[_in_ranges(slicer.keep_ranges[obj_id], len(f))]
             if len(v) and len(f):
+                placed.add(vertices=len(v), triangles=len(f))
                 v = v * scale
                 vh = np.hstack([v, np.ones((len(v), 1))])
                 v = (vh @ matrix)[:, :3]
@@ -411,14 +417,14 @@ def read_3mf_for_export(path: str, progress: Optional[Callable[[float], None]] =
     """The objects of a 3MF as raw geometry for STL export: printable parts only (no
     modifiers, negative parts or support blockers / enforcers), no colours or settings,
     in millimetres and placed as in the file."""
-    with zipfile.ZipFile(path) as z:
+    with SafeZip(path) as z:
         found, _, _ = _read_3mf_objects(z, raw=True, progress=progress)
     if progress:
         progress(1.0)
     return [MeshPart(name, v, f) for name, v, f in found]
 
 
-def _picture(z: zipfile.ZipFile, name: str) -> Optional[bytes]:
+def _picture(z: SafeZip, name: str) -> Optional[bytes]:
     """An embedded preview picture, or None when it is unreasonably large."""
     try:
         return zipsafe.read(z, name, zipsafe.MAX_SMALL_BYTES)
@@ -426,7 +432,7 @@ def _picture(z: zipfile.ZipFile, name: str) -> Optional[bytes]:
         return None
 
 
-def _3mf_picture(z: zipfile.ZipFile, names: list[str]) -> Optional[bytes]:
+def _3mf_picture(z: SafeZip, names: list[str]) -> Optional[bytes]:
     """A 3MF project's preview picture (the first plate's, if there are several)."""
     lower = {n.lower(): n for n in names}
     for cand in ("metadata/plate_1.png", "metadata/thumbnail.png", "metadata/top_1.png"):
@@ -441,12 +447,12 @@ def _3mf_picture(z: zipfile.ZipFile, names: list[str]) -> Optional[bytes]:
 
 def read_3mf_thumbnail(path: str) -> Optional[bytes]:
     """Only the preview picture of a 3MF file (for the start page), not its objects."""
-    with zipfile.ZipFile(path) as z:
+    with SafeZip(path) as z:
         return _3mf_picture(z, z.namelist())
 
 
 def load_3mf(path: str, progress: Optional[Callable[[float], None]] = None) -> ModelData:
-    with zipfile.ZipFile(path) as z:
+    with SafeZip(path) as z:
         names = z.namelist()
         found, root, lower = _read_3mf_objects(z, raw=False, progress=progress)
         meta = {}
@@ -494,7 +500,7 @@ def load_3mf(path: str, progress: Optional[Callable[[float], None]] = None) -> M
 
 
 def read_embedded_gcode(path: str, member: str) -> str:
-    with zipfile.ZipFile(path) as z:
+    with SafeZip(path) as z:
         return zipsafe.read(z, member).decode("utf-8", errors="replace")
 
 
@@ -524,13 +530,11 @@ def write_binary_stl(parts: list[MeshPart], path: str) -> str:
         rec["n"] = n
     folder = os.path.dirname(os.path.abspath(path))
     os.makedirs(folder, exist_ok=True)
-    tmp = path + ".part"
-    with open(tmp, "wb") as f:
+    with replacing(path) as f:
         # A binary STL header must not start with "solid" (that marks an ASCII STL).
         f.write(STL_HEADER.ljust(80, b" "))
         f.write(np.uint32(len(tris)).astype("<u4").tobytes())
         f.write(rec.tobytes())
-    os.replace(tmp, path)
     return path
 
 

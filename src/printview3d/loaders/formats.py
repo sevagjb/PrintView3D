@@ -22,6 +22,7 @@ from typing import Callable, Optional
 
 import numpy as np
 
+from .limits import MAX_VERTICES, Placed, check_file_size
 from .mesh import MeshPart, ModelData
 
 Progress = Optional[Callable[[float], None]]
@@ -272,6 +273,9 @@ _PLY_TYPES = {
 }
 
 
+_PLY_DAMAGED = "This PLY file is damaged: it does not contain the data its header promises."
+
+
 def _ply_header(data: bytes):
     end = re.search(rb"end_header[ \t]*\r?\n", data)
     if not data.startswith(b"ply") or not end:
@@ -294,6 +298,10 @@ def _ply_header(data: bytes):
                 elements[-1][2].append((t[2], "scalar", _PLY_TYPES[t[1]], None))
     if fmt not in ("ascii", "binary_little_endian", "binary_big_endian"):
         raise ValueError(f"Unsupported PLY format: {fmt}")
+    # Every element takes at least one byte. Without this check a header of a few lines that promises
+    # a trillion of them kept PrintView3D busy until the memory was full.
+    if any(count < 0 or (props and count > len(data)) for _, count, props in elements):
+        raise ValueError(_PLY_DAMAGED)
     return fmt, elements, end.end()
 
 
@@ -327,6 +335,8 @@ def load_ply(path: str, progress: Progress = None) -> ModelData:
                     for p in props:
                         if p[1] == "list":
                             k = int(tokens[ti]); ti += 1
+                            if k < 0:
+                                raise ValueError(_PLY_DAMAGED)
                             row[p[0]] = [int(float(x)) for x in tokens[ti: ti + k]]; ti += k
                         else:
                             cols[p[0]].append(float(tokens[ti])); ti += 1
@@ -407,6 +417,8 @@ def _ply_binary_lists(data: bytes, pos: int, count: int, props, end: str):
             if p[1] == "list":
                 cdt = np.dtype(end + p[3])
                 k = int(np.frombuffer(data, cdt, 1, pos)[0]); pos += cdt.itemsize
+                if k < 0:
+                    raise ValueError(_PLY_DAMAGED)
                 idt = np.dtype(end + p[2])
                 row[p[0]] = np.frombuffer(data, idt, k, pos).astype(np.int64).tolist(); pos += idt.itemsize * k
             else:
@@ -523,6 +535,7 @@ class _Gltf:
                 raise ValueError(f"This file is compressed with {_UNSUPPORTED_EXT[ext]}, which PrintView3D "
                                  "cannot read yet. Export it again without mesh compression.")
         self._buffers: dict[int, bytes] = {}
+        self._files: dict[str, bytes] = {}       # many buffers may name the same file
 
     def resource_path(self, uri: str) -> str:
         """The file a buffer's "uri" names, which must lie in the glTF file's own folder (see file_in_folder)."""
@@ -546,8 +559,13 @@ class _Gltf:
             else:
                 p = self.resource_path(uri)
                 try:
-                    with open(p, "rb") as f:
-                        self._buffers[i] = f.read()
+                    if p not in self._files:
+                        if not os.path.isfile(p):         # (a pipe or device would never end)
+                            raise OSError
+                        check_file_size(p)
+                        with open(p, "rb") as f:
+                            self._files[p] = f.read()
+                    self._buffers[i] = self._files[p]
                 except OSError:
                     raise ValueError(f"The file {os.path.basename(p)} that belongs to this glTF "
                                      "file is missing.") from None
@@ -578,7 +596,9 @@ class _Gltf:
                     np.frombuffer(buf, np.uint8, len(buf) - start, start),
                     shape=(count, dt.itemsize * comps), strides=(stride, 1))
                 out = rows.copy().view(dt).reshape(count, comps)
-        else:
+        else:                                       # all zero: takes no space in the file
+            if count > MAX_VERTICES:
+                raise ValueError(_GLTF_DAMAGED)
             out = np.zeros((count, comps), dt)
         if "sparse" in a:
             out = out.copy()
@@ -682,6 +702,7 @@ def load_gltf(path: str, progress: Progress = None) -> ModelData:
     if not instances and meshes and not nodes:       # meshes without any nodes
         instances = [(mm.get("name") or f"Object {k + 1}", k, y_to_z) for k, mm in enumerate(meshes)]
 
+    placed = Placed("glTF")                          # many nodes can place the same mesh
     model = ModelData(parts=[])
     for k, (name, mesh_i, mat) in enumerate(instances):
         if progress:
@@ -689,16 +710,20 @@ def load_gltf(path: str, progress: Progress = None) -> ModelData:
         vs, fs, fcs, vcs = [], [], [], []
         offset = 0
         prims = meshes[mesh_i].get("primitives", [])
+        placed.add(objects=max(1, len(prims)))
         any_vcolor = any("COLOR_0" in p.get("attributes", {}) for p in prims)
         any_material = any(g.material_rgb(p.get("material")) is not None for p in prims)
         for prim in prims:
             attrs = prim.get("attributes", {})
             if "POSITION" not in attrs:
                 continue
-            pos = g.accessor(attrs["POSITION"]).astype(np.float64)
+            pos = g.accessor(attrs["POSITION"])
+            placed.add(vertices=len(pos))
+            pos = pos.astype(np.float64)
             tris = _primitive_triangles(g, prim, len(pos))
             if tris is None or not len(tris):
                 continue
+            placed.add(triangles=len(tris))
             if tris.min() < 0 or tris.max() >= len(pos):
                 raise ValueError("This glTF file refers to vertices that do not exist.")
             world = pos @ mat[:3, :3].T + mat[:3, 3]

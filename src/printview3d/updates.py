@@ -28,6 +28,7 @@ from dataclasses import asdict, dataclass
 from typing import Callable, Optional
 
 from . import __version__
+from .safefile import private_folder, replacing
 
 REPO = "sevagjb/PrintView3D"
 API_LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
@@ -325,35 +326,30 @@ def download_installer(rel: Release, progress: Optional[Callable[[float], None]]
     if not re.fullmatch(r"[0-9a-f]{64}", rel.setup_sha256 or ""):
         # Without GitHub's fingerprint a damaged or replaced download could not be noticed.
         raise UpdateError("GitHub did not give the installer's fingerprint, so it was not downloaded")
-    os.makedirs(download_dir(), exist_ok=True)
-    path = os.path.join(download_dir(), f"PrintView3D-Setup-{rel.version}.exe")
-    part = path + ".part"
+    path = os.path.join(private_folder(download_dir()), f"PrintView3D-Setup-{rel.version}.exe")
     h = hashlib.sha256()
     try:
-        with _request(rel.setup_url, accept="application/octet-stream") as r, open(part, "wb") as f:
-            total = int(r.headers.get("Content-Length") or rel.setup_size or 0)
-            done = 0
-            while True:
-                if cancelled():
-                    raise UpdateError("cancelled")
-                chunk = r.read(1 << 16)
-                if not chunk:
-                    break
-                f.write(chunk)
-                h.update(chunk)
-                done += len(chunk)
-                if progress and total:
-                    progress(done / total)
+        with replacing(path, private=True) as f:         # the installer appears only once it is checked
+            with _request(rel.setup_url, accept="application/octet-stream") as r:
+                total = int(r.headers.get("Content-Length") or rel.setup_size or 0)
+                done = 0
+                while True:
+                    if cancelled():
+                        raise UpdateError("cancelled")
+                    chunk = r.read(1 << 16)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    h.update(chunk)
+                    done += len(chunk)
+                    if progress and total:
+                        progress(done / total)
+            if h.hexdigest() != rel.setup_sha256:
+                raise UpdateError("The download is damaged (fingerprint does not match). Please try again.")
     except UpdateError:
-        _remove(part)
         raise
     except Exception as e:  # noqa: BLE001
-        _remove(part)
         raise UpdateError(f"Download failed ({type(e).__name__})") from None
-    if h.hexdigest() != rel.setup_sha256:
-        _remove(part)
-        raise UpdateError("The download is damaged (fingerprint does not match). Please try again.")
-    os.replace(part, path)
     return path
 
 
@@ -362,13 +358,6 @@ def run_installer(path: str) -> None:
     closes PrintView3D, keeps the settings and starts the new version."""
     subprocess.Popen([path, "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/UPDATE=1"],
                      close_fds=True)
-
-
-def _remove(p: str) -> None:
-    try:
-        os.remove(p)
-    except OSError:
-        pass
 
 
 __all__ = ["Release", "UpdateError", "available", "auto_check_enabled", "check_is_due",

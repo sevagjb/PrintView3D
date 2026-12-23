@@ -89,7 +89,7 @@ def test_not_a_zip(tmp_path):
 
 
 def test_zip_bomb_is_refused(tmp_path, monkeypatch):
-    monkeypatch.setattr(archive, "RATIO_CHECK_FROM", 1000)
+    monkeypatch.setattr(archive.zipsafe, "RATIO_CHECK_FROM", 1000)
     z = make_zip(tmp_path / "bomb.zip", {"huge.stl": b"\0" * 2_000_000})   # compresses ~1000x
     with pytest.raises(archive.ArchiveError):
         archive.read_contents(z)
