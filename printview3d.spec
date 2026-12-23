@@ -59,6 +59,7 @@ a = Analysis(
     hiddenimports=hiddenimports,
     excludes=[
         # Not needed and large; keeps the build smaller.
+        "readline",                       # Python's text console; its library is GPL, and nothing here uses it
         "PyQt5", "PyQt6", "PySide2", "tkinter", "IPython", "jupyter", "trame",
         "pytest", "scipy", "pandas", "cv2", "imageio", "imageio_ffmpeg", "cryptography",
         "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.Qt3DCore",
@@ -67,6 +68,12 @@ a = Analysis(
     ],
     noarchive=False,
 )
+# The licences of everything that was picked, in the folder "licenses" of the program.
+sys.path.insert(0, os.path.join(SPECPATH, "tools"))
+from third_party import license_entries
+
+a.datas += license_entries(src for toc in (a.pure, a.binaries, a.datas) for _name, src, _kind in toc)
+
 pyz = PYZ(a.pure)
 
 exe = EXE(
