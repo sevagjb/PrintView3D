@@ -18,6 +18,9 @@ on:
       version:
         type: string
         required: true
+      automatic:               # called after a release, not run by hand from this workflow
+        type: boolean
+        default: true
     secrets:
       WINGET_TOKEN:
         required: false
@@ -37,6 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           WANT: ${{ inputs.version }}
+          AUTOMATIC: ${{ inputs.automatic }}
         run: |
           $v = $env:WANT
           if (-not $v) { $v = (gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name).TrimStart('v') }
@@ -47,7 +51,7 @@ jobs:
           # Until Microsoft has approved the first version, releases do not send new ones: each would
           # open another "New package" pull request next to the one waiting for review. A run by hand
           # (Actions -> winget -> Run workflow) can still send a first version.
-          $waiting = (-not $packageThere) -and ("${{ github.event_name }}" -ne "workflow_dispatch")
+          $waiting = (-not $packageThere) -and ($env:AUTOMATIC -eq "true")
           if ($waiting) { Write-Output "::notice title=winget::PrintView3D is not in winget yet (first pull request still in review); $v is not sent." }
           "version=$v" >> $env:GITHUB_OUTPUT
           "skip=$(($versionThere -or $waiting).ToString().ToLower())" >> $env:GITHUB_OUTPUT
