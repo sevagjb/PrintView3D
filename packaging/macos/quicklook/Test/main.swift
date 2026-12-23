@@ -4,12 +4,37 @@
 //   - every file must give a thumbnail with visible pixels (saved as <out>/<name>.png),
 //   - every model file must give triangles (count and size are printed),
 //   - cut-off and scrambled copies of every file must not crash anything.
+//   ql_test harmful <file>...
+// Files made to keep the extensions busy (tests/harmful_previews.py): each must end within a minute.
 
 import CoreGraphics
 import Foundation
 import ImageIO
 
 let args = CommandLine.arguments
+if args.count >= 3, args[1] == "harmful" {
+    var slow = 0
+    for path in args[2...] {
+        let url = URL(fileURLWithPath: path)
+        let t0 = Date()
+        // A file that never ends must not hold up the build for hours.
+        let timer = DispatchSource.makeTimerSource(queue: .global())
+        timer.schedule(deadline: .now() + 180)
+        timer.setEventHandler { print("FAIL \(url.lastPathComponent): still busy after 3 minutes"); exit(1) }
+        timer.resume()
+        let picture = Pictures.thumbnail(url: url, maxPixels: 256)
+        var triangles = 0
+        if let kind = PV3DKind(url: url), let file = MappedFile(url: url) {
+            triangles = MeshLoader.load(url: url, kind: kind, file: file)?.triangleCount ?? 0
+        }
+        timer.cancel()
+        let s = Date().timeIntervalSince(t0)
+        if s > 60 { slow += 1 }
+        print(String(format: "%@ %@: %.1f s, %@, %ld triangles", s > 60 ? "FAIL" : "ok  ", url.lastPathComponent, s,
+                     picture == nil ? "no thumbnail" : "a thumbnail", triangles))
+    }
+    exit(slow == 0 ? 0 : 1)
+}
 guard args.count >= 3 else {
     FileHandle.standardError.write("usage: ql_test <out-folder> <file>...\n".data(using: .utf8)!)
     exit(2)

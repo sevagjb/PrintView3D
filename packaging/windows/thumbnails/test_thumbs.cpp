@@ -1,5 +1,7 @@
 // Windows test for the thumbnail provider (run by GitHub Actions).
 //   test_thumbs dll <provider.dll> <file>...   load the DLL directly and make 256 px thumbnails
+//   test_thumbs harmful <provider.dll> <file>...   files made to keep it busy (tests/harmful_previews.py):
+//                                              each must end within 20 seconds, with or without a picture
 //   test_thumbs shell <file>...                ask Windows' shell, i.e. what Explorer gets
 // Every thumbnail must exist and contain visible pixels; it is also saved as <file>.thumb.png.
 #define WIN32_LEAN_AND_MEAN
@@ -61,6 +63,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc < 3) return 2;
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     bool shell = std::wstring(argv[1]) == L"shell";
+    bool harmful = std::wstring(argv[1]) == L"harmful";
     int first = shell ? 2 : 3, failed = 0;
     IClassFactory* factory = nullptr;
     if (!shell) {
@@ -74,6 +77,7 @@ int wmain(int argc, wchar_t** argv) {
         std::wprintf(L"%ls\n", full);
         HBITMAP b = nullptr;
         HRESULT hr;
+        ULONGLONG t0 = GetTickCount64();
         if (shell) {
             // Which thumbnail handler Windows picks for this file type.
             wchar_t clsid[64] = L"(none)";
@@ -102,7 +106,11 @@ int wmain(int argc, wchar_t** argv) {
             if (iw) iw->Release();
             if (tp) tp->Release();
         }
-        if (FAILED(hr) || !b || !check_and_save(b, std::wstring(full) + L".thumb.png")) {
+        if (harmful) {
+            double s = double(GetTickCount64() - t0) / 1000;
+            std::printf("  %.1f s, %s\n", s, b ? "a thumbnail" : "no thumbnail");
+            if (s > 20) { std::printf("  FAILED: too slow\n"); ++failed; }
+        } else if (FAILED(hr) || !b || !check_and_save(b, std::wstring(full) + L".thumb.png")) {
             std::printf("  FAILED (0x%08lx)\n", (unsigned long)hr);
             ++failed;
         }

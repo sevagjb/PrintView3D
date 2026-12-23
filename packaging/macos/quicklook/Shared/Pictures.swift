@@ -6,9 +6,16 @@ import Foundation
 import ImageIO
 
 enum Pictures {
+    /// 8000 x 8000; slicers save 512 x 512 or so. A few MB of PNG can hold 100000 x 100000 pixels,
+    /// which takes minutes to shrink.
+    static let maxPixelsInPicture = 64_000_000
+
     /// PNG / JPEG bytes as an image, at most maxPixels on its longer side (nil: full size).
     static func decode(_ data: Data, maxPixels: Int?) -> CGImage? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        guard let info = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              let w = info[kCGImagePropertyPixelWidth] as? Int, let h = info[kCGImagePropertyPixelHeight] as? Int,
+              w > 0, h > 0, w <= maxPixelsInPicture / h else { return nil }
         guard let maxPixels = maxPixels else { return CGImageSourceCreateImageAtIndex(src, 0, nil) }
         let opts: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,

@@ -6,8 +6,10 @@
 #include "thumbcore.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 
 extern "C" {
@@ -18,6 +20,10 @@ namespace pv3d {
 
 namespace {
 const uint64_t kMaxImage = 20u << 20;     // embedded picture: at most 20 MB
+const uint64_t kMaxPictureWork = 64u << 20;  // read and unpacked in all while looking for a picture
+const size_t kMaxPictures = 16;           // pictures tried: the first real one is used, so 1 is normal
+const uint64_t kMaxZipEntries = 50000;    // files in a zip, and the size of its list of files
+const uint64_t kMaxZipList = 16u << 20;
 const uint64_t kMaxStl = 512u << 20;      // STL: at most 512 MB is read
 const size_t kGcodeHead = 4u << 20;       // G-code thumbnails are near the top
 const uint32_t kMaxTriangles = 4000000;   // draw at most 4 M triangles
@@ -50,7 +56,7 @@ bool ends_with(const std::string& s, const char* suf) {
 
 bool MemorySource::read(uint64_t off, void* buf, size_t len) {
     if (off > n || len > n - off) return false;
-    std::memcpy(buf, p + off, len);
+    if (len) std::memcpy(buf, p + off, len);
     return true;
 }
 
@@ -107,7 +113,7 @@ bool read_central_directory(Source& src, std::vector<ZipEntry>& out) {
         cd_size = le64(r + 40);
         cd_off = le64(r + 48);
     }
-    if (cd_size > (64u << 20) || cd_off > n || cd_size > n - cd_off || count > 200000) return false;
+    if (cd_size > kMaxZipList || cd_off > n || cd_size > n - cd_off || count > kMaxZipEntries) return false;
     std::vector<uint8_t> cd(static_cast<size_t>(cd_size));
     if (!src.read(cd_off, cd.data(), cd.size())) return false;
     size_t p = 0;
@@ -167,17 +173,30 @@ bool zip_thumbnail(Source& src, std::vector<uint8_t>& image) {
     if (!read_central_directory(src, entries)) return false;
     // Same order as PrintView3D: the slicer's plate picture first, then any picture
     // in Metadata/ (3MF) or thumbnails/ (FreeCAD).
+    // A crafted zip can list tens of thousands of "pictures" that are none, all sharing the same
+    // 20 MB of data. So the same data is tried once, and there is a limit on all of it together.
+    std::vector<uint64_t> tried;
+    uint64_t work = 0;
+    auto usable = [&](const ZipEntry& z) {
+        if (z.usize > kMaxImage || z.csize > kMaxImage) return false;
+        if (std::find(tried.begin(), tried.end(), z.local) != tried.end()) return false;
+        if (tried.size() >= kMaxPictures || work + z.usize + z.csize > kMaxPictureWork) return false;
+        tried.push_back(z.local);
+        work += z.usize + z.csize;
+        return extract(src, z, image) && is_image(image);
+    };
     const char* preferred[] = {"metadata/plate_1.png", "metadata/thumbnail.png", "metadata/top_1.png"};
     for (const char* want : preferred)
         for (const auto& z : entries)
-            if (lower(z.name) == want && extract(src, z, image) && is_image(image)) return true;
+            if (lower(z.name) == want && usable(z)) return true;
     for (const auto& z : entries) {
         std::string l = lower(z.name);
         if ((l.rfind("metadata/", 0) == 0 || l.rfind("thumbnails/", 0) == 0) &&
             (ends_with(l, ".png") || ends_with(l, ".jpg") || ends_with(l, ".jpeg")) &&
-            extract(src, z, image) && is_image(image))
+            usable(z))
             return true;
     }
+    image.clear();
     return false;
 }
 
@@ -200,14 +219,14 @@ bool zip_read(Source& src, const std::string& name, std::vector<uint8_t>& out, u
 
 // ------------------------------------------------------------------ G-code
 std::vector<uint8_t> base64_decode(const std::string& s) {
-    static int8_t map[256];
-    static bool init = false;
-    if (!init) {
-        std::memset(map, -1, sizeof map);
+    // Made once, also when two thumbnails are made at the same moment.
+    static const std::array<int8_t, 256> map = [] {
+        std::array<int8_t, 256> m;
+        m.fill(-1);
         const char* a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        for (int i = 0; a[i]; ++i) map[uint8_t(a[i])] = int8_t(i);
-        init = true;
-    }
+        for (int i = 0; a[i]; ++i) m[uint8_t(a[i])] = int8_t(i);
+        return m;
+    }();
     std::vector<uint8_t> out;
     out.reserve(s.size() * 3 / 4);
     uint32_t acc = 0;
@@ -233,10 +252,10 @@ bool gcode_thumbnail(Source& src, std::vector<uint8_t>& image) {
     // Blocks like  "; thumbnail begin 300x300 12345" ... "; thumbnail end"
     // (also thumbnail_PNG / thumbnail_JPG / png / jpg, as PrintView3D reads them).
     static const char* words[] = {"thumbnail_png", "thumbnail_jpg", "thumbnail", "png", "jpeg", "jpg"};
-    long best_area = -1;
+    int64_t best_area = -1;
     size_t pos = 0;
     std::string word, buf;
-    long area = 0;
+    int64_t area = 0;
     bool inside = false;
     while (pos < n) {
         size_t end = text.find('\n', pos);
@@ -269,14 +288,14 @@ bool gcode_thumbnail(Source& src, std::vector<uint8_t>& image) {
         for (const char* w : words) {
             std::string b = std::string(w) + " begin";
             if (lc.rfind(b, 0) == 0) {
-                int wdt = 0, hgt = 0;
+                // Sizes above 100000 are nonsense, and could overflow the multiplication.
+                auto number = [](const char* t) { return std::clamp(std::strtol(t, nullptr, 10), 1L, 100000L); };
                 const char* p = lc.c_str() + b.size();
                 while (*p == ' ') ++p;
-                wdt = std::atoi(p);
+                int64_t wdt = number(p);
                 while (*p && *p != 'x' && *p != '*' && *p != ' ') ++p;
                 if (*p) ++p;
-                hgt = std::atoi(p);
-                area = long(std::max(wdt, 1)) * long(std::max(hgt, 1));
+                area = wdt * number(p);
                 word = w;
                 inside = true;
                 buf.clear();

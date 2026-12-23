@@ -48,13 +48,15 @@ struct Mesh {
 enum MeshLoader {
     /// Like the Windows thumbnails: at most 4 million triangles are read.
     static let maxTriangles = 4_000_000
+    /// OBJ and PLY files larger than this get no preview (the same limit as for STL).
+    static let maxFileBytes = 512 << 20
 
     static func load(url: URL, kind: PV3DKind, file: MappedFile) -> Mesh? {
         let mesh: Mesh?
         switch kind {
         case .stl: mesh = file.stlTriangles().map { Mesh(xyz: $0) }
         case .threeMF: mesh = ThreeMFReader(file: file).read()
-        case .obj, .ply: mesh = loadWithModelIO(url: url)
+        case .obj, .ply: mesh = file.data.count <= maxFileBytes ? loadWithModelIO(url: url) : nil
         case .gcode, .freecad: mesh = nil
         }
         guard let m = mesh, m.triangleCount > 0, m.bounds() != nil else { return nil }
