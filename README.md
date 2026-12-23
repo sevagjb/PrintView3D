@@ -167,8 +167,10 @@ menu entry points to wherever the file is. Or let the script do it all:
 (The two scripts are in the [source code](../../archive/refs/heads/main.zip).)
 
 **Slicers on Linux** are found automatically when installed as an AppImage (in `~/Applications`,
-`~/Downloads`, `~/Desktop`, `~/bin`, `/opt`…), as a **Flatpak** or **Snap**, from your
+`~/bin`, `/opt`…), as a **Flatpak** or **Snap**, from your
 distribution's packages, or in `/opt`. Otherwise choose it once with **Browse…** in Settings.
+For your safety, a slicer in Downloads or on the Desktop is not picked automatically: a web page can
+put a file there. Move it to `~/Applications`, or choose it in Settings.
 
 <details>
 <summary><b>Linux troubleshooting</b></summary>
@@ -421,6 +423,10 @@ It is for looking only; nothing in the file is changed.
   your slicer as an STL. **Export STL** (`Ctrl+E`) saves the visible solids as STL files: all in
   one file, or one file per solid (the same choices as for a 3MF project). This also works for
   STEP files.
+- **Safety:** a FreeCAD document can contain harmful code, so FreeCAD must be **1.1.2 or newer** to
+  show it in 3D; older versions have known security holes. For a new file that came from the internet
+  (downloaded or from a ZIP) PrintView3D first asks you to click **Show in 3D**.
+  That question also applies to STEP files; switch it off in **Settings → FreeCAD**.
 - **Without FreeCAD** you see the file's preview picture, the FreeCAD version and the visible
   objects, with a button to download FreeCAD.
 

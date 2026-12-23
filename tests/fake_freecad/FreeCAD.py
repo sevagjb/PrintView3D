@@ -1,9 +1,10 @@
+import os
 import zipfile
 import xml.etree.ElementTree as ET
 
 
 def Version():
-    return ["9", "9", "9", "fake"]
+    return os.environ.get("FREECAD_FAKE_VERSION", "9.9.9").split(".") + ["", "fake"]
 
 
 class _BoundBox:

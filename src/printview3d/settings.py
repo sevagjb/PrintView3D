@@ -20,6 +20,7 @@ DEFAULTS = {
     "slicer_paths": {},         # {slicer_id: exe} picked manually in Settings
     "custom_slicer": {},
     "freecad_path": "",         # FreeCAD program picked in Settings; empty = find automatically        # {"name": ..., "path": ...} for any other program
+    "cad_ask": True,            # Settings -> FreeCAD: ask before FreeCAD opens a file from the internet
     "slicer_path": "",          # v0.1/v0.2 setting, migrated into slicer_paths
     "update_check": None,       # None = not asked yet; True/False = automatic daily check on/off
     "update_last_check": 0,     # time of the last check (seconds since 1970)

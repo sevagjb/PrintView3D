@@ -77,6 +77,24 @@ def _check(model: ModelData, what: str) -> ModelData:
     return model
 
 
+def file_in_folder(folder: str, name: str) -> Optional[str]:
+    """The path of a file that a model names, or None unless it lies in the model's own folder.
+
+    A crafted file could otherwise name any file on the computer ("/home/me/.ssh/key",
+    "../../secret"), or on Windows a network share ("\\\\server\\share\\x.bin"): just opening
+    it would then make Windows contact that server and send the user's sign-in hash."""
+    rel = name.replace("\\", "/")
+    if (not rel or rel.startswith("/") or ":" in rel               # absolute, C:, http:, file:
+            or any(part in ("", "..") for part in rel.split("/"))):  # "//server", "a//b", ".."
+        return None
+    try:
+        p = os.path.realpath(os.path.join(folder, *rel.split("/")))
+        root = os.path.realpath(folder)
+        return p if os.path.commonpath([p, root]) == root else None  # also through a symlink
+    except (OSError, ValueError):                                  # another drive, a 0 character
+        return None
+
+
 def _solid_or_none(colors: Optional[np.ndarray]) -> tuple[Optional[str], Optional[np.ndarray]]:
     """One colour for the whole part when every element has the same colour."""
     if colors is None or not len(colors):
@@ -89,14 +107,40 @@ def _solid_or_none(colors: Optional[np.ndarray]) -> tuple[Optional[str], Optiona
 # ==========================================================================
 # OBJ (Wavefront)
 # ==========================================================================
-def _read_mtl(path: str) -> dict[str, str]:
-    """Material name -> diffuse colour (Kd) from a .mtl file; missing files are fine."""
+MAX_MTL_BYTES = 16 * 1024 ** 2        # all material files of one OBJ together (real ones: a few KB)
+MAX_MTL_NAMES = 64                    # different names an OBJ may give for them
+
+
+class _Materials:
+    """The material files an OBJ names ("mtllib"), only from its own folder and within limits."""
+
+    def __init__(self, folder: str):
+        self.folder = folder
+        self.colors: dict[str, str] = {}
+        self._tried: set[str] = set()
+        self._left = MAX_MTL_BYTES
+
+    def add(self, name: str) -> None:
+        if name in self._tried or len(self._tried) >= MAX_MTL_NAMES:
+            return
+        self._tried.add(name)
+        path = file_in_folder(self.folder, name)
+        if path is None or not os.path.isfile(path):      # (a pipe or device would never end)
+            return
+        try:
+            with open(path, "rb") as f:
+                data = f.read(self._left + 1)
+        except OSError:
+            return
+        if len(data) > self._left:
+            return
+        self._left -= len(data)
+        self.colors.update(_parse_mtl(data.decode("utf-8", errors="replace")))
+
+
+def _parse_mtl(text: str) -> dict[str, str]:
+    """Material name -> diffuse colour (Kd) from the text of a .mtl file."""
     colors: dict[str, str] = {}
-    try:
-        with open(path, "rb") as f:
-            text = f.read().decode("utf-8", errors="replace")
-    except OSError:
-        return colors
     current = None
     for line in text.splitlines():
         t = line.strip().split()
@@ -120,7 +164,8 @@ def load_obj(path: str, progress: Progress = None) -> ModelData:
 
     verts: list[list[float]] = []
     vcols: list[list[float]] = []
-    materials: dict[str, str] = {}
+    library = _Materials(folder)
+    materials = library.colors
     # parts in file order: name -> {"polys": [...], "mats": [...]}
     parts: dict[str, dict] = {}
     obj_name = None       # current "o"
@@ -172,7 +217,7 @@ def load_obj(path: str, progress: Progress = None) -> ModelData:
             material = " ".join(t[1:]) or None
         elif tag == "mtllib":
             for lib in [" ".join(t[1:])] + t[1:]:                 # names may contain spaces
-                materials.update(_read_mtl(os.path.join(folder, lib)))
+                library.add(lib)
 
     if not verts:
         raise ValueError("This OBJ file contains no vertices.")
@@ -480,20 +525,11 @@ class _Gltf:
         self._buffers: dict[int, bytes] = {}
 
     def resource_path(self, uri: str) -> str:
-        """The file a buffer's "uri" names, which must lie in the glTF file's own folder.
-
-        A crafted file could otherwise name any file on the computer ("/home/me/.ssh/key",
-        "../../secret"), or on Windows a network share ("\\\\server\\share\\x.bin"): just opening
-        it would then make Windows contact that server and send the user's sign-in hash."""
+        """The file a buffer's "uri" names, which must lie in the glTF file's own folder (see file_in_folder)."""
         from urllib.parse import unquote
-        rel = unquote(uri).replace("\\", "/")
-        bad = (not rel or rel.startswith("/") or ":" in rel           # absolute, C:, http:, file:
-               or any(part in ("", "..") for part in rel.split("/")))  # "//server", "a//b", ".."
-        if not bad:
-            p = os.path.realpath(os.path.join(self.folder, *rel.split("/")))
-            folder = os.path.realpath(self.folder)
-            if os.path.commonpath([p, folder]) == folder:            # also through a symlink
-                return p
+        p = file_in_folder(self.folder, unquote(uri))
+        if p is not None:
+            return p
         raise ValueError("This glTF file refers to data outside its own folder, which PrintView3D "
                          "does not read, to protect your computer.")
 

@@ -14,6 +14,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,9 +24,16 @@ from typing import Optional
 from .loaders.freecad import FreeCADDoc, read_fcstd
 from .loaders.mesh import MeshPart, ModelData, load_stl
 from .loaders.step import header_meta, read_step_header
+from .trust import from_internet, in_drop_folder, which
 
 FREECAD_EXTENSIONS = (".fcstd",)
 TIMEOUT = 180
+# The oldest FreeCAD that may open FreeCAD documents by itself. In older ones a crafted document can
+# run Python code (CVE-2026-34789), write files anywhere (CVE-2026-73234) and read local files
+# (CVE-2026-73235) as soon as it is opened. All fixed in 1.1.2:
+# https://github.com/FreeCAD/FreeCAD/releases/tag/1.1.2
+# STEP files don't go through that code. When this changes, also check README.md and docs/cad*.md.
+SAFE_VERSION = (1, 1, 2)
 
 
 @dataclass
@@ -85,27 +93,31 @@ def find_freecad(user_path: str = "") -> Optional[FreeCADInstall]:
             if found:
                 return found
     for name in ("freecadcmd", "FreeCADCmd", "freecadcmd-daily"):
-        p = shutil.which(name)
+        p = which(name)
         if p:
-            gui = shutil.which("freecad") or shutil.which("FreeCAD") or p
+            gui = which("freecad") or which("FreeCAD") or p
             return FreeCADInstall([p], [gui], p)
     if sys.platform.startswith("linux"):
-        if shutil.which("snap") and os.path.exists("/snap/bin/freecad.cmd"):
+        if which("snap") and os.path.exists("/snap/bin/freecad.cmd"):
             return FreeCADInstall(["/snap/bin/freecad.cmd"], ["/snap/bin/freecad"], "snap: freecad")
-        if shutil.which("flatpak") and _flatpak_has("org.freecad.FreeCAD"):
-            return FreeCADInstall(["flatpak", "run", "--command=FreeCADCmd", "org.freecad.FreeCAD"],
-                                  ["flatpak", "run", "org.freecad.FreeCAD"], "Flatpak: org.freecad.FreeCAD")
+        flatpak = which("flatpak")
+        if flatpak and _flatpak_has(flatpak, "org.freecad.FreeCAD"):
+            return FreeCADInstall([flatpak, "run", "--command=FreeCADCmd", "org.freecad.FreeCAD"],
+                                  [flatpak, "run", "org.freecad.FreeCAD"], "Flatpak: org.freecad.FreeCAD")
         home = os.path.expanduser("~")
-        for d in (os.path.join(home, "Applications"), os.path.join(home, "Downloads"), home, "/opt"):
+        # Not Downloads, the Desktop or the home folder itself: a web page can put a file there.
+        for d in (os.path.join(home, "Applications"), "/opt"):
             for p in sorted(glob.glob(os.path.join(d, "FreeCAD*.AppImage")), reverse=True):
+                if in_drop_folder(p):
+                    continue
                 return FreeCADInstall([p, "freecadcmd"], [p], p)
     return None
 
 
-def _flatpak_has(app_id: str) -> bool:
+def _flatpak_has(flatpak: str, app_id: str) -> bool:
     from .slicer import clean_environment
     try:
-        r = subprocess.run(["flatpak", "info", app_id], capture_output=True, timeout=10,
+        r = subprocess.run([flatpak, "info", app_id], capture_output=True, timeout=10,
                            env=clean_environment())
         return r.returncode == 0
     except (OSError, subprocess.SubprocessError):
@@ -139,6 +151,45 @@ class FreeCADError(RuntimeError):
     pass
 
 
+class FreeCADTooOld(FreeCADError):
+    """The installed FreeCAD has known security holes; it did not open the document."""
+
+    def __init__(self, version: str):
+        super().__init__(f"FreeCAD {version} is older than {safe_version()}.")
+        self.version = version
+
+
+def safe_version() -> str:
+    return ".".join(map(str, SAFE_VERSION))
+
+
+# What FreeCAD needs to run. Everything else stays out: sign-in tokens and passwords that some people
+# keep in environment variables, and settings such as PYTHONPATH that make it load other code.
+_ENV_KEEP = re.compile(
+    r"PATH|PATHEXT|HOME|USER|LOGNAME|USERNAME|USERPROFILE|HOMEDRIVE|HOMEPATH|APPDATA|LOCALAPPDATA|PROGRAMDATA|"
+    r"ALLUSERSPROFILE|PUBLIC|PROGRAMFILES(\(X86\))?|PROGRAMW6432|COMMONPROGRAM(FILES(\(X86\))?|W6432)|"
+    r"SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|OS|PROCESSOR_\w+|NUMBER_OF_PROCESSORS|TEMP|TMP|TMPDIR|"
+    r"LANG|LANGUAGE|LC_\w+|TZ|XDG_\w+|DISPLAY|WAYLAND_DISPLAY|XAUTHORITY|DBUS_SESSION_BUS_ADDRESS|"
+    r"LD_LIBRARY_PATH|FLATPAK_\w+|SNAP_\w+|APPIMAGE_EXTRACT_AND_RUN|QT_QPA_PLATFORM|__CF_USER_TEXT_ENCODING",
+    re.I)
+
+
+def _conversion_environment() -> dict:
+    from .slicer import clean_environment
+    return {k: v for k, v in clean_environment().items() if _ENV_KEEP.fullmatch(k)}
+
+
+def is_converted(path: str, names: list[str], kind: str = "fcstd") -> bool:
+    """Whether this file was converted before: showing it again does not start FreeCAD."""
+    return os.path.isfile(os.path.join(_job_dir(path, names, kind), "result.json"))
+
+
+def needs_question(path: str, names: list[str], kind: str = "fcstd") -> bool:
+    """Whether to ask before FreeCAD opens this file: it came from the internet and is new."""
+    zip_cache = os.path.join(os.path.dirname(cache_dir()), "zip")          # = archive.cache_root()
+    return from_internet(path, zip_cache) and not is_converted(path, names, kind)
+
+
 def convert(install: FreeCADInstall, path: str, names: list[str], kind: str = "fcstd",
             info: Optional[dict] = None) -> list[tuple[str, str]]:
     """Run FreeCAD hidden; returns [(object label, stl path)]. Uses the cache when possible.
@@ -151,9 +202,9 @@ def convert(install: FreeCADInstall, path: str, names: list[str], kind: str = "f
         shutil.copyfile(_script_path(), script)
         job = os.path.join(out, "job.json")
         with open(job, "w", encoding="utf-8") as f:
-            json.dump({"file": os.path.abspath(path), "objects": names, "out_dir": out, "type": kind}, f)
-        from .slicer import clean_environment
-        env = clean_environment()
+            json.dump({"file": os.path.abspath(path), "objects": names, "out_dir": out, "type": kind,
+                       "min_version": SAFE_VERSION if kind == "fcstd" else None}, f)
+        env = _conversion_environment()
         env["PRINTVIEW3D_FREECAD_JOB"] = job
         kwargs = {}
         if sys.platform == "win32":
@@ -169,6 +220,9 @@ def convert(install: FreeCADInstall, path: str, names: list[str], kind: str = "f
             raise FreeCADError("FreeCAD did not convert the file.")
     with open(result_file, encoding="utf-8") as f:
         result = json.load(f)
+    if result.get("too_old"):
+        shutil.rmtree(out, ignore_errors=True)        # try again after FreeCAD is updated
+        raise FreeCADTooOld(result.get("version", ""))
     if info is not None:
         info.update(result)
     objs = [(o["label"], o["stl"]) for o in result.get("objects", []) if os.path.isfile(o["stl"])]
@@ -188,9 +242,11 @@ def doc_meta(doc: FreeCADDoc) -> dict:
     return meta
 
 
-def load_fcstd(path: str, progress=None, install: Optional[FreeCADInstall] = None) -> ModelData:
+def load_fcstd(path: str, progress=None, install: Optional[FreeCADInstall] = None,
+               trusted: bool = False) -> ModelData:
     """A FreeCAD document as a model: real 3D through FreeCAD when installed,
-    otherwise no parts (the viewer then shows the preview picture and object list)."""
+    otherwise no parts (the viewer then shows the preview picture and object list).
+    A file from the internet gets the status "ask" and no parts, unless it is trusted."""
     doc = read_fcstd(path)
     shown = doc.shown()
     m = ModelData(parts=[], meta=doc_meta(doc), thumbnail=doc.thumbnail)
@@ -201,8 +257,15 @@ def load_fcstd(path: str, progress=None, install: Optional[FreeCADInstall] = Non
         if not shown:
             m.freecad["status"] = "nothing_visible"
         return m
+    names = [o.name for o in shown]
+    if not trusted and needs_question(path, names):
+        m.freecad["status"] = "ask"
+        return m
     try:
-        objs = convert(install, path, [o.name for o in shown])
+        objs = convert(install, path, names)
+    except FreeCADTooOld as e:
+        m.freecad.update(status="too_old", error=str(e), version=e.version)
+        return m
     except FreeCADError as e:
         m.freecad.update(status="failed", error=str(e))
         return m
@@ -215,14 +278,19 @@ def load_fcstd(path: str, progress=None, install: Optional[FreeCADInstall] = Non
     return m
 
 
-def load_step(path: str, progress=None, install: Optional[FreeCADInstall] = None) -> ModelData:
-    """A STEP file: the header details always; the 3D model through FreeCAD when installed."""
+def load_step(path: str, progress=None, install: Optional[FreeCADInstall] = None,
+              trusted: bool = False) -> ModelData:
+    """A STEP file: the header details always; the 3D model through FreeCAD when installed.
+    A file from the internet gets the status "ask" and no parts, unless it is trusted."""
     m = ModelData(parts=[], meta=header_meta(read_step_header(path)))
     m.freecad = {"doc": None, "shown": [], "status": "no_freecad", "error": "", "install": install,
                  "source": "step"}
     if progress:
         progress(0.1)
     if install is None:
+        return m
+    if not trusted and needs_question(path, [], "step"):
+        m.freecad["status"] = "ask"
         return m
     result: dict = {}
     try:

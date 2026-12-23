@@ -737,6 +737,11 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Show in 3D</source>
+        <translation type="unfinished">Arată în 3D</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Choose FreeCAD…</source>
         <translation>Alege FreeCAD…</translation>
     </message>
@@ -1328,6 +1333,16 @@
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Shown as in FreeCAD: visible objects only (no sketches, hidden objects or helpers).</source>
         <translation>Afișat ca în FreeCAD: doar obiectele vizibile (fără schițe, obiecte ascunse sau ajutătoare).</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>This file seems to come from the internet. To show it in 3D, PrintView3D lets FreeCAD open it. Only continue if you trust where the file came from.</source>
+        <translation type="unfinished">Acest fișier pare să provină de pe internet. Pentru a-l arăta în 3D, PrintView3D îl deschide cu FreeCAD. Continuă doar dacă ai încredere în sursa fișierului.</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Your FreeCAD ({version}) has known security holes: a harmful FreeCAD document could run programs on this computer. Install FreeCAD {needed} or newer to see the model in 3D.</source>
+        <translation type="unfinished">FreeCAD-ul tău ({version}) are probleme de securitate cunoscute: un document FreeCAD dăunător ar putea rula programe pe acest computer. Instalează FreeCAD {needed} sau mai nou pentru a vedea modelul în 3D.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -2162,6 +2177,16 @@
         <location filename="../src/printview3d/ui/settings_dialog.py"></location>
         <source>Found automatically</source>
         <translation>Găsit automat</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/settings_dialog.py"></location>
+        <source>Ask before FreeCAD opens files from the internet</source>
+        <translation type="unfinished">Întreabă înainte ca FreeCAD să deschidă fișiere de pe internet</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/settings_dialog.py"></location>
+        <source>For new FreeCAD and STEP files that were downloaded or came in a ZIP.</source>
+        <translation type="unfinished">Pentru fișierele FreeCAD și STEP noi care au fost descărcate sau provin dintr-un ZIP.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/settings_dialog.py"></location>

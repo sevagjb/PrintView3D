@@ -83,8 +83,10 @@ menu entry points to wherever the file is. Or let the script do it all:
 (The two scripts are in the [source code](https://github.com/sevagjb/PrintView3D/archive/refs/heads/main.zip).)
 
 **Slicers on Linux** are found automatically when installed as an AppImage (in `~/Applications`,
-`~/Downloads`, `~/Desktop`, `~/bin`, `/opt`…), as a **Flatpak** or **Snap**, from your
+`~/bin`, `/opt`…), as a **Flatpak** or **Snap**, from your
 distribution's packages, or in `/opt`. Otherwise choose it once with **Browse…** in Settings.
+For your safety, a slicer in Downloads or on the Desktop is not picked automatically: a web page can
+put a file there. Move it to `~/Applications`, or choose it in Settings.
 
 <details markdown>
 <summary><b>Linux troubleshooting</b></summary>

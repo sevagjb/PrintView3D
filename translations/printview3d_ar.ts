@@ -737,6 +737,11 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Show in 3D</source>
+        <translation type="unfinished">العرض ثلاثي الأبعاد</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Choose FreeCAD…</source>
         <translation>اختيار FreeCAD…</translation>
     </message>
@@ -1328,6 +1333,16 @@
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Shown as in FreeCAD: visible objects only (no sketches, hidden objects or helpers).</source>
         <translation>معروض كما في FreeCAD: الكائنات الظاهرة فقط (بدون الرسومات التخطيطية أو الكائنات المخفية أو العناصر المساعدة).</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>This file seems to come from the internet. To show it in 3D, PrintView3D lets FreeCAD open it. Only continue if you trust where the file came from.</source>
+        <translation type="unfinished">يبدو أن هذا الملف من الإنترنت. لعرضه بشكل ثلاثي الأبعاد، يجعل PrintView3D برنامج FreeCAD يفتحه. تابع فقط إذا كنت تثق بمصدر الملف.</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Your FreeCAD ({version}) has known security holes: a harmful FreeCAD document could run programs on this computer. Install FreeCAD {needed} or newer to see the model in 3D.</source>
+        <translation type="unfinished">في نسخة FreeCAD لديك ({version}) ثغرات أمنية معروفة: قد يشغّل مستند FreeCAD ضار برامج على هذا الحاسوب. ثبّت FreeCAD {needed} أو أحدث لرؤية النموذج ثلاثي الأبعاد.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -2162,6 +2177,16 @@
         <location filename="../src/printview3d/ui/settings_dialog.py"></location>
         <source>Found automatically</source>
         <translation>يتم العثور عليه تلقائيًا</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/settings_dialog.py"></location>
+        <source>Ask before FreeCAD opens files from the internet</source>
+        <translation type="unfinished">السؤال قبل أن يفتح FreeCAD ملفات من الإنترنت</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/settings_dialog.py"></location>
+        <source>For new FreeCAD and STEP files that were downloaded or came in a ZIP.</source>
+        <translation type="unfinished">لملفات FreeCAD وSTEP الجديدة التي نُزّلت أو جاءت في ملف ZIP.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/settings_dialog.py"></location>
