@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.32.2
+- **Beter beschermd tegen schadelijke bestanden.** Werk bij als je bestanden van anderen opent. Dit
+  zijn de volgende verbeteringen uit de beveiligingscontrole:
+  - **ZIP-, 3MF- en FreeCAD-bestanden** die veel te veel gegevens uitpakken, worden eerder gestopt.
+    Een piepklein bestand kon liegen over zijn grootte en het geheugen van je computer vullen.
+  - **Modellen die veel te veel werk vragen** geven nu een duidelijke melding. Een klein PLY- of
+    3MF-bestand kon PrintView3D eindeloos bezighouden.
+  - **Voorbeelden in Windows Verkenner en de Finder op de Mac** worden gemaakt voor elk bestand in een
+    map die je opent. Eén schadelijk bestand kon ze heel lang bezighouden; nu stoppen ze daar snel mee.
+  - **Bestanden, instellingen en updates opslaan** is veiliger: een ander programma kan PrintView3D
+    geen ander bestand meer laten overschrijven.
+- **Goed om te weten:** een modelbestand mag hooguit 2 GB zijn, en een onderdeel in een ZIP-, 3MF- of
+  FreeCAD-bestand hooguit 1 GB. In de Finder toont een 3MF met meer dan 6 miljoen punten misschien
+  alleen het opgeslagen plaatje, of niets; in PrintView3D gaat het gewoon open.
+
 ## 0.32.1
 - **Veiliger met bestanden van internet.** Werk bij als je bestanden van anderen opent. Een
   beveiligingscontrole vond drie zwakke plekken, die nu dicht zijn:

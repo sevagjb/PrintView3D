@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.32.2
+- **Better protected against files made to harm.** Update if you open files made by others. These
+  are the next fixes from the security review:
+  - **ZIP, 3MF and FreeCAD files** that unpack to far too much data are stopped sooner. A tiny file
+    could lie about its size and fill your computer's memory.
+  - **Models that ask for far too much work** now give a clear message. A small PLY or 3MF file
+    could keep PrintView3D busy without end.
+  - **Previews in Windows File Explorer and Mac Finder** are made for every file in a folder you open.
+    One harmful file could keep them busy for a very long time; now they soon give up on it.
+  - **Saving files, settings and updates** is safer: another program can no longer make PrintView3D
+    overwrite a different file.
+- **Good to know:** a model file can be at most 2 GB, and a part inside a ZIP, 3MF or FreeCAD file at
+  most 1 GB. In Finder, a 3MF with more than 6 million points may show only its saved picture, or
+  nothing; it still opens in PrintView3D.
+
 ## 0.32.1
 - **Safer with files from the internet.** Update if you open files made by others. A security
   review found three weak spots, now closed:
