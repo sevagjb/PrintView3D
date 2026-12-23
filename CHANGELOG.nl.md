@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.32.1
+- **Veiliger met bestanden van internet.** Werk bij als je bestanden van anderen opent. Een
+  beveiligingscontrole vond drie zwakke plekken, die nu dicht zijn:
+  - **FreeCAD-documenten hebben FreeCAD 1.1.2 of nieuwer nodig** om in 3D te worden getoond. Oudere
+    versies hebben bekende beveiligingslekken: een schadelijk document kon programma's starten op je
+    computer. Met een oudere FreeCAD zie je nog wel het voorbeeldplaatje. STEP-bestanden werken ook
+    nog met oudere versies.
+  - **PrintView3D vraagt het eerst.** Een nieuw FreeCAD- of STEP-bestand van internet wordt in 3D
+    getoond nadat je op **In 3D tonen** klikt. Uitzetten kan bij **Instellingen → FreeCAD**.
+  - **OBJ-bestanden** kunnen alleen materiaalbestanden uit hun eigen map gebruiken, niet meer van
+    een andere plek op je computer of van een netwerkmap.
+- **Slicers en FreeCAD in Downloads of op het bureaublad worden niet meer automatisch gekozen**,
+  omdat een webpagina daar een bestand kan neerzetten. Staat er bij jou een, zoals een AppImage op
+  Linux? Verplaats hem naar `~/Applications`, of kies hem één keer in Instellingen.
+- **Licenties:** elke download heeft nu een map `licenses` met de licentieteksten van de gebruikte
+  bibliotheken, en [één pagina](https://github.com/sevagjb/PrintView3D/blob/main/THIRD_PARTY_NOTICES.md) noemt ze allemaal.
+
 ## 0.32.0
 - **Meten tussen vlakken.** Een nieuwe soort meting, **Vlakken** (toets `E`): klik op twee platte
   vlakken in plaats van punten. Evenwijdige vlakken geven de afstand ertussen, recht overgemeten;

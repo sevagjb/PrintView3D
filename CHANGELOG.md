@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.32.1
+- **Safer with files from the internet.** Update if you open files made by others. A security
+  review found three weak spots, now closed:
+  - **FreeCAD documents need FreeCAD 1.1.2 or newer** to be shown in 3D. Older versions have known
+    security holes: a harmful document could run programs on your computer. With an older FreeCAD
+    you still see the preview picture. STEP files still work with older versions.
+  - **PrintView3D asks first.** A new FreeCAD or STEP file from the internet is shown in 3D after
+    you click **Show in 3D**. You can switch this off in **Settings → FreeCAD**.
+  - **OBJ files** can only use material files from their own folder, no longer from elsewhere on
+    your computer or from a network share.
+- **Slicers and FreeCAD in Downloads or on the Desktop are no longer picked automatically**,
+  because a web page can put a file there. Do you keep one there, such as an AppImage on Linux? Move
+  it to `~/Applications`, or choose it once in Settings.
+- **Licences:** every download now has a `licenses` folder with the licence texts of the libraries
+  in it, and [one page](https://github.com/sevagjb/PrintView3D/blob/main/THIRD_PARTY_NOTICES.md) lists them all.
+
 ## 0.32.0
 - **Measure between faces.** A new kind of measurement, **Faces** (key `E`): click two flat faces
   instead of points. Parallel faces give the distance between them, straight across; other faces

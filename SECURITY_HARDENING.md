@@ -28,7 +28,7 @@ Severity means practical impact after considering what an attacker needs first.
     segments, resolve symlinks); accept only one relative path inside the model folder; cap the
     number of bytes read from the `.mtl`.
   - Done when: tests cover absolute, `..`, UNC, drive-letter and symlink `mtllib` values.
-  - Fixed after 0.32.0: `file_in_folder()` for both formats, and a size limit. Tests: `tests/test_trust.py`.
+  - Fixed in 0.32.1: `file_in_folder()` for both formats, and a size limit. Tests: `tests/test_trust.py`.
 - [x] **H1: FreeCAD conversion runs without a safety gate** (High, depends on installed FreeCAD)
   - Where: `src/printview3d/freecad.py`, `src/printview3d/resources/freecad_export.py`.
   - Steps: check the advisories for the minimum safe FreeCAD version and refuse older builds for
@@ -38,7 +38,7 @@ Severity means practical impact after considering what an attacker needs first.
     can be turned off in Settings for files the user trusts.
   - Note: verify the CVE numbers and the minimum version against FreeCAD's own advisories before
     hard-coding anything.
-  - Fixed after 0.32.0: FreeCAD documents need FreeCAD 1.1.2 (CVE-2026-34789, CVE-2026-73234,
+  - Fixed in 0.32.1: FreeCAD documents need FreeCAD 1.1.2 (CVE-2026-34789, CVE-2026-73234,
     CVE-2026-73235, all fixed there). STEP files don't use that code, so older versions may still
     convert them. Files from the internet wait for **Show in 3D**, and FreeCAD gets only the
     environment variables it needs. It still runs with the user's own rights, not in a sandbox.
@@ -47,7 +47,7 @@ Severity means practical impact after considering what an attacker needs first.
   - Steps: never search the current working directory; leave Downloads and Desktop out of the
     implicit candidates; prefer registry and vendor install locations; confirm before launching
     an executable from a user-writable folder.
-  - Fixed after 0.32.0: programs in Downloads, on the Desktop or in the current folder are never picked
+  - Fixed in 0.32.1: programs in Downloads, on the Desktop or in the current folder are never picked
     automatically; choosing one in Settings is the confirmation. Other per-user folders, such as
     `~/Applications` and `%LOCALAPPDATA%\Programs`, are normal install places and still searched.
 
