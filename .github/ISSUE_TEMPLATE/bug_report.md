@@ -14,7 +14,7 @@ labels: bug
 
 **Version and system**
 - PrintView3D version (click *About*):
-- Windows version:
+- System and version (Windows, Linux or macOS):
 - Slicer (if related):
 
 **File** (if a file does not open correctly, attach it or a small one that fails the same way)

@@ -921,4 +921,5 @@ see [Updates and privacy](#updates-and-privacy).
 
 [MIT](LICENSE). Free to use, change and share.
 Built with [Qt for Python](https://doc.qt.io/qtforpython/), [PyVista](https://pyvista.org) and
-[VTK](https://vtk.org).
+[VTK](https://vtk.org). Their licences, and those of everything else in the downloads:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

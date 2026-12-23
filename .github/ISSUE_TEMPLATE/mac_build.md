@@ -1,18 +1,23 @@
 ---
-name: Request a Mac version
-about: Want to use PrintView3D on macOS? Tell us and we'll build it for you.
-title: "Mac build request"
-labels: macos
+name: Mac version (beta) feedback
+about: Tried PrintView3D on macOS? Tell us how it works, or what looks wrong.
+title: "Mac: "
+labels: bug
 ---
 
-Thanks for your interest! PrintView3D's code already runs on macOS; we just don't publish a
-Mac download yet because nobody has tested it on a real Mac. If you'd like to try it, we can
-build a Mac version for you, and your feedback helps make it official.
+Thanks for trying the Mac version! It is built and checked automatically, but few people have tried it
+on a real Mac, so every report helps, also "everything works".
 
 **Your Mac**
-- Model and chip (Apple M1/M2/M3/M4, or Intel):
+- Model and chip (Apple M1 or newer, or Intel):
 - macOS version:
+- PrintView3D version (**Settings → About**):
+- Download used: AppleSilicon.dmg / Intel.dmg
 
-**Which slicer do you use?**
+**What works, and what doesn't?**
 
-**Anything else?**
+**Finder thumbnails and Quick Look (space bar)**: do they show your files?
+
+**Which slicer do you use, and does the button open it?**
+
+**Your Mac can't run macOS 14.4?** Tell us which version it has.
