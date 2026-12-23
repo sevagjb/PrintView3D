@@ -21,10 +21,14 @@ final class ThreeMFReader {
 
     /// What is kept in memory and gone through, over all model files together.
     final class Budget {
-        var elements = 20_000_000                         // XML elements of any kind
-        var vertices = MeshLoader.maxTriangles * 3        // even when no triangles share one
+        // Reading a million takes a slow Mac 2 to 3 seconds. A mesh has about half as many points
+        // as triangles.
+        var elements = 12_000_000                         // XML elements of any kind
+        var vertices = 6_000_000
         var triangles = MeshLoader.maxTriangles * 2
         var components = 200_000                          // also build items and objects
+
+        var isUsedUp: Bool { min(elements, vertices, triangles, components) < 0 }
 
         /// Takes one from a count; false when nothing is left.
         static func take(_ count: inout Int) -> Bool {
@@ -94,7 +98,7 @@ final class ThreeMFReader {
         if let p = parts[key] { return p }
         // Remembered even when it can't be read: a crafted file can ask for it again and again.
         let nothing = Part(objects: [:], items: [], scale: 1)
-        guard let real = lowerNames[key], parts.count < Self.maxParts,
+        guard let real = lowerNames[key], parts.count < Self.maxParts, !budget.isUsedUp,
               let data = file.zipRead(real, maxBytes: min(Self.maxModelBytes, bytesLeft)) else {
             if lowerNames[key] != nil {
                 parts[key] = nothing
