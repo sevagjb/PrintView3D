@@ -34,12 +34,13 @@ def file_kind(path: str) -> str:
     return _KINDS.get(os.path.splitext(path)[1].lower(), "")
 
 
-def load_file(path: str, progress=None, freecad_path: str = ""):
+def load_file(path: str, progress=None, freecad_path: str = "", trusted: bool = False):
+    """trusted: the user agreed that FreeCAD opens this file, also when it came from the internet."""
     kind = file_kind(path)
     if kind in ("freecad", "step"):
         from .. import freecad          # not at import time: freecad imports this package
         load = freecad.load_fcstd if kind == "freecad" else freecad.load_step
-        return load(path, progress, freecad.find_freecad(freecad_path))
+        return load(path, progress, freecad.find_freecad(freecad_path), trusted)
     if kind in _LOADERS:
         return _LOADERS[kind](path, progress)
     raise ValueError(f"Unsupported file type: {os.path.basename(path)}")

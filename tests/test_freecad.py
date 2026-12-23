@@ -120,7 +120,7 @@ def fake_install(tmp_path, monkeypatch):
 
 def test_conversion_through_freecad(tmp_path, fake_install, monkeypatch):
     path = make_fcstd(str(tmp_path / "a.FCStd"))
-    m = fc.load_fcstd(path, install=fake_install)
+    m = fc.load_fcstd(path, install=fake_install, trusted=True)
     assert m.freecad["status"] == "ok"
     assert [p.name for p in m.parts] == ["Body", "Box"]        # labels come from FreeCAD
     assert all(p.n_triangles == 12 for p in m.parts)
@@ -132,7 +132,7 @@ def test_conversion_through_freecad(tmp_path, fake_install, monkeypatch):
 def test_conversion_failure_is_reported(tmp_path, monkeypatch):
     monkeypatch.setattr(fc, "cache_dir", lambda: str(tmp_path / "cache"))
     broken = fc.FreeCADInstall([sys.executable, "-c", "pass"], [], "broken")
-    m = fc.load_fcstd(make_fcstd(str(tmp_path / "a.FCStd")), install=broken)
+    m = fc.load_fcstd(make_fcstd(str(tmp_path / "a.FCStd")), install=broken, trusted=True)
     assert m.freecad["status"] == "failed"
     assert m.parts == []
 
@@ -177,7 +177,9 @@ def test_real_freecad(tmp_path, monkeypatch):
     subprocess.run(REAL.cmd + [str(script)], env=dict(os.environ, OUT_FCSTD=str(out)), timeout=180,
                    stdin=subprocess.DEVNULL, capture_output=True)
     assert out.is_file(), "FreeCAD did not create the test document"
-    m = fc.load_fcstd(str(out), install=REAL)
+    m = fc.load_fcstd(str(out), install=REAL, trusted=True)
+    if m.freecad["status"] == "too_old":
+        pytest.skip(f"this FreeCAD ({m.freecad['version']}) is refused: older than {fc.safe_version()}")
     assert m.freecad["status"] == "ok", m.freecad["error"]
     # Without GuiDocument.xml FreeCADCmd's own visibility flag decides; the box is shown,
     # moved by its Part container (x 100..120).
@@ -228,7 +230,7 @@ def test_not_a_step_file(tmp_path):
 
 def test_step_through_freecad(tmp_path, fake_install, monkeypatch):
     path = make_step(str(tmp_path / "b.step"))
-    m = fc.load_step(path, install=fake_install)
+    m = fc.load_step(path, install=fake_install, trusted=True)
     assert m.freecad["status"] == "ok", m.freecad["error"]
     assert [p.name for p in m.parts] == ["Solid 1", "Solid 2"]      # fake FreeCAD: no STEP importer
     assert m.bounds()[0] == 0 and m.bounds()[1] == 30
@@ -267,7 +269,7 @@ def test_real_freecad_step(tmp_path, monkeypatch):
     subprocess.run(REAL.cmd + [str(script)], env=dict(os.environ, OUT_STEP=str(out)), timeout=180,
                    stdin=subprocess.DEVNULL, capture_output=True)
     assert out.is_file(), "FreeCAD did not create the test STEP file"
-    m = fc.load_step(str(out), install=REAL)
+    m = fc.load_step(str(out), install=REAL, trusted=True)
     assert m.freecad["status"] == "ok", m.freecad["error"]
     import json
     ref = json.load(open(str(out) + ".json"))
@@ -296,7 +298,9 @@ def test_export_stl_from_a_freecad_file(tmp_path, fake_install, monkeypatch):
     monkeypatch.setattr(ExportStlDialog, "exec", lambda self: ExportStlDialog.Accepted)   # all ticked
     monkeypatch.setattr(ExportStlDialog, "per_object", lambda self: False)
 
-    w = mw.MainWindow(Settings(str(tmp_path / "settings.json")))
+    settings = Settings(str(tmp_path / "settings.json"))
+    settings.set("cad_ask", False)                        # (test files are in the temporary folder)
+    w = mw.MainWindow(settings)
     try:
         w.load_sync(make_fcstd(str(tmp_path / "a.FCStd")))
         assert w.current_kind == "freecad" and len(w.model.parts) == 2

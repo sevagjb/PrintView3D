@@ -179,6 +179,7 @@ def test_click_follows_the_setting_freecad(window, tmp_path, saving, fake_instal
     calls, one, each = saving
     monkeypatch.setattr(fc, "find_freecad", lambda *a, **k: fake_install)
     w = window(mode)
+    w.settings.set("cad_ask", False)                      # (test files are in the temporary folder)
     w.load_sync(make_fcstd(str(tmp_path / "a.FCStd")))
     assert w.current_kind == "freecad" and len(w.model.parts) == 2
     assert w.export_btn_act.isVisible()

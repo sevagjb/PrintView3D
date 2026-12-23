@@ -19,8 +19,11 @@ Only the newest version gets security fixes; the program can update itself (Sett
   their SHA-256 fingerprint matches the one GitHub publishes.
 - **Files are only read, never run.** ZIP packages are size-checked before anything is unpacked
   (no "ZIP bombs") and can't write outside PrintView3D's own cache folder. 3MF and FreeCAD files
-  get the same size checks. A glTF file can only use data files from its own folder.
+  get the same size checks. A glTF or OBJ file can only use data and material files from its own folder.
 - **File Explorer thumbnails** (Windows) check every size and position they read, because they run
   for every file Explorer shows.
 - **FreeCAD and STEP files** are converted by your installed FreeCAD, so they deserve the same
-  trust as opening them in FreeCAD.
+  trust as opening them in FreeCAD. PrintView3D asks first when such a file came from the internet, and
+  does not let a FreeCAD older than 1.1.2, which has known security holes, open FreeCAD documents.
+- **Slicers and FreeCAD** are never picked automatically from Downloads, the Desktop or the current
+  folder, where a web page could have put a file.

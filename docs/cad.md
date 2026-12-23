@@ -14,6 +14,10 @@ It is for looking only; nothing in the file is changed.
   your slicer as an STL. **Export STL** (`Ctrl+E`) saves the visible solids as STL files: all in
   one file, or one file per solid (the same choices as for a 3MF project). This also works for
   STEP files.
+- **Safety:** a FreeCAD document can contain harmful code, so FreeCAD must be **1.1.2 or newer** to
+  show it in 3D; older versions have known security holes. For a new file that came from the internet
+  (downloaded or from a ZIP) PrintView3D first asks you to click **Show in 3D**.
+  That question also applies to STEP files; switch it off in **Settings → FreeCAD**.
 - **Without FreeCAD** you see the file's preview picture, the FreeCAD version and the visible
   objects, with a button to download FreeCAD.
 

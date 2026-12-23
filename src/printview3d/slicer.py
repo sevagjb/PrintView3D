@@ -11,12 +11,15 @@ Detection for a known slicer, in order:
   3. Uninstall entries whose display name matches the slicer
   4. Common install folders (Program Files, LocalAppData)
   Linux:
-  2. AppImages in the usual places (~/Applications, ~/Downloads, /opt, ...)
+  2. AppImages in the usual places (~/Applications, ~/bin, /opt, ...)
   3. Flatpak and Snap launchers
   4. Programs installed in /opt/<name>/
   Everywhere:
   5. The PATH (distribution packages, portable installs)
 The newest version wins when several copies are installed.
+
+Programs in Downloads or on the Desktop are never picked by themselves: a web page can put a file
+there. Choosing one in Settings works, because then the user decided.
 
 All slicers listed here accept a file path on the command line, which is
 how Windows "Open with" and Linux file managers start them too.
@@ -27,11 +30,12 @@ from __future__ import annotations
 import glob
 import os
 import re
-import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
 from typing import Optional
+
+from .trust import in_drop_folder, which
 
 CUSTOM = "custom"
 
@@ -263,8 +267,7 @@ def _norm(text: str) -> str:
 def _linux_search_dirs() -> list[str]:
     home = os.path.expanduser("~")
     dirs = [os.path.join(home, d) for d in
-            ("Applications", "applications", "Apps", "AppImages", "AppImage", ".local/bin", "bin",
-             "Downloads", "Desktop")]
+            ("Applications", "applications", "Apps", "AppImages", "AppImage", ".local/bin", "bin")]
     dirs += ["/opt", "/usr/local/bin", "/snap/bin",
              "/var/lib/flatpak/exports/bin",
              os.path.join(home, ".local/share/flatpak/exports/bin")]
@@ -338,7 +341,7 @@ def _desktop_candidates(s: Slicer, dirs: Optional[list[str]] = None) -> list[str
             exe = first[1:first.index('"', 1)] if first.startswith('"') else first.split()[0]
             if os.path.basename(exe) in ("flatpak", "env", "snap"):
                 continue                        # handled by the Flatpak/Snap scan
-            exe = exe if os.path.isabs(exe) else (shutil.which(exe) or "")
+            exe = exe if os.path.isabs(exe) else (which(exe) or "")
             if exe and os.path.isfile(exe) and os.access(exe, os.X_OK):
                 out.append(exe)
     return out
@@ -349,7 +352,7 @@ def _path_candidates(s: Slicer) -> list[str]:
     names = [n for exe in s.exe_names for n in (exe, os.path.splitext(exe)[0])]
     names += list(s.linux_bins)
     for name in names:
-        p = shutil.which(name)
+        p = which(name)
         if p:
             out.append(p)
     return out
@@ -388,7 +391,7 @@ def find_slicer(slicer_id: str, manual_path: str = "") -> Optional[str]:
     for p in (_registry_candidates(s) + _folder_candidates(s) + _linux_candidates(s) + _desktop_candidates(s)
               + _mac_candidates(s) + _path_candidates(s)):
         key = os.path.normcase(os.path.abspath(p))
-        if key not in seen and (os.path.isfile(p) or _is_mac_app(p)):
+        if key not in seen and not in_drop_folder(p) and (os.path.isfile(p) or _is_mac_app(p)):
             seen.add(key)
             cands.append(p)
     if not cands:

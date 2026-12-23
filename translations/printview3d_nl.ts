@@ -737,6 +737,11 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Show in 3D</source>
+        <translation type="unfinished">In 3D tonen</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Choose FreeCAD…</source>
         <translation>FreeCAD kiezen…</translation>
     </message>
@@ -1328,6 +1333,16 @@
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Shown as in FreeCAD: visible objects only (no sketches, hidden objects or helpers).</source>
         <translation>Weergegeven zoals in FreeCAD: alleen zichtbare objecten (geen schetsen, verborgen objecten of hulpelementen).</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>This file seems to come from the internet. To show it in 3D, PrintView3D lets FreeCAD open it. Only continue if you trust where the file came from.</source>
+        <translation type="unfinished">Dit bestand lijkt van internet te komen. Om het in 3D te tonen, laat PrintView3D het door FreeCAD openen. Ga alleen verder als je vertrouwt waar het bestand vandaan komt.</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Your FreeCAD ({version}) has known security holes: a harmful FreeCAD document could run programs on this computer. Install FreeCAD {needed} or newer to see the model in 3D.</source>
+        <translation type="unfinished">Je FreeCAD ({version}) heeft bekende beveiligingslekken: een schadelijk FreeCAD-document kan programma&apos;s op deze computer uitvoeren. Installeer FreeCAD {needed} of nieuwer om het model in 3D te zien.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -2162,6 +2177,16 @@
         <location filename="../src/printview3d/ui/settings_dialog.py"></location>
         <source>Found automatically</source>
         <translation>Automatisch gevonden</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/settings_dialog.py"></location>
+        <source>Ask before FreeCAD opens files from the internet</source>
+        <translation type="unfinished">Eerst vragen voordat FreeCAD bestanden van internet opent</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/settings_dialog.py"></location>
+        <source>For new FreeCAD and STEP files that were downloaded or came in a ZIP.</source>
+        <translation type="unfinished">Voor nieuwe FreeCAD- en STEP-bestanden die gedownload zijn of uit een ZIP komen.</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/settings_dialog.py"></location>

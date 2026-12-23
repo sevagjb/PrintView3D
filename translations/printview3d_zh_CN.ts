@@ -737,6 +737,11 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Show in 3D</source>
+        <translation type="unfinished">以 3D 显示</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Choose FreeCAD…</source>
         <translation type="unfinished">选择 FreeCAD…</translation>
     </message>
@@ -1328,6 +1333,16 @@
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Shown as in FreeCAD: visible objects only (no sketches, hidden objects or helpers).</source>
         <translation type="unfinished">与 FreeCAD 中一致：仅显示可见对象（不含草图、隐藏对象或辅助对象）。</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>This file seems to come from the internet. To show it in 3D, PrintView3D lets FreeCAD open it. Only continue if you trust where the file came from.</source>
+        <translation type="unfinished">此文件似乎来自互联网。要以 3D 显示它，PrintView3D 会让 FreeCAD 打开它。请仅在您信任文件来源时继续。</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Your FreeCAD ({version}) has known security holes: a harmful FreeCAD document could run programs on this computer. Install FreeCAD {needed} or newer to see the model in 3D.</source>
+        <translation type="unfinished">您的 FreeCAD（{version}）存在已知安全漏洞：有害的 FreeCAD 文档可能会在此计算机上运行程序。请安装 FreeCAD {needed} 或更高版本以查看 3D 模型。</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
@@ -2162,6 +2177,16 @@
         <location filename="../src/printview3d/ui/settings_dialog.py"></location>
         <source>Found automatically</source>
         <translation type="unfinished">已自动找到</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/settings_dialog.py"></location>
+        <source>Ask before FreeCAD opens files from the internet</source>
+        <translation type="unfinished">FreeCAD 打开来自互联网的文件前先询问</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/settings_dialog.py"></location>
+        <source>For new FreeCAD and STEP files that were downloaded or came in a ZIP.</source>
+        <translation type="unfinished">适用于下载的或来自 ZIP 的新 FreeCAD 和 STEP 文件。</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/settings_dialog.py"></location>

@@ -107,7 +107,17 @@ def main(argv: list[str] | None = None) -> int:
         kind = file_kind(args.file) if args.file else ""
         if kind in SEND_AS_STL or (kind == "step" and not sl.reads_step(sid)):   # send these as STL
             from . import freecad as fc
-            model = load_file(args.file, None, settings.get("freecad_path", ""))
+            model = load_file(args.file, None, settings.get("freecad_path", ""),
+                              trusted=not settings.get("cad_ask", True))
+            status = (getattr(model, "freecad", None) or {}).get("status")
+            if status == "ask":
+                print("This file seems to come from the internet. Open it in PrintView3D first and choose "
+                      "\"Show in 3D\" if you trust it.", file=sys.stderr)
+                return 1
+            if status == "too_old":
+                print(f"{model.freecad['error']} Update FreeCAD: older versions have known security holes.",
+                      file=sys.stderr)
+                return 1
             if not model.parts:
                 print("Nothing to send (FreeCAD and STEP files need FreeCAD to convert them).", file=sys.stderr)
                 return 1

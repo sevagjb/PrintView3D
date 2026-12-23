@@ -1263,6 +1263,10 @@ class MainWindow(QMainWindow):
         self.preview_download.clicked.connect(
             lambda: QDesktopServices.openUrl(QUrl("https://www.freecad.org/downloads.php")))
         row.addWidget(self.preview_download)
+        self.preview_convert = QPushButton()          # a CAD file from the internet: go ahead
+        self.preview_convert.setObjectName("primary")
+        self.preview_convert.clicked.connect(self._convert_anyway)
+        row.addWidget(self.preview_convert)
         self.preview_choose = QPushButton()
         self.preview_choose.clicked.connect(self.open_settings)
         row.addWidget(self.preview_choose)
@@ -1285,10 +1289,17 @@ class MainWindow(QMainWindow):
         self.preview_text.setMinimumHeight(self.preview_text.heightForWidth(520))
         no_freecad = status == "no_freecad"
         self.preview_download.setText(tr("Download FreeCAD"))
-        self.preview_download.setVisible(no_freecad)
+        self.preview_download.setVisible(no_freecad or status == "too_old")
+        self.preview_convert.setText(tr("Show in 3D"))
+        self.preview_convert.setVisible(status == "ask")
         self.preview_choose.setText(tr("Choose FreeCAD…"))
-        self.preview_choose.setVisible(no_freecad or status == "failed")
+        self.preview_choose.setVisible(no_freecad or status in ("failed", "too_old"))
         self.view_stack.setCurrentIndex(1)
+
+    def _convert_anyway(self):
+        """Show in 3D: the user trusts this CAD file, so FreeCAD may open it."""
+        if self.current_path:
+            self.load(self.current_path, self.zip, self._zip_index, trusted=True)
 
     def _build_central(self):
         from pyvistaqt import QtInteractor
@@ -2621,7 +2632,8 @@ class MainWindow(QMainWindow):
         if path:
             self.load(path)
 
-    def load(self, path: str, _zip: Optional[za.ZipContents] = None, _zip_index: int = 0):
+    def load(self, path: str, _zip: Optional[za.ZipContents] = None, _zip_index: int = 0,
+             trusted: bool = False):
         path = os.path.abspath(path)
         self._keep_folder(path, _zip)
         if not os.path.isfile(path):
@@ -2644,11 +2656,12 @@ class MainWindow(QMainWindow):
         self.progress.setValue(0)
         self.progress.show()
         self.slicer_btn.setEnabled(False)
+        trusted = trusted or not self.settings.get("cad_ask", True)
 
         def work():
             try:
                 result = load_file(path, lambda f: self._signals.progress.emit(token, f),
-                                   self.settings.get("freecad_path", ""))
+                                   self.settings.get("freecad_path", ""), trusted)
                 self._signals.done.emit(token, (path, kind, result))
             except Exception as e:  # noqa: BLE001 - show any error to the user
                 self._signals.failed.emit(token, f"{type(e).__name__}: {e}")
@@ -2674,7 +2687,8 @@ class MainWindow(QMainWindow):
         self._pending_zip = (_zip, _zip_index) if _zip is not None else self._zip_of(path)
         self._load_token += 1
         self._on_loaded(self._load_token, (path, file_kind(path),
-                                           load_file(path, None, self.settings.get("freecad_path", ""))))
+                                           load_file(path, None, self.settings.get("freecad_path", ""),
+                                                     not self.settings.get("cad_ask", True))))
 
     def _on_progress(self, token: int, frac: float):
         if token == self._load_token:
@@ -2932,6 +2946,13 @@ class MainWindow(QMainWindow):
                       "which was not found on this computer.")
         if status == "ok":
             return tr("Shown as in FreeCAD: visible objects only (no sketches, hidden objects or helpers).")
+        if status == "ask":
+            return tr("This file seems to come from the internet. To show it in 3D, PrintView3D lets FreeCAD "
+                      "open it. Only continue if you trust where the file came from.")
+        if status == "too_old":
+            return tr("Your FreeCAD ({version}) has known security holes: a harmful FreeCAD document could "
+                      "run programs on this computer. Install FreeCAD {needed} or newer to see the model "
+                      "in 3D.").format(version=info.get("version", "?"), needed=fc.safe_version())
         if status == "nothing_visible":
             return tr("Nothing is visible in this document: all objects are hidden in FreeCAD.")
         if status == "failed":
@@ -2996,7 +3017,9 @@ class MainWindow(QMainWindow):
         if m and m.parts and not parts:            # every object hidden: send them all
             parts = list(m.parts)
         if not parts:
-            if self.current_kind == "step":
+            if m and (m.freecad or {}).get("status") in ("ask", "too_old"):
+                text = self._freecad_status_text(m)
+            elif self.current_kind == "step":
                 text = tr("This slicer does not open STEP files, and PrintView3D needs FreeCAD to convert "
                           "it to STL. Install FreeCAD or choose it in Settings, or send the file to "
                           "OrcaSlicer, PrusaSlicer or Bambu Studio, which open STEP files themselves.")

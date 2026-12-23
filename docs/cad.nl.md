@@ -14,6 +14,10 @@ Het is alleen om te bekijken; er verandert niets in het bestand.
   slicer.
   **STL exporteren** (`Ctrl+E`) bewaart de zichtbare solids als STL-bestanden: alles in één bestand, of
   één bestand per solid (dezelfde keuzes als bij een 3MF-project). Dit werkt ook voor STEP-bestanden.
+- **Veiligheid:** een FreeCAD-document kan schadelijke code bevatten. Daarom is **FreeCAD 1.1.2 of nieuwer**
+  nodig om het in 3D te tonen; oudere versies hebben bekende beveiligingslekken. Bij een nieuw bestand van
+  internet (gedownload of uit een ZIP) vraagt PrintView3D je eerst om op **In 3D tonen**
+  te klikken. Dat geldt ook voor STEP-bestanden; uitzetten kan bij **Instellingen → FreeCAD**.
 - **Zonder FreeCAD** zie je de voorbeeldafbeelding uit het bestand, de FreeCAD-versie en de zichtbare
   objecten, met een knop om FreeCAD te downloaden.
 

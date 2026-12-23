@@ -84,8 +84,10 @@ plek waar het bestand staat. Of laat het script alles doen:
 (De twee scripts staan in de [broncode](https://github.com/sevagjb/PrintView3D/archive/refs/heads/main.zip).)
 
 **Slicers op Linux** worden automatisch gevonden als ze als AppImage zijn geïnstalleerd (in `~/Applications`,
-`~/Downloads`, `~/Desktop`, `~/bin`, `/opt`…), als **Flatpak** of **Snap**, uit de pakketten van je
+`~/bin`, `/opt`…), als **Flatpak** of **Snap**, uit de pakketten van je
 distributie, of in `/opt`. Anders kies je hem één keer met **Bladeren…** in Instellingen.
+Voor je veiligheid wordt een slicer in Downloads of op het bureaublad niet automatisch gekozen: een webpagina kan
+daar een bestand neerzetten. Verplaats hem naar `~/Applications`, of kies hem in Instellingen.
 
 <details markdown>
 <summary><b>Problemen oplossen op Linux</b></summary>

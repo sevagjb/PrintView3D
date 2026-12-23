@@ -40,6 +40,17 @@ def write(i, mesh, name, label):
     result["objects"].append({"name": name, "label": label, "stl": path})
 
 
+def too_old(minimum):
+    """Whether this FreeCAD is older than minimum ([1, 1, 2]). Checked before the file is opened:
+    opening it is what is dangerous. A version that can't be read counts as old."""
+    have = []
+    for part in FreeCAD.Version()[:3]:
+        if not str(part).isdigit():
+            break
+        have.append(int(part))
+    return have < list(minimum)
+
+
 def convert_fcstd(job):
     import FreeCAD
     doc = FreeCAD.openDocument(job["file"])
@@ -138,7 +149,9 @@ try:
     result["version"] = ".".join(FreeCAD.Version()[:3])
     job = json.load(open(os.environ["PRINTVIEW3D_FREECAD_JOB"], encoding="utf-8"))
     out_dir = job["out_dir"]
-    if job.get("type") == "step":
+    if job.get("min_version") and too_old(job["min_version"]):
+        result["too_old"] = True
+    elif job.get("type") == "step":
         convert_step(job)
     else:
         convert_fcstd(job)
