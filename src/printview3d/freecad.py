@@ -24,6 +24,7 @@ from typing import Optional
 from .loaders.freecad import FreeCADDoc, read_fcstd
 from .loaders.mesh import MeshPart, ModelData, load_stl
 from .loaders.step import header_meta, read_step_header
+from .safefile import private_folder
 from .trust import from_internet, in_drop_folder, which
 
 FREECAD_EXTENSIONS = (".fcstd",)
@@ -197,6 +198,7 @@ def convert(install: FreeCADInstall, path: str, names: list[str], kind: str = "f
     out = _job_dir(path, names, kind)
     result_file = os.path.join(out, "result.json")
     if not os.path.isfile(result_file):
+        private_folder(cache_dir())
         os.makedirs(out, exist_ok=True)
         script = os.path.join(out, "freecad_export.py")
         shutil.copyfile(_script_path(), script)

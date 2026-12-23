@@ -17,7 +17,6 @@ the user's installed FreeCAD (see printview3d.freecad).
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
-import zipfile
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -97,7 +96,7 @@ def _value(prop: ET.Element) -> Optional[ET.Element]:
 
 
 def read_fcstd(path: str) -> FreeCADDoc:
-    with zipfile.ZipFile(path) as z:
+    with zipsafe.SafeZip(path) as z:
         names = set(z.namelist())
         if "Document.xml" not in names:
             raise ValueError("Not a FreeCAD document (Document.xml missing)")

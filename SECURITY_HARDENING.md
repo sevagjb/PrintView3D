@@ -53,19 +53,28 @@ Severity means practical impact after considering what an attacker needs first.
 
 ## Priority 2: cheap hardening
 
-- [ ] **M7: predictable `.part` files follow symlinks** (Medium)
+- [x] **M7: predictable `.part` files follow symlinks** (Medium)
   - Where: `loaders/mesh.py`, `ui/main_window.py`, `archive.py`, `settings.py`, `updates.py`.
   - Steps: create temporary files exclusively in the target folder (`tempfile.mkstemp` or
     `O_EXCL`, no symlink following), then replace the destination; keep caches in private folders.
-- [ ] **M1: ZIP size and ratio limits have gaps** (Medium)
+  - Fixed, add the release: `safefile.py` makes a new file with a random name and never follows a
+    link; the cache and update folders are private to the user. Tests: `tests/test_limits.py`.
+- [x] **M1: ZIP size and ratio limits have gaps** (Medium)
   - Where: `loaders/zipsafe.py`, `archive.py`, `loaders/mesh.py`, `loaders/freecad.py`.
   - Steps: make the ratio check apply at the boundary and to small members; lower the per-entry
     and total uncompressed budgets; enforce one budget across a whole open.
   - Done when: tests cover a member exactly at each limit.
-- [ ] **M2: small files can cause large work in the parsers** (Medium)
+  - Fixed, add the release: 1 GB per part, 2 GB per open file, 4 GB per ZIP package, and the growth
+    check starts at 1 MB. Also found and fixed: the declared size of a part can be a lie, and
+    Python's `zipfile` then unpacked all of it (600 MB from a ZIP of 566 bytes). Parts are now
+    unpacked in small steps. Tests: `tests/test_limits.py`.
+- [x] **M2: small files can cause large work in the parsers** (Medium)
   - Where: `loaders/formats.py` (glTF), `loaders/mesh.py` (3MF), `loaders/gcode.py`.
   - Steps: check glTF accessors against real buffer bytes; cap total instances, vertices,
     triangles and arc segments; check file size before reading it all into memory.
+  - Fixed, add the release: limits on file size, placed objects, vertices, triangles and lines for
+    arcs (`loaders/limits.py`). Also found and fixed: a PLY header could keep the program busy for
+    ever. Tests: `tests/test_limits.py`.
 - [ ] **M3: Explorer and Quick Look thumbnail helpers can be tied up** (Medium)
   - Where: `packaging/windows/thumbnails/thumbcore.cpp`, `packaging/macos/quicklook/Shared/`.
   - Steps: add a total-work budget and a candidate-count cap; reject duplicate entries that share

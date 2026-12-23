@@ -26,8 +26,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable, Optional
 
 from .i18n import tr
-from .loaders import file_kind
-from .loaders.zipsafe import MAX_FILE_BYTES, MAX_RATIO, RATIO_CHECK_FROM  # noqa: F401 - same limits
+from .loaders import file_kind, zipsafe
+from .loaders.zipsafe import MAX_FILE_BYTES               # the same limit
+from .safefile import private_folder, replacing
 
 if TYPE_CHECKING:
     from .loaders import ModelData
@@ -36,7 +37,7 @@ ARCHIVE_EXTENSIONS = (".zip",)
 
 # Limits (uncompressed sizes). Real model packages stay far below these.
 MAX_ENTRIES = 500                    # 3D files used from one ZIP
-MAX_TOTAL_BYTES = 6 * 1024 ** 3      # all 3D files together
+MAX_TOTAL_BYTES = 4 * 1024 ** 3      # all 3D files together
 
 # Kinds that "Show all" can place side by side: plain meshes. G-code is already sliced for one
 # printer at a fixed place on its bed, and STEP/FreeCAD need FreeCAD to convert (slow), so those
@@ -119,8 +120,7 @@ def read_contents(path: str) -> ZipContents:
             if info.file_size > MAX_FILE_BYTES:
                 raise ArchiveError(tr("{name} is too large to unpack ({size} GB).").format(
                     name=base, size=f"{info.file_size / 1024 ** 3:.1f}"))
-            if (info.file_size > RATIO_CHECK_FROM and info.compress_size
-                    and info.file_size / info.compress_size > MAX_RATIO):
+            if zipsafe.grows_too_much(info):
                 raise ArchiveError(tr("{name} unpacks to far more data than a 3D file normally does. "
                                       "It was not opened, to protect your computer.").format(name=base))
     if len(entries) > MAX_ENTRIES:
@@ -197,6 +197,7 @@ def safe_file_name(member: str, fallback: str) -> str:
 
 def unpack(contents: ZipContents, progress: Optional[Callable[[float], None]] = None) -> ZipContents:
     """Unpack the 3D files into the cache (again only when the ZIP changed). Sets entry.path."""
+    private_folder(cache_root())
     folder = _folder_for(contents.path)
     contents.folder = folder
     _clean_old(folder)
@@ -209,25 +210,13 @@ def unpack(contents: ZipContents, progress: Optional[Callable[[float], None]] = 
             e.path = target
             if not (os.path.isfile(target) and os.path.getsize(target) == e.size):
                 os.makedirs(os.path.dirname(target), exist_ok=True)
-                tmp = target + ".part"
                 written = 0
-                try:
-                    with zf.open(e.member) as src, open(tmp, "wb") as dst:
-                        while True:
-                            chunk = src.read(1024 * 1024)
-                            if not chunk:
-                                break
-                            written += len(chunk)
-                            if written > e.size:            # more data than the ZIP declared
-                                raise ArchiveError(tr("{name} in the ZIP is damaged.").format(name=e.name))
-                            dst.write(chunk)
-                    os.replace(tmp, target)
-                except BaseException:
-                    try:                                    # don't leave half a file behind
-                        os.remove(tmp)
-                    except OSError:
-                        pass
-                    raise
+                with replacing(target) as dst:              # leaves no half file behind
+                    for chunk in zipsafe.chunks(zf, zf.getinfo(e.member)):
+                        written += len(chunk)
+                        if written > e.size:                # more data than the ZIP declared
+                            raise ArchiveError(tr("{name} in the ZIP is damaged.").format(name=e.name))
+                        dst.write(chunk)
             done += e.size
             if progress:
                 progress(done / total)

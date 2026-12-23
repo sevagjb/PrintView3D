@@ -178,6 +178,7 @@ class GcodeData:
 # --------------------------------------------------------------------------
 # Parser
 # --------------------------------------------------------------------------
+MAX_ARC_SEGMENTS = 20_000_000          # lines that arcs are drawn with; after that, arcs get only a few
 THUMBNAIL_HEAD = 4 * 1024 * 1024       # slicers write the pictures at the top: this much is read
 
 
@@ -249,6 +250,7 @@ def parse_gcode_text(text: str, progress: Optional[Callable[[float], None]] = No
     last_layer_z: Optional[float] = None
     layer_z_pending = False
     total_extruded = 0.0
+    arc_segments = 0
 
     meta: dict[str, str] = {}
     bed = None
@@ -412,6 +414,10 @@ def parse_gcode_text(text: str, progress: Optional[Callable[[float], None]] = No
                     if sweep <= 1e-9:
                         sweep += 2 * math.pi
                 n_seg = max(2, min(128, int(abs(sweep) * r / 0.8) + 1))
+                # Ten characters can ask for 128 lines, so a small file could fill the memory.
+                if arc_segments > MAX_ARC_SEGMENTS:
+                    n_seg = min(n_seg, 4)
+                arc_segments += n_seg
                 sz = z
                 for k in range(1, n_seg + 1):
                     t = k / n_seg

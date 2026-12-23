@@ -11,6 +11,8 @@ import json
 import os
 import sys
 
+from .safefile import replacing
+
 DEFAULTS = {
     "language": "en",
     "backdrop": "",             # Windows 11 transparency: "off", "mica" or "acrylic" ("" = from "mica")
@@ -120,10 +122,8 @@ class Settings:
     def save(self):
         try:
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
-            tmp = self.path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(self.data, f, indent=2)
-            os.replace(tmp, self.path)
+            with replacing(self.path, private=True) as f:
+                f.write(json.dumps(self.data, indent=2).encode("utf-8"))
         except OSError:
             pass
 
