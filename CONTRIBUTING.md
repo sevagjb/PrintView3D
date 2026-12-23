@@ -111,5 +111,7 @@ A merge into `main` that brings a new version is released by itself.
 - **Not ready yet?** Write `## 0.33.0 (unreleased)` on top of `CHANGELOG.md`. Merges then release
   nothing, until a merge takes `(unreleased)` away and sets the version.
 - **No new version** (documentation, a small fix that can wait): nothing is released.
-- **A run failed for an outside reason**, such as a download: **Actions → Build → Run workflow** on
-  `main` tries again. It never releases a version twice. (Pushing a `v*` tag works too.)
+- **GitHub had no free Mac**: that part of the build starts again by itself, up to 10 times
+  (`.github/workflows/retry.yml`).
+- **A run failed for another outside reason**, such as a download: **Actions → Build → Run workflow**
+  on `main` tries again. It never releases a version twice. (Pushing a `v*` tag works too.)
