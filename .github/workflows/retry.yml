@@ -1,0 +1,45 @@
+name: Retry a missing Mac
+
+# GitHub often has no free Apple silicon Mac. It then gives up on that part of the build after a
+# while, the build gets a red X, and a new version isn't released. This starts only that part
+# again, up to 10 times. A real failure, such as a failing test, is never tried again.
+
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+
+permissions:
+  actions: write          # start the job again
+  checks: read            # why a job stopped
+  pull-requests: read     # is the pull request still open?
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt <= 10
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      EVENT: ${{ github.event.workflow_run.event }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Start the build again if only a machine was missing
+        run: |
+          jobs="$(gh api "repos/$GH_REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .id')"
+          if [ -z "$jobs" ]; then echo "::notice::No job failed: nothing to try again."; exit 0; fi
+          for id in $jobs; do
+            missing="$(gh api "repos/$GH_REPO/check-runs/$id/annotations" \
+              --jq '[.[] | select(.message | test("not acquired by Runner"))] | length')"
+            if [ "$missing" = 0 ]; then echo "::notice::Job $id really failed: not tried again."; exit 0; fi
+          done
+          # A pull request that is closed or has newer commits doesn't need this build any more.
+          if [ "$EVENT" = pull_request ]; then
+            open="$(gh api "repos/$GH_REPO/pulls?state=open&per_page=100" --jq ".[] | select(.head.sha == \"$SHA\") | .number")"
+            if [ -z "$open" ]; then echo "::notice::The pull request is closed or has newer commits: not tried again."; exit 0; fi
+          fi
+          gh api -X POST "repos/$GH_REPO/actions/runs/$RUN/rerun-failed-jobs" --silent
+          echo "::notice::GitHub had no free Mac. Started again (try $((ATTEMPT + 1)))."
