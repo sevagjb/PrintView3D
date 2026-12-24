@@ -1271,6 +1271,16 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Plates ({n})</source>
+        <translation type="unfinished">Platen ({n})</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>All plates</source>
+        <translation type="unfinished">Alle platen</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Size (X×Y×Z)</source>
         <translation>Afmetingen (X×Y×Z)</translation>
     </message>
