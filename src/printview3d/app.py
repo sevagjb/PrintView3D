@@ -137,7 +137,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.unregister:
         from . import file_assoc
-        if file_assoc.is_supported():
+        if file_assoc.belongs_to_another_copy():
+            print("Another copy of PrintView3D is registered; its file types stay.")
+        elif file_assoc.is_supported():
             file_assoc.unregister()
         return 0
 
