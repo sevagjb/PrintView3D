@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Callable, Optional
 from .i18n import tr
 from .loaders import file_kind, zipsafe
 from .loaders.zipsafe import MAX_FILE_BYTES               # the same limit
-from .safefile import private_folder, replacing
+from .safefile import private_folder, replacing, reserved_on_windows
 
 if TYPE_CHECKING:
     from .loaders import ModelData
@@ -172,7 +172,6 @@ def _clean_old(keep: str, max_age_s: float = 24 * 3600) -> None:
 
 
 _UNSAFE_NAME = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
-_RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(10)), *(f"lpt{i}" for i in range(10))}
 
 
 def safe_file_name(member: str, fallback: str) -> str:
@@ -186,8 +185,7 @@ def safe_file_name(member: str, fallback: str) -> str:
     name = _UNSAFE_NAME.sub("_", name).rstrip(" .")
     if not name or name in (".", ".."):
         return fallback
-    stem = name.split(".", 1)[0].lower()
-    if stem in _RESERVED:
+    if reserved_on_windows(name):
         name = "_" + name
     if len(name) > 200:                                 # keep the extension
         root, ext = os.path.splitext(name)

@@ -87,8 +87,8 @@ flowchart LR
 2. **`.venv` maken.** Een eigen map met een eigen kopie van de bibliotheken, zodat er niets in je systeem-Python
    wordt geïnstalleerd en niets anders op je pc verandert. Verwijder `.venv` om opnieuw te beginnen. Een `.venv` die eerder met een
    niet-ondersteunde Python is gemaakt, wordt automatisch vervangen.
-3. **Bibliotheken installeren** uit `requirements.txt` (het programma) en `requirements-build.txt`
-   (PyInstaller en pytest).
+3. **Bibliotheken installeren**: precies de versies uit `requirements-build-lock.txt`, elk
+   gecontroleerd met zijn SHA-256.
 4. **De tests uitvoeren** in `tests/`. Het bouwen stopt als er een test mislukt.
 5. **Verpakken.** PyInstaller verzamelt Python, de bibliotheken en het programma in
    `dist\PrintView3D\PrintView3D.exe` plus een map `_internal`. Die map is het kant-en-klare programma en werkt

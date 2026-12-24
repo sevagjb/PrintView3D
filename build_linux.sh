@@ -53,8 +53,8 @@ if [[ ! -x .venv/bin/python ]]; then
 fi
 
 echo "[2/5] Installing dependencies (first time takes a few minutes) ..."
-.venv/bin/python -m pip install --upgrade pip >/dev/null
-.venv/bin/python -m pip install -r requirements.txt -r requirements-build.txt -c requirements-build-lock.txt
+# Only the files whose SHA-256 is in the list.
+.venv/bin/python -m pip install --require-hashes --only-binary :all: -r requirements-build-lock.txt
 
 echo "[3/5] Building translations and running tests ..."
 .venv/bin/python tools/i18n.py compile
@@ -74,46 +74,65 @@ ARCH="$(uname -m)"
 TOOL="build/appimagetool-$ARCH.AppImage"
 # appimagetool (packs the AppImage) and the AppImage runtime (the small program at the start of every
 # AppImage) come from GitHub's release downloads, which sometimes answer "504 Gateway Timeout" for
-# a long time (November 2026: the 0.30.0 release). So: a fixed appimagetool version, tried for a few
-# minutes; the runtime is fetched here too (appimagetool would fetch it itself, with no retries), and
-# if GitHub can't deliver it, the runtime inside appimagetool (itself an AppImage) is used. In CI both
-# are kept in GitHub's cache (build.yml), so most builds download neither.
-APPIMAGETOOL_VERSION="${APPIMAGETOOL_VERSION:-1.9.0}"
+# a long time (November 2026: the 0.30.0 release). So they are tried for a few minutes; the runtime is
+# fetched here too (appimagetool would fetch it itself, with no retries), and if GitHub can't deliver
+# it, the runtime inside appimagetool (itself an AppImage) is used. In CI both are kept in GitHub's
+# cache (build.yml), so most builds download neither.
+# Both are fixed versions, and must be exactly the files with these SHA-256 numbers, also when they
+# come from the cache: they end up in the program that everybody downloads. To use newer ones, change
+# the version and both numbers here, and the key of the cache in build.yml.
+APPIMAGETOOL_VERSION=1.9.0
+RUNTIME_VERSION=20251108
+case "$ARCH" in
+    x86_64)
+        TOOL_SHA256=46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1
+        RUNTIME_SHA256=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d ;;
+    aarch64)
+        TOOL_SHA256=04f45ea45b5aa07bb2b071aed9dbf7a5185d3953b11b47358c1311f11ea94a96
+        RUNTIME_SHA256=00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444 ;;
+    *)
+        echo "[ERROR] No AppImage can be made on this kind of processor ($ARCH)." >&2
+        echo "        The program itself is ready in dist/PrintView3D/." >&2
+        exit 1 ;;
+esac
 RUNTIME="build/runtime-$ARCH"
 BASE="https://github.com/AppImage"
 mkdir -p build
 
-fetch() {   # fetch FILE ROUNDS URL... : the first URL that answers, trying ROUNDS times
-    local out="$1" rounds="$2" round url
-    shift 2
+is_file() { [[ -f "$1" ]] && echo "$2  $1" | sha256sum --check --status; }   # is_file FILE SHA256
+
+fetch() {   # fetch FILE SHA256 ROUNDS URL : exactly this file, or nothing
+    local out="$1" sha="$2" rounds="$3" url="$4" round
+    is_file "$out" "$sha" && return 0
+    rm -f "$out"
     for ((round = 1; round <= rounds; round++)); do
-        for url in "$@"; do
-            if curl -fsSL --retry 2 --retry-delay 10 --retry-all-errors -o "$out.part" "$url"; then
-                mv "$out.part" "$out"
-                echo "  downloaded ${url##*/download/}"
-                return 0
+        if curl -fsSL --retry 2 --retry-delay 10 --retry-all-errors -o "$out.part" "$url"; then
+            if ! is_file "$out.part" "$sha"; then
+                echo "[ERROR] ${url##*/download/} is not the file it should be:" >&2
+                echo "        its SHA-256 is $(sha256sum "$out.part" | cut -d' ' -f1), not $sha" >&2
+                rm -f "$out.part"
+                exit 1
             fi
-            echo "  not available right now: ${url##*/download/} (round $round of $rounds)"
-        done
+            mv "$out.part" "$out"
+            echo "  downloaded ${url##*/download/}"
+            return 0
+        fi
+        echo "  not available right now: ${url##*/download/} (round $round of $rounds)"
         ((round < rounds)) && sleep 20
     done
     rm -f "$out.part"
     return 1
 }
 
-if [[ ! -x "$TOOL" ]]; then
-    fetch "$TOOL" 4 "$BASE/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-$ARCH.AppImage" \
-                    "$BASE/appimagetool/releases/download/continuous/appimagetool-$ARCH.AppImage" || {
-        echo "Could not download appimagetool from GitHub. Try again later." >&2
-        exit 1
-    }
-    chmod +x "$TOOL"
-fi
-if [[ ! -s "$RUNTIME" ]]; then
-    if ! fetch "$RUNTIME" 2 "$BASE/type2-runtime/releases/download/continuous/runtime-$ARCH"; then
-        echo "  using the runtime inside appimagetool instead"
-        head -c "$("$TOOL" --appimage-offset)" "$TOOL" > "$RUNTIME"
-    fi
+fetch "$TOOL" "$TOOL_SHA256" 4 "$BASE/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-$ARCH.AppImage" || {
+    echo "Could not download appimagetool from GitHub. Try again later." >&2
+    exit 1
+}
+chmod +x "$TOOL"
+if ! fetch "$RUNTIME" "$RUNTIME_SHA256" 2 "$BASE/type2-runtime/releases/download/$RUNTIME_VERSION/runtime-$ARCH"; then
+    echo "  using the runtime inside appimagetool instead"
+    RUNTIME="build/runtime-in-appimagetool-$ARCH"
+    head -c "$("$TOOL" --appimage-offset)" "$TOOL" > "$RUNTIME"
 fi
 
 APPDIR=build/AppDir

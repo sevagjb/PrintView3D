@@ -88,7 +88,8 @@ plek waar het bestand staat. Of laat het script alles doen:
 ./uninstall_linux.sh                               # removes it again
 ```
 
-(De twee scripts staan in de [broncode](https://github.com/sevagjb/PrintView3D/archive/refs/heads/main.zip).)
+(De twee scripts staan in de [broncode](https://github.com/sevagjb/PrintView3D/archive/refs/heads/main.zip). Het eerste
+controleert of je download een bestand is dat hier is uitgebracht.)
 
 **Slicers op Linux** worden automatisch gevonden als ze als AppImage zijn geïnstalleerd (in `~/Applications`,
 `~/bin`, `/opt`…), als **Flatpak** of **Snap**, uit de pakketten van je

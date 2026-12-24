@@ -27,8 +27,8 @@ const uint64_t kMaxZipList = 16u << 20;
 const uint64_t kMaxStl = 512u << 20;      // STL: at most 512 MB is read
 const size_t kGcodeHead = 4u << 20;       // G-code thumbnails are near the top
 const uint32_t kMaxTriangles = 4000000;   // draw at most 4 M triangles
-const float kMaxCoord = 1e15f;            // larger (or NaN/inf) coordinates count as 0, so the
-                                          // projection below can never overflow to infinity
+const float kMaxCoord = 1e15f;            // triangles with a larger (or NaN/inf) coordinate are left
+                                          // out, so the projection below can never overflow
 const uint64_t kMaxPixelTests = 600000000u;  // drawing budget: a hostile STL of millions of
                                              // huge triangles stops here instead of keeping
                                              // Explorer busy for minutes
@@ -159,7 +159,11 @@ bool extract(Source& src, const ZipEntry& z, std::vector<uint8_t>& out, uint64_t
         out.swap(comp);
         return true;
     }
-    if (z.method != 8) return false;
+    if (z.method != 8 || comp.empty()) return false;
+    if (z.usize == 0) {                      // an empty file: nothing to unpack to
+        out.clear();
+        return true;
+    }
     out.assign(size_t(z.usize), 0);
     unsigned int len = unsigned(out.size());
     if (tinf_uncompress(out.data(), &len, comp.data(), unsigned(comp.size())) != TINF_OK) return false;
@@ -357,18 +361,34 @@ bool load_stl(Source& src, std::vector<V3>& tri) {
 }
 
 bool render_v3(std::vector<V3>& t, int size, std::vector<uint8_t>& rgba);
+
+bool valid(const V3& p) {
+    return std::fabs(p.x) <= kMaxCoord && std::fabs(p.y) <= kMaxCoord && std::fabs(p.z) <= kMaxCoord;
+}
+
+// Leaves out triangles with a corner at no real place. False when none are left.
+bool keep_valid(std::vector<V3>& t) {
+    size_t n = 0;
+    for (size_t i = 0; i + 2 < t.size(); i += 3) {
+        if (!valid(t[i]) || !valid(t[i + 1]) || !valid(t[i + 2])) continue;
+        if (n != i) std::copy_n(&t[i], 3, &t[n]);
+        n += 3;
+    }
+    t.resize(n);
+    return n > 0;
+}
 }  // namespace
 
 bool render_stl(Source& src, int size, std::vector<uint8_t>& rgba) {
     if (size < 16 || size > 2048) return false;
     std::vector<V3> t;
-    if (!load_stl(src, t)) return false;
+    if (!load_stl(src, t) || !keep_valid(t)) return false;
     return render_v3(t, size, rgba);
 }
 
 bool stl_triangles(Source& src, std::vector<float>& xyz) {
     std::vector<V3> t;
-    if (!load_stl(src, t)) return false;
+    if (!load_stl(src, t) || !keep_valid(t)) return false;
     xyz.resize(t.size() * 3);
     std::memcpy(xyz.data(), t.data(), xyz.size() * sizeof(float));
     return true;
@@ -384,7 +404,7 @@ bool render_triangles(const float* xyz, size_t triangles, int size, std::vector<
             const float* p = xyz + i * 9 + v * 3;
             t.push_back({p[0], p[1], p[2]});
         }
-    return render_v3(t, size, rgba);
+    return keep_valid(t) && render_v3(t, size, rgba);
 }
 
 namespace {
@@ -396,8 +416,6 @@ bool render_v3(std::vector<V3>& t, int size, std::vector<uint8_t>& rgba) {
     const float ca = std::cos(az), sa = std::sin(az), ce = std::cos(el), se = std::sin(el);
     float minx = 1e30f, maxx = -1e30f, miny = 1e30f, maxy = -1e30f;
     for (auto& p : t) {
-        if (!(std::fabs(p.x) <= kMaxCoord && std::fabs(p.y) <= kMaxCoord && std::fabs(p.z) <= kMaxCoord))
-            p = {0, 0, 0};                        // NaN, infinity or absurdly far away
         float x = ca * p.x - sa * p.y;            // screen right
         float d = sa * p.x + ca * p.y;            // into the screen (horizontal)
         float y = ce * p.z + se * d;              // screen up

@@ -29,6 +29,23 @@ struct Mesh {
         return any ? (lo, hi) : nil
     }
 
+    /// Leaves out triangles with a corner at no real place: "not a number", infinite or absurdly
+    /// far away (the limit is kMaxCoord in thumbcore.cpp).
+    func withoutBrokenTriangles() -> Mesh {
+        let whole = triangleCount * 9
+        func isGood(_ t: Int) -> Bool {
+            for i in t..<(t + 9) where !(abs(xyz[i]) <= 1e15) { return false }
+            return true
+        }
+        guard xyz.count != whole || !stride(from: 0, to: whole, by: 9).allSatisfy(isGood) else { return self }
+        var out = [Float]()
+        out.reserveCapacity(whole)
+        for t in stride(from: 0, to: whole, by: 9) where isGood(t) {
+            out.append(contentsOf: xyz[t..<(t + 9)])
+        }
+        return Mesh(xyz: out)
+    }
+
     /// At most `limit` triangles (every n-th one is kept), so a huge model stays quick.
     func thinned(to limit: Int) -> Mesh {
         let n = triangleCount
@@ -59,7 +76,7 @@ enum MeshLoader {
         case .obj, .ply: mesh = file.data.count <= maxFileBytes ? loadWithModelIO(url: url) : nil
         case .gcode, .freecad: mesh = nil
         }
-        guard let m = mesh, m.triangleCount > 0, m.bounds() != nil else { return nil }
+        guard let m = mesh?.withoutBrokenTriangles(), m.triangleCount > 0 else { return nil }
         return m
     }
 

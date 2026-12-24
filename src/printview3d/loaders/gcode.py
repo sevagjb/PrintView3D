@@ -24,6 +24,7 @@ from typing import Callable, Optional
 import numpy as np
 
 from . import bgcode
+from .limits import MAX_COORDINATE
 
 # --------------------------------------------------------------------------
 # Feature types: (key, label shown in the UI, colour)
@@ -385,6 +386,8 @@ def parse_gcode_text(text: str, progress: Optional[Callable[[float], None]] = No
                     val = float(p[1:])
                 except ValueError:
                     continue
+                if not -MAX_COORDINATE <= val <= MAX_COORDINATE:    # also "nan"
+                    continue
                 if letter == "X":
                     px = val
                 elif letter == "Y":
@@ -474,6 +477,8 @@ def parse_gcode_text(text: str, progress: Optional[Callable[[float], None]] = No
                 try:
                     val = float(p[1:])
                 except ValueError:
+                    continue
+                if not -MAX_COORDINATE <= val <= MAX_COORDINATE:    # also "nan"
                     continue
                 if letter == "E":
                     e = val

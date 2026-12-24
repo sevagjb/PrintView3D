@@ -87,7 +87,8 @@ menu entry points to wherever the file is. Or let the script do it all:
 ./uninstall_linux.sh                               # removes it again
 ```
 
-(The two scripts are in the [source code](https://github.com/sevagjb/PrintView3D/archive/refs/heads/main.zip).)
+(The two scripts are in the [source code](https://github.com/sevagjb/PrintView3D/archive/refs/heads/main.zip). The first one checks
+that your download is a file that was released here.)
 
 **Slicers on Linux** are found automatically when installed as an AppImage (in `~/Applications`,
 `~/bin`, `/opt`…), as a **Flatpak** or **Snap**, from your

@@ -1,6 +1,7 @@
 """File loaders: STL, 3MF, OBJ, PLY, OFF, glTF/GLB, G-code, FreeCAD documents and STEP."""
 
 import os
+import struct
 from typing import Optional
 
 from .gcode import FEATURES, GcodeData, parse_gcode_file, parse_gcode_text
@@ -44,7 +45,12 @@ def load_file(path: str, progress=None, freecad_path: str = "", trusted: bool = 
         return load(path, progress, freecad.find_freecad(freecad_path), trusted)
     if kind in _LOADERS:
         check_file_size(path)
-        return _LOADERS[kind](path, progress)
+        try:
+            return _LOADERS[kind](path, progress)
+        except (AttributeError, IndexError, KeyError, OverflowError, TypeError, struct.error) as e:
+            # Something the file promises is missing or is not what it should be.
+            name = {"gltf": "glTF", "gcode": "G-code"}.get(kind, kind.upper())
+            raise ValueError(f"This {name} file is damaged and can't be read ({type(e).__name__}: {e}).") from e
     raise ValueError(f"Unsupported file type: {os.path.basename(path)}")
 
 

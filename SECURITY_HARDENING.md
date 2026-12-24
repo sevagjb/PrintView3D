@@ -92,14 +92,23 @@ Severity means practical impact after considering what an attacker needs first.
   - Steps: sign the Windows files, sign and notarise the macOS app, verify the signer right
     before launching an update, publish immutable releases. Signing costs money and setup, so
     treat it as a roadmap item and decide the route first.
-- [ ] **M6: the release build is not fully reproducible** (Medium)
+- [x] **M6: the release build is not fully reproducible** (Medium)
   - Where: `build_linux.sh`, `.github/workflows/build.yml`, `requirements-build-lock.txt`.
   - Steps: pin AppImage tooling by SHA-256 with no "latest" fallback; verify cached copies; use
     complete per-platform hash locks with `--require-hashes`.
-- [ ] **M4: the single-instance endpoint is predictable** (Medium, multi-user machines only)
+  - Fixed in 0.34.0: `requirements-build-lock.txt` has the SHA-256 of every library for all
+    systems, and the builds install nothing else (it also turned out to miss two libraries for the
+    Mac). appimagetool, the AppImage runtime and Inno Setup are fixed versions, checked by SHA-256
+    also when they come from the cache. The newest FreeCAD, only needed for a test, is installed
+    after the release files are uploaded. Still from the system as it is that day: GitHub's build
+    machines, their compilers, and Ubuntu's own packages. Tests: `tests/test_build_files.py`.
+- [x] **M4: the single-instance endpoint is predictable** (Medium, multi-user machines only)
   - Where: `src/printview3d/single_instance.py`, `src/printview3d/app.py`.
   - Steps: use a private per-user runtime folder plus a secret or verified peer; cap message and
     path sizes; fail closed when the peer is not verified.
+  - Fixed in 0.34.0: the socket and a secret key are in a folder that only the user can open. Both
+    sides prove that they know the key before a file name is sent or accepted. If that fails, the
+    file opens in a window of its own. Tests: `tests/test_single_instance.py`.
 
 ## Priority 4: small items
 
@@ -110,16 +119,23 @@ Severity means practical impact after considering what an attacker needs first.
   - Fixed in 0.33.0: `checked()` in `settings.py`; `trusted_page()` and `trusted_download()` in
     `updates.py`; uninstalling leaves another copy's file types and other programs' lines alone.
     Tests: `tests/test_settings_checks.py`.
-- [ ] **L2: native and geometry correctness** (`thumbcore.cpp`, `loaders/formats.py`, `archive.py`,
+- [x] **L2: native and geometry correctness** (`thumbcore.cpp`, `loaders/formats.py`, `archive.py`,
   `loaders/mesh.py`). Reject non-finite geometry; use checked integer parsing; make the lazy
   lookup table thread-safe; cover more reserved Windows file names; consider sanitizer and fuzz
   jobs for the native code.
+  - Fixed in 0.34.0: every loader refuses points that are not a number, infinite or absurdly far,
+    and vertex numbers that can't be right; the previews leave such triangles out. One list of
+    reserved Windows names for all file names. The preview code is tried with 10,000 damaged files
+    and the compiler's memory checks on. Tests: `tests/test_geometry.py`, `tests/test_thumbcore.py`.
 - [x] **L3: winget workflow puts an input into a shell step** (`.github/workflows/winget.yml`,
   `build.yml`). Validate the version string, pass values through `env`, limit the token's scope,
   pass only the one named secret.
   - Fixed in 0.33.0, also with tests in `tests/test_settings_checks.py`.
-- [ ] **L4: installer and history checks** (`install_linux.sh`). Pick the newest verified
+- [x] **L4: installer and history checks** (`install_linux.sh`). Pick the newest verified
   AppImage instead of the first match; consider requiring signed commits.
+  - Fixed in 0.34.0: the newest complete AppImage is taken, and a downloaded one must be a file
+    that was released on GitHub (looked up by SHA-256). Signed commits are not required: that is a
+    setting of the repository. Tests: `tests/test_build_files.py`.
 
 ## Already in good shape (keep and keep testing)
 

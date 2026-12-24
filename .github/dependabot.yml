@@ -9,7 +9,7 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-  - package-ecosystem: pip                  # requirements-build-lock.txt (exact build versions)
+  - package-ecosystem: pip                  # requirements-build-lock.txt (exact build versions and their SHA-256)
     directory: /
     schedule:
       interval: monthly
