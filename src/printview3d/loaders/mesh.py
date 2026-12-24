@@ -21,10 +21,10 @@ from typing import Callable, Optional
 
 import numpy as np
 
-from ..safefile import replacing
+from ..safefile import reserved_on_windows, replacing
 from . import zipsafe
 from .gcode import parse_bed_shape
-from .limits import Placed
+from .limits import MAX_COORDINATE, Placed
 from .zipsafe import SafeZip
 
 
@@ -71,6 +71,25 @@ class ModelData:
         return (float(mn[0]), float(mx[0]), float(mn[1]), float(mx[1]), float(mn[2]), float(mx[2]))
 
 
+def check_points(parts: list[MeshPart], what: str) -> list[MeshPart]:
+    """Refuses a model with points at no real position ("not a number", infinite, or absurdly far).
+    Points like that which no triangle uses are only left out: some scanners write them for spots
+    they could not see."""
+    for p in parts:
+        # (Looking at the smallest and largest first needs no memory; "not a number" makes both NaN.)
+        if not len(p.vertices) or (p.vertices.min() >= -MAX_COORDINATE and p.vertices.max() <= MAX_COORDINATE):
+            continue
+        with np.errstate(invalid="ignore"):
+            good = (np.abs(p.vertices) <= MAX_COORDINATE).all(axis=1)
+        if not good[p.faces].all():
+            raise ValueError(f"This {what} file is damaged: some of its points have no valid position.")
+        p.faces = (np.cumsum(good) - 1)[p.faces]
+        p.vertices = p.vertices[good]
+        if p.vertex_colors is not None:
+            p.vertex_colors = p.vertex_colors[good]
+    return parts
+
+
 # ==========================================================================
 # STL
 # ==========================================================================
@@ -91,10 +110,13 @@ def load_stl(path: str, progress: Optional[Callable[[float], None]] = None) -> M
         m = re.match(r"\s*solid\s*([^\r\n]*)", text)
         if m and m.group(1).strip():
             name = m.group(1).strip()
-        nums = re.findall(r"vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)", text)
+        nums = re.findall(r"vertex\s+(\S+)\s+(\S+)\s+(\S+)", text)
         if not nums:
             raise ValueError("This STL file contains no triangles (or is not a valid STL).")
-        v = np.array(nums, dtype=np.float32)
+        try:
+            v = np.array(nums, dtype=np.float32)
+        except ValueError:
+            raise ValueError("This STL file is damaged: some of its points have no valid position.") from None
         tris = v[: (len(v) // 3) * 3].reshape(-1, 3, 3)
 
     if progress:
@@ -110,7 +132,7 @@ def load_stl(path: str, progress: Optional[Callable[[float], None]] = None) -> M
 
     import os
     part_name = name or os.path.splitext(os.path.basename(path))[0]
-    return ModelData(parts=[MeshPart(part_name, verts.astype(np.float32), faces)])
+    return ModelData(parts=check_points([MeshPart(part_name, verts.astype(np.float32), faces)], "STL"))
 
 
 # ==========================================================================
@@ -421,7 +443,7 @@ def read_3mf_for_export(path: str, progress: Optional[Callable[[float], None]] =
         found, _, _ = _read_3mf_objects(z, raw=True, progress=progress)
     if progress:
         progress(1.0)
-    return [MeshPart(name, v, f) for name, v, f in found]
+    return check_points([MeshPart(name, v, f) for name, v, f in found], "3MF")
 
 
 def _picture(z: SafeZip, name: str) -> Optional[bytes]:
@@ -461,7 +483,7 @@ def load_3mf(path: str, progress: Optional[Callable[[float], None]] = None) -> M
             if n in ("Title", "Designer", "Application", "Description") and (md.text or "").strip():
                 meta[{"Application": "Created with"}.get(n, n)] = md.text.strip()
 
-        parts = [MeshPart(name, v, f) for name, v, f in found]
+        parts = check_points([MeshPart(name, v, f) for name, v, f in found], "3MF")
 
         if not parts:
             raise ValueError("This 3MF file contains no printable objects.")
@@ -539,7 +561,6 @@ def write_binary_stl(parts: list[MeshPart], path: str) -> str:
 
 
 _BAD_FILE_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
-_RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
 
 
 def safe_file_name(name: str, fallback: str = "object") -> str:
@@ -547,8 +568,11 @@ def safe_file_name(name: str, fallback: str = "object") -> str:
     s = _BAD_FILE_CHARS.sub("_", name or "").strip().rstrip(". ")
     if s.lower().endswith(".stl"):
         s = s[:-4].rstrip(". ")
-    if not s or s.split(".")[0].lower() in _RESERVED:
-        s = (s + "_") if s else fallback
+    if not s:
+        s = fallback
+    elif reserved_on_windows(s):
+        stem, dot, rest = s.partition(".")
+        s = stem + "_" + dot + rest
     return s[:120]
 
 

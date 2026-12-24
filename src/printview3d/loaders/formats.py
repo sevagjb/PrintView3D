@@ -23,7 +23,7 @@ from typing import Callable, Optional
 import numpy as np
 
 from .limits import MAX_VERTICES, Placed, check_file_size
-from .mesh import MeshPart, ModelData
+from .mesh import MeshPart, ModelData, check_points
 
 Progress = Optional[Callable[[float], None]]
 
@@ -36,13 +36,13 @@ def _name(path: str) -> str:
 
 
 def _hex(rgb) -> str:
-    r, g, b = (int(max(0, min(255, round(float(c))))) for c in rgb[:3])
+    r, g, b = (round(max(0.0, min(255.0, float(c)))) for c in rgb[:3])
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
 def _to_u8(colors: np.ndarray) -> np.ndarray:
     """Colours as 0..255 bytes, whether the file wrote 0..1 floats or 0..255 numbers."""
-    c = np.asarray(colors, dtype=np.float64)[:, :3]
+    c = np.nan_to_num(np.asarray(colors, dtype=np.float64)[:, :3])
     if c.size and c.max() <= 1.0:
         c = c * 255.0
     return np.clip(np.rint(c), 0, 255).astype(np.uint8)
@@ -69,6 +69,7 @@ def _check(model: ModelData, what: str) -> ModelData:
     model.parts = [p for p in model.parts if len(p.faces)]
     if not model.parts:
         raise ValueError(f"This {what} file contains no triangles (only points or lines, or it is empty).")
+    check_points(model.parts, what)
     # When the file colours some parts, the others (for example textured ones) are neutral grey
     # rather than PrintView3D's own part colours.
     if any(p.color or p.vertex_colors is not None or p.face_colors is not None for p in model.parts):
@@ -109,6 +110,7 @@ def _solid_or_none(colors: Optional[np.ndarray]) -> tuple[Optional[str], Optiona
 # OBJ (Wavefront)
 # ==========================================================================
 MAX_MTL_BYTES = 16 * 1024 ** 2        # all material files of one OBJ together (real ones: a few KB)
+MAX_INDEX = 2 ** 31                   # vertex numbers above this are no real ones
 MAX_MTL_NAMES = 64                    # different names an OBJ may give for them
 
 
@@ -205,6 +207,8 @@ def load_obj(path: str, progress: Progress = None) -> ModelData:
                     k = int(s)
                 except ValueError:
                     raise ValueError(f"Invalid face on line {i + 1} of the OBJ file.") from None
+                if k == 0 or abs(k) > MAX_INDEX:                  # they start at 1
+                    raise ValueError("This OBJ file refers to vertices that do not exist.")
                 poly.append(k - 1 if k > 0 else n + k)            # 1-based, or negative = from the end
             if len(poly) >= 3:
                 part = current()
@@ -323,7 +327,7 @@ def load_ply(path: str, progress: Progress = None) -> ModelData:
         if fmt == "ascii":
             if not has_list:
                 n = len(props)
-                block = np.array(tokens[ti: ti + n * count], dtype=np.float64).reshape(count, n)
+                block = np.array(_ply_numbers(tokens, ti, n * count), dtype=np.float64).reshape(count, n)
                 ti += n * count
                 cols = {p[0]: block[:, j] for j, p in enumerate(props)}
                 rows = None
@@ -334,12 +338,12 @@ def load_ply(path: str, progress: Progress = None) -> ModelData:
                     row = {}
                     for p in props:
                         if p[1] == "list":
-                            k = int(tokens[ti]); ti += 1
+                            k = _ply_whole(tokens, ti, 1)[0]; ti += 1
                             if k < 0:
                                 raise ValueError(_PLY_DAMAGED)
-                            row[p[0]] = [int(float(x)) for x in tokens[ti: ti + k]]; ti += k
+                            row[p[0]] = _ply_whole(tokens, ti, k); ti += k
                         else:
-                            cols[p[0]].append(float(tokens[ti])); ti += 1
+                            cols[p[0]].append(_ply_numbers(tokens, ti, 1)[0]); ti += 1
                     rows.append(row)
                 cols = {k: np.array(v) for k, v in cols.items()}
         else:
@@ -390,6 +394,25 @@ def load_ply(path: str, progress: Progress = None) -> ModelData:
     if progress:
         progress(1.0)
     return _check(ModelData(parts=[part]), "PLY")
+
+
+def _ply_numbers(tokens: list[bytes], start: int, count: int) -> list[float]:
+    """The next numbers of a text PLY; all of them must be there. ("nan" is one: see check_points.)"""
+    try:
+        numbers = [float(t) for t in tokens[start: start + count]]
+    except ValueError:
+        raise ValueError(_PLY_DAMAGED) from None
+    if len(numbers) != count:
+        raise ValueError(_PLY_DAMAGED)
+    return numbers
+
+
+def _ply_whole(tokens: list[bytes], start: int, count: int) -> list[int]:
+    """The same for vertex numbers and how many of them follow."""
+    numbers = _ply_numbers(tokens, start, count)
+    if not all(abs(x) <= MAX_INDEX for x in numbers):             # also "nan"
+        raise ValueError(_PLY_DAMAGED)
+    return [int(x) for x in numbers]
 
 
 def _ply_binary_lists(data: bytes, pos: int, count: int, props, end: str):
@@ -448,7 +471,7 @@ def load_off(path: str, progress: Progress = None) -> ModelData:
         rest = lines[1].split()
         li = 2
     nv, nf = int(rest[0]), int(rest[1])
-    if len(lines) < li + nv + nf:
+    if nv < 0 or nf < 0 or len(lines) < li + nv + nf:
         raise ValueError("This OFF file is incomplete.")
     if progress:
         progress(0.2)
@@ -466,6 +489,8 @@ def load_off(path: str, progress: Progress = None) -> ModelData:
         t = ln.split()
         k = int(t[0])
         polys.append([int(x) for x in t[1: 1 + k]])
+        if k < 0 or len(polys[-1]) != k:
+            raise ValueError("This OFF file is damaged: a face does not have the points it promises.")
         extra = t[1 + k:]
         fcols.append([float(x) for x in extra[:3]] if len(extra) >= 3 else None)
     F = _fan([p for p in polys if len(p) >= 3])

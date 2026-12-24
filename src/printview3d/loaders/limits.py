@@ -14,6 +14,9 @@ MAX_MODEL_BYTES = 2 * 1024 ** 3      # the file itself; most formats are read in
 MAX_PLACED = 200_000                 # placed objects; real projects have a few thousand at most
 MAX_TRIANGLES = 50_000_000
 MAX_VERTICES = 50_000_000
+# A coordinate beyond this (in mm: a light year is 1e19) is a mistake or made to harm, and so are
+# "not a number" and infinity. They make sizes meaningless and can crash the 3D engine.
+MAX_COORDINATE = 1e15            # the same as kMaxCoord in thumbcore.cpp
 
 
 def check_file_size(path: str) -> None:

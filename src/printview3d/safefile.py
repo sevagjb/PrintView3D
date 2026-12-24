@@ -17,6 +17,16 @@ _FLAGS = (os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0) | 
           | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0))
 
 
+# Names that mean a device in Windows, in every folder and with any extension ("con.stl").
+_DEVICES = {"con", "prn", "aux", "nul", "conin$", "conout$", "clock$",
+            *(d + n for d in ("com", "lpt") for n in "0123456789\u00b9\u00b2\u00b3")}      # also ¹ ² ³
+
+
+def reserved_on_windows(name: str) -> bool:
+    """Whether Windows takes a file with this name for a device instead of a file."""
+    return name.split(".", 1)[0].split(":", 1)[0].rstrip(" ").lower() in _DEVICES
+
+
 @contextmanager
 def replacing(path: str, private: bool = False) -> Iterator[IO[bytes]]:
     """A new file to write to, which becomes `path` at the end of the "with" block. If anything

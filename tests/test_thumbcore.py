@@ -74,3 +74,38 @@ def test_the_file_maker_makes_valid_zips(tmp_path):
     f = harmful.shared_zip(tmp_path / "x.zip", [(["a", "b"], b"hello"), (["c"], b"x" * 1000)])
     with zipfile.ZipFile(f) as z:
         assert z.namelist() == ["a", "b", "c"] and z.read("c") == b"x" * 1000
+
+
+def test_damaged_copies_make_no_mistakes(tmp_path):
+    """Thousands of damaged files, with the compiler's checks on: they stop at any use of memory
+    that is not the program's own, and at any calculation that has no defined result."""
+    check = ["-O1", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
+    out = str(tmp_path / "core_check")
+    (tmp_path / "empty.cpp").write_text("int main() { return 0; }")
+    if subprocess.run([CXX, *check, tmp_path / "empty.cpp", "-o", out], capture_output=True).returncode:
+        pytest.skip("this compiler has no such checks")
+    c = subprocess.run([CC, *check, "-c", os.path.join(CORE, "tinf", "tinflate.c"), "-o", tmp_path / "t.o"], check=True)
+    c = subprocess.run([CXX, *check, "-std=c++17", f"-I{CORE}", os.path.join(CORE, "core_test.cpp"),
+                        os.path.join(CORE, "thumbcore.cpp"), tmp_path / "t.o", "-o", out], capture_output=True, text=True)
+    assert c.returncode == 0, c.stderr
+    data = [os.path.join(ROOT, "tests", "data", n) for n in ("two_parts.3mf", "cube_ascii.stl", "cube_binary.stl")]
+    small = tmp_path / "x.gcode"
+    small.write_bytes(b"; thumbnail begin 9x9 8\n; iVBORw0KGgo=\n; thumbnail end\nG28\nG1 X1 E1\n")
+    r = subprocess.run([out, "--damaged", "2000", *data, small, os.path.join(ROOT, "examples", "demo_bracket.FCStd")],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr[-3000:]
+
+
+def test_triangles_at_no_real_place_are_left_out(thumb, tmp_path):
+    import struct
+
+    def stl(name, *triangles):
+        p = tmp_path / name
+        p.write_bytes(b"x" * 80 + struct.pack("<I", len(triangles))
+                      + b"".join(b"\0" * 12 + struct.pack("<9f", *t) + b"\0\0" for t in triangles))
+        return thumb(p)
+    good, nan = (0, 0, 0, 10, 0, 0, 0, 10, 5), float("nan")
+    alone = stl("a.stl", good)
+    assert alone
+    assert stl("b.stl", (nan, 0, 0, 1, 0, 0, 0, 1, 0), good, (0, 0, 0, float("inf"), 0, 0, 0, 1, 0), (1e20, 0, 0, 1, 0, 0, 0, 1, 0)) == alone
+    assert stl("c.stl", (nan,) * 9) is None
