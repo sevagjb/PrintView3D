@@ -26,14 +26,21 @@ show the preview picture saved by your slicer or FreeCAD; STL files are drawn. I
 appear at once, switch the folder view to *Large icons*, or sign out and in again. (If PowerToys'
 File Explorer add-ons are on, PowerToys keeps showing STL and G-code thumbnails.)
 
-**Updating:** download the new `PrintView3D-Setup.exe` and run it. It replaces the old version and
-keeps your settings.
+**Or with winget**, the package manager of Windows, in *Command Prompt* or *PowerShell*:
 
-> **"Windows protected your PC"?** Releases are not code-signed yet (free signing through the
-> SignPath Foundation is being applied for, see [Code signing policy](contribute.md#code-signing-policy)), so
-> Windows SmartScreen may warn the first time. Click **More info → Run anyway**. All the source code
-> is in this repository, and every release is built automatically by [GitHub Actions](https://github.com/sevagjb/PrintView3D/actions)
-> from that code.
+```
+winget install --id sevagjb.PrintView3D --exact
+```
+
+A new version can reach winget a few days after it is on the download page.
+
+**Updating:** click **Install update** in **Settings → Updates**, or download the new
+`PrintView3D-Setup.exe` and run it. It replaces the old version and keeps your settings.
+
+> **"Windows protected your PC"?** Releases are not code-signed yet (see [Code signing
+> policy](contribute.md#code-signing-policy)), so Windows SmartScreen may warn the first time. Click
+> **More info → Run anyway**. All the source code is in this repository, and every release is built
+> automatically by [GitHub Actions](https://github.com/sevagjb/PrintView3D/actions) from that code.
 
 **Portable version:** download `PrintView3D-windows.zip`, extract it and run `PrintView3D.exe`.
 Nothing is installed. (`install_windows.bat` in the zip still works too.)
@@ -94,7 +101,7 @@ put a file there. Move it to `~/Applications`, or choose it in Settings.
 | Problem | Fix |
 |---|---|
 | Nothing happens / "AppImages require FUSE" | Install FUSE: `sudo apt install libfuse2` (Ubuntu/Debian), `sudo dnf install fuse fuse-libs` (Fedora). Or run it without FUSE: `./PrintView3D-x86_64.AppImage --appimage-extract-and-run` |
-| `GLIBC_2.35 not found` | Your distribution is older than Ubuntu 22.04 / Debian 12. Build from source instead (below). |
+| `GLIBC_2.35 not found` | Your distribution is older than Ubuntu 22.04 / Debian 12. [Build from source](build.md) instead. |
 | Window opens but the 3D view stays black | Make sure your graphics driver is installed (Mesa or the NVIDIA driver). In a virtual machine, enable 3D acceleration. |
 | Wayland desktop | Supported. PrintView3D automatically runs through XWayland, because the 3D view needs it. |
 | Slow rotation on a laptop with two GPUs | Start PrintView3D from the applications menu after **Register** (the menu entry asks for the dedicated GPU), or use your desktop's *Launch using Dedicated Graphics Card* option. |

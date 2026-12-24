@@ -38,7 +38,8 @@
 [GitHub Actions](https://github.com/sevagjb/PrintView3D/blob/main/.github/workflows/build.yml)؛ لا يُبنى أي ملف
 تنفيذي ولا يُرفع يدويًا.
 
-*الحالة: تم التقدّم بطلب توقيع مجاني للمشاريع مفتوحة المصدر. عند الموافقة:*
+*الحالة: الإصدارات غير موقّعة بعد. نخطط للتقدّم مجددًا بطلب توقيع مجاني للمشاريع مفتوحة المصدر. عند
+الموافقة:*
 توقيع الشيفرة مجانًا مقدَّم من [SignPath.io](https://about.signpath.io/)، والشهادة من
 [SignPath Foundation](https://signpath.org/).
 
@@ -58,7 +59,8 @@
 
 [MIT](https://github.com/sevagjb/PrintView3D/blob/main/LICENSE). مجاني للاستخدام والتعديل والمشاركة.
 مبني باستخدام [Qt for Python](https://doc.qt.io/qtforpython/) و[PyVista](https://pyvista.org) و
-[VTK](https://vtk.org).
+[VTK](https://vtk.org). تراخيصها وتراخيص كل ما تتضمنه التنزيلات:
+[THIRD_PARTY_NOTICES.md](https://github.com/sevagjb/PrintView3D/blob/main/THIRD_PARTY_NOTICES.md).
 
 ## الأمان {#security}
 

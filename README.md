@@ -55,7 +55,7 @@ without exporting an STL first.
 | **Thumbnails** | Windows File Explorer shows previews of 3MF, STL, G-code and FreeCAD files (installed with PrintView3D, optional). On macOS (beta), Finder shows thumbnails of 3MF, STL, G-code, FreeCAD, OBJ and PLY files, and **Quick Look** (space bar) shows STL, 3MF, OBJ and PLY models in 3D. [Details](#quick-look-finder-previews). |
 | **Updates** | **Check for updates** in Settings, or once a day if you allow it. On Windows one click downloads, checks and installs the new version. The version in the corner gets a red dot when an update is ready. [What is sent](#updates-and-privacy). |
 | **One window** | A file you double-click while PrintView3D is open is shown in that window, instead of opening another one. Prefer a window per file? **Settings → Files → Open each file in a new window**. |
-| **Look inside** | **View** → wireframe, X-ray (see-through), clip from the top with a height slider and a cut that faces you as you turn the view, on their own or both at once, with the cut-away part as a see-through ghost, to check meshes, hidden parts and hollow walls. **Measure** distances, angles and circles, and from hole to hole. [Details](#view-wireframe-x-ray-and-clip). |
+| **Look inside** | **View** → wireframe, X-ray (see-through), clip from the top with a height slider and a cut that faces you as you turn the view, on their own or both at once, with the cut-away part as a see-through ghost, to check meshes, hidden parts and hollow walls. **Measure** distances, angles and circles, from hole to hole and between two faces. [Details](#view-wireframe-x-ray-and-clip). |
 | **Check before printing** | **Check** → overhangs, thin walls, holes, tangled (non-manifold) edges, inside-out faces and loose parts, coloured on the model with a count for each. [Details](#check-before-printing). |
 | **Start page** | Your recent files, with a preview card for the one under the mouse: the picture saved in a 3MF, G-code (Creality Print too) or FreeCAD file, or the maker's photo in a ZIP, with its name and folder. Can be switched off. [Details](#using-printview3d). |
 | **Your toolbar** | Hide the buttons you don't use, shorten the view buttons to a name, a key or an icon, and join them into one group (**Settings → Toolbar**). Hidden buttons keep their keys and stay in the **☰** menu. [Details](#toolbar-buttons). |
@@ -110,14 +110,21 @@ show the preview picture saved by your slicer or FreeCAD; STL files are drawn. I
 appear at once, switch the folder view to *Large icons*, or sign out and in again. (If PowerToys'
 File Explorer add-ons are on, PowerToys keeps showing STL and G-code thumbnails.)
 
-**Updating:** download the new `PrintView3D-Setup.exe` and run it. It replaces the old version and
-keeps your settings.
+**Or with winget**, the package manager of Windows, in *Command Prompt* or *PowerShell*:
 
-> **"Windows protected your PC"?** Releases are not code-signed yet (free signing through the
-> SignPath Foundation is being applied for, see [Code signing policy](#code-signing-policy)), so
-> Windows SmartScreen may warn the first time. Click **More info → Run anyway**. All the source code
-> is in this repository, and every release is built automatically by [GitHub Actions](../../actions)
-> from that code.
+```
+winget install --id sevagjb.PrintView3D --exact
+```
+
+A new version can reach winget a few days after it is on the download page.
+
+**Updating:** click **Install update** in **Settings → Updates**, or download the new
+`PrintView3D-Setup.exe` and run it. It replaces the old version and keeps your settings.
+
+> **"Windows protected your PC"?** Releases are not code-signed yet (see [Code signing
+> policy](#code-signing-policy)), so Windows SmartScreen may warn the first time. Click **More info
+> → Run anyway**. All the source code is in this repository, and every release is built
+> automatically by [GitHub Actions](../../actions) from that code.
 
 **Portable version:** download `PrintView3D-windows.zip`, extract it and run `PrintView3D.exe`.
 Nothing is installed. (`install_windows.bat` in the zip still works too.)
@@ -178,7 +185,7 @@ put a file there. Move it to `~/Applications`, or choose it in Settings.
 | Problem | Fix |
 |---|---|
 | Nothing happens / "AppImages require FUSE" | Install FUSE: `sudo apt install libfuse2` (Ubuntu/Debian), `sudo dnf install fuse fuse-libs` (Fedora). Or run it without FUSE: `./PrintView3D-x86_64.AppImage --appimage-extract-and-run` |
-| `GLIBC_2.35 not found` | Your distribution is older than Ubuntu 22.04 / Debian 12. Build from source instead (below). |
+| `GLIBC_2.35 not found` | Your distribution is older than Ubuntu 22.04 / Debian 12. [Build from source](#build-it-yourself) instead. |
 | Window opens but the 3D view stays black | Make sure your graphics driver is installed (Mesa or the NVIDIA driver). In a virtual machine, enable 3D acceleration. |
 | Wayland desktop | Supported. PrintView3D automatically runs through XWayland, because the 3D view needs it. |
 | Slow rotation on a laptop with two GPUs | Start PrintView3D from the applications menu after **Register** (the menu entry asks for the dedicated GPU), or use your desktop's *Launch using Dedicated Graphics Card* option. |
@@ -276,9 +283,9 @@ menu or applications menu, without a file, always opens a new window.
 | **Left-drag** | Rotate. Press *on the model* to rotate around that exact point; press on empty space to rotate around the model's centre. The plate always stays level. |
 | **Right-drag** (or middle-drag, or Shift + left-drag) | Move (pan) |
 | **Mouse wheel** | Zoom towards the mouse pointer |
+| **View cube** (top-right corner) | A see-through cube with a dashed ring. Click a face to jump to that view (Top, Front, Right, Back, Left or Bottom). Drag the cube to rotate, or drag the ring under it to turn without tilting. With the mouse over the cube, **arrows** and a **Home** icon appear: ◀ ▶ turn the model to the next 45° stop, ▲ ▼ tilt it 45° towards Top or Bottom, and Home goes back to the fitted Iso view. The arrows always land on one of the cube's 26 views (faces, edges, corners), so after a free drag the first click lines the view up again. View changes turn smoothly; click or drag to stop one. The part under the mouse lights up in the theme's main colour (amber in Ember). Because Top, Front and Right are on the cube and its Home icon is the Iso view, the toolbar keeps only Fit (handy when you have zoomed far away from the model) and Plate; hide the cube in Settings → Viewer and the Iso, Top, Front and Right buttons come back. The keys `1` `2` `3` `4` work either way. |
 
 While you turn, move or zoom, the pointer shows it (circling arrows, four arrows, a magnifier), and is the normal arrow again when you let go.
-| **View cube** (top-right corner) | A see-through cube with a dashed ring. Click a face to jump to that view (Top, Front, Right, Back, Left or Bottom). Drag the cube to rotate, or drag the ring under it to turn without tilting. With the mouse over the cube, **arrows** and a **Home** icon appear: ◀ ▶ turn the model to the next 45° stop, ▲ ▼ tilt it 45° towards Top or Bottom, and Home goes back to the fitted Iso view. The arrows always land on one of the cube's 26 views (faces, edges, corners), so after a free drag the first click lines the view up again. View changes turn smoothly; click or drag to stop one. The part under the mouse lights up in the theme's main colour (amber in Ember). Because Top, Front and Right are on the cube and its Home icon is the Iso view, the toolbar keeps only Fit (handy when you have zoomed far away from the model) and Plate; hide the cube in Settings → Viewer and the Iso, Top, Front and Right buttons come back. The keys `1` `2` `3` `4` work either way. |
 
 Looking from underneath? The plate gets out of the way so you can see the bottom of the part.
 
@@ -667,7 +674,8 @@ you updated (installer, winget, zip or AppImage). Any time later, **Menu → Wha
 notes of the version you have, with a button to every change on GitHub. Both are read from the
 changelog that comes with the program, so they need no connection; a fresh install doesn't show the
 window by itself. The notes are in your language where the changelog is translated (Arabic and
-Dutch: [`CHANGELOG.ar.md`](CHANGELOG.ar.md), [`CHANGELOG.nl.md`](CHANGELOG.nl.md)); otherwise, or
+Dutch: [`CHANGELOG.ar.md`](CHANGELOG.ar.md), [`CHANGELOG.nl.md`](CHANGELOG.nl.md); Romanian for 0.27.0:
+[`CHANGELOG.ro.md`](CHANGELOG.ro.md)); otherwise, or
 for a version not translated yet, they are shown in English.
 
 ![Settings → Updates when a new version is available](docs/screenshot-updates.png)
@@ -709,7 +717,7 @@ gives you the newest one.
 | 3.10, 3.11 | ❌ No (too old for the library versions the builds use, such as NumPy 2.5) |
 | **3.12** | ✅ **Yes, recommended** (what the official builds use) |
 | 3.13, 3.14 | ✅ Yes |
-| 3.15 and newer | ❌ Not yet (no VTK version for it) |
+| 3.15 and newer | ❌ Not yet (not tested; the build scripts don't accept it) |
 
 #### Windows
 
@@ -832,10 +840,10 @@ packaging/macos/quicklook/  Finder thumbnails and Quick Look preview (Swift app 
 printview3d.spec      PyInstaller recipe (Windows and Linux)
 ```
 
-**Automatic builds:** every push builds and tests the Windows program on GitHub
+**Automatic builds:** every change on `main` and every pull request builds and tests the Windows, Linux and macOS programs on GitHub
 ([Actions](../../actions)). When the version number in `src/printview3d/__init__.py` changes,
-it also publishes a new [release](../../releases) with the Windows zip and the Linux AppImage
-attached.
+it also publishes a new [release](../../releases) with the downloads for Windows, Linux
+and macOS.
 
 ### Command line
 
@@ -846,8 +854,8 @@ PrintView3D.exe part.gcode --screenshot out.png    save a picture and exit
                      [--layer 25] [--view iso|top|front|right]
 PrintView3D.exe model.stl --send-to-slicer         open the file in your default slicer and exit
 PrintView3D.exe model.stl --send-to-slicer orcaslicer   ...or in a specific one
-PrintView3D.exe --lang ar                          start in a language (en, ar, nl, de, fr, es)
-PrintView3D.exe --theme light                      start with a theme (auto, dark, gray, graphite, light, ember, ember_dark)
+PrintView3D.exe --lang ar                          start in a language (en, ar, nl, de, fr, es, ro, zh_CN)
+PrintView3D.exe --theme light                      start with a theme (light, dark, auto, gray_light, gray, auto_gray, …, ember, ember_dark, auto_ember)
 PrintView3D.exe --register                         add to "Open with" (Linux: also the applications menu)
 PrintView3D.exe --unregister                       remove file associations
 (on Linux use ./PrintView3D-x86_64.AppImage instead of PrintView3D.exe)
@@ -889,6 +897,8 @@ Is your slicer missing? It is usually a single entry in `SLICERS` in
 - A 3MF *project* saved in one brand of slicer may lose its printer/print settings when opened in a
   different brand. The model itself loads fine; that's how the slicers behave.
 - Binary G-code (`.bgcode`) is not supported yet.
+- Size limits, to protect your computer from harmful files: a file can be at most 2 GB, a part inside a
+  ZIP, 3MF or FreeCAD file at most 1 GB, and a ZIP can hold up to 500 3D files (4 GB together).
 - File Explorer thumbnails are made for 3MF, STL, G-code and FreeCAD files; not yet for OBJ, PLY, OFF and glTF.
   On macOS, Quick Look covers 3MF, STL, G-code, FreeCAD, OBJ and PLY (not STEP, OFF or glTF).
 - FreeCAD documents need an installed FreeCAD for the 3D view (PrintView3D does not include
@@ -899,7 +909,8 @@ Is your slicer missing? It is usually a single entry in `SLICERS` in
 Windows releases are built automatically from this repository by
 [GitHub Actions](.github/workflows/build.yml); no binaries are built or uploaded by hand.
 
-*Status: applying for free code signing for open-source projects. When approved:*
+*Status: releases are not signed yet. We plan to apply again for free code signing for open-source
+projects. Once approved:*
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
 [SignPath Foundation](https://signpath.org/).
 

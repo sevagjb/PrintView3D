@@ -13,7 +13,7 @@ gives you the newest one.
 | 3.10, 3.11 | ❌ No (too old for the library versions the builds use, such as NumPy 2.5) |
 | **3.12** | ✅ **Yes, recommended** (what the official builds use) |
 | 3.13, 3.14 | ✅ Yes |
-| 3.15 and newer | ❌ Not yet (no VTK version for it) |
+| 3.15 and newer | ❌ Not yet (not tested; the build scripts don't accept it) |
 
 ### Windows
 
@@ -48,7 +48,8 @@ You also need `curl` and `git` (usually already installed).
 
 ## Step 2: Get the code
 
-Either click the green **Code → Download ZIP** button on this page and extract it, or:
+Either click the green **Code → Download ZIP** button on the [project page on GitHub](https://github.com/sevagjb/PrintView3D)
+and extract it, or:
 
 ```
 git clone https://github.com/sevagjb/PrintView3D.git
@@ -132,13 +133,14 @@ src/printview3d/
 tests/                automated tests and sample files
 tools/                demo-file and screenshot generators
 packaging/linux/      AppImage launcher and menu entry
+packaging/macos/quicklook/  Finder thumbnails and Quick Look preview (Swift app extensions)
 printview3d.spec      PyInstaller recipe (Windows and Linux)
 ```
 
-**Automatic builds:** every push builds and tests the Windows program on GitHub
+**Automatic builds:** every change on `main` and every pull request builds and tests the Windows, Linux and macOS programs on GitHub
 ([Actions](https://github.com/sevagjb/PrintView3D/actions)). When the version number in `src/printview3d/__init__.py` changes,
-it also publishes a new [release](https://github.com/sevagjb/PrintView3D/releases) with the Windows zip and the Linux AppImage
-attached.
+it also publishes a new [release](https://github.com/sevagjb/PrintView3D/releases) with the downloads for Windows, Linux
+and macOS.
 
 ## Command line
 
@@ -149,7 +151,7 @@ PrintView3D.exe part.gcode --screenshot out.png    save a picture and exit
                      [--layer 25] [--view iso|top|front|right]
 PrintView3D.exe model.stl --send-to-slicer         open the file in your default slicer and exit
 PrintView3D.exe model.stl --send-to-slicer orcaslicer   ...or in a specific one
-PrintView3D.exe --lang ar                          start in a language (en, ar, nl, de, fr, es)
+PrintView3D.exe --lang ar                          start in a language (en, ar, nl, de, fr, es, ro, zh_CN)
 PrintView3D.exe --theme light                      start with a theme (light, dark, auto, gray_light, gray, auto_gray, …, ember, ember_dark, auto_ember)
 PrintView3D.exe --register                         add to "Open with" (Linux: also the applications menu)
 PrintView3D.exe --unregister                       remove file associations

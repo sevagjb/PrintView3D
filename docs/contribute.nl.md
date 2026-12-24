@@ -40,7 +40,8 @@ De Windows-versies worden automatisch uit deze repository gebouwd door
 [GitHub Actions](https://github.com/sevagjb/PrintView3D/blob/main/.github/workflows/build.yml); er worden geen
 programmabestanden met de hand gebouwd of geüpload.
 
-*Status: gratis ondertekening voor opensourceprojecten is aangevraagd. Na goedkeuring:*
+*Status: de versies zijn nog niet ondertekend. We willen opnieuw gratis ondertekening voor
+opensourceprojecten aanvragen. Na goedkeuring:*
 Gratis ondertekening van code door [SignPath.io](https://about.signpath.io/), certificaat van de
 [SignPath Foundation](https://signpath.org/).
 
@@ -62,7 +63,8 @@ op updates, en alleen als je erom vraagt of de dagelijkse controle hebt aangezet
 
 [MIT](https://github.com/sevagjb/PrintView3D/blob/main/LICENSE). Vrij te gebruiken, aan te passen en te delen.
 Gemaakt met [Qt for Python](https://doc.qt.io/qtforpython/), [PyVista](https://pyvista.org) en
-[VTK](https://vtk.org).
+[VTK](https://vtk.org). Hun licenties, en die van al het andere in de downloads:
+[THIRD_PARTY_NOTICES.md](https://github.com/sevagjb/PrintView3D/blob/main/THIRD_PARTY_NOTICES.md).
 
 ## Beveiliging {#security}
 

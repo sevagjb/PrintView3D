@@ -71,9 +71,9 @@ doorzichtige schim. Maak het doorzichtig, geef elk object een eigen kleur en zie
 | | |
 |---|---|
 | **STL** | Een vloeiend belicht model op een printplaat, met afmetingen, aantal driehoeken en volume. |
-| **3MF** | Elk object op de plaat, ook projecten uit Creality Print, OrcaSlicer en Bambu Studio. Toon of verberg elk object, bekijk de printer- en filamentinstellingen van het project en de miniatuur. Is het project al gesliceerd, dan zie je de printbanen zonder opnieuw te slicen. **STL exporteren**: bewaar de objecten als gewone STL-bestanden, samen of één per object. |
+| **3MF** | Elk object op de plaat, ook projecten uit Creality Print, OrcaSlicer en Bambu Studio. Toon of verberg elk object (met de maat erbij), bekijk de printer- en filamentinstellingen van het project en de miniatuur. Is het project al gesliceerd, dan zie je de printbanen zonder opnieuw te slicen. **STL exporteren**: bewaar de objecten als gewone STL-bestanden, samen of één per object. |
 | **G-code** | Printbanen gekleurd per soort (wanden, vulling, boven/onder, support, bruggen, verplaatsingen…), een laagschuif, "Alleen deze laag tonen", printtijd, filamentverbruik en de voorbeeldafbeelding van de slicer. |
-| **In je model kijken** | **Weergave** → draadmodel, röntgen, van boven afsnijden en een snede die meedraait met de weergave, elk apart of beide tegelijk, met het weggesneden deel als doorzichtige schim; plus de maat van elk object en **Meten** voor afstanden, hoeken en cirkels. [Details](inspect.md). |
+| **In je model kijken** | **Weergave** → draadmodel, röntgen, van boven afsnijden en een snede die meedraait met de weergave, elk apart of beide tegelijk, met het weggesneden deel als doorzichtige schim; plus de maat van elk object en **Meten** voor afstanden, hoeken en cirkels, van gat tot gat en tussen twee vlakken. [Details](inspect.md). |
 | **Controleren voor het printen** | **Controleren** → overhangen, dunne wanden, gaten, verwarde (non-manifold) randen, binnenstebuiten gekeerde vlakken en losse delen, gekleurd op het model, met een aantal per controle. [Details](inspect.md#check-before-printing). |
 | **FreeCAD** | Open `.FCStd`-documenten om ze te bekijken: in 3D, precies zoals FreeCAD ze toont (alleen zichtbare bodies), met één klik om ze in FreeCAD te openen of als STL naar je slicer te sturen. Gebruikt je geïnstalleerde FreeCAD; zonder FreeCAD zie je nog steeds de voorbeeldafbeelding. [Meer](cad.md#freecad-files). |
 | **STEP** | Open CAD-bestanden `.step` / `.stp`: in 3D met hulp van je geïnstalleerde FreeCAD (op de achtergrond omgezet en daarna onthouden), met het CAD-programma, de auteur en de datum uit het bestand. OrcaSlicer, PrusaSlicer en Bambu Studio krijgen het STEP-bestand zelf; andere slicers een STL. [Meer](cad.md#step-files). |
@@ -88,7 +88,7 @@ doorzichtige schim. Maak het doorzichtig, geef elk object een eigen kleur en zie
 | **Eén venster** | Een bestand waarop je dubbelklikt terwijl PrintView3D open is, verschijnt in dat venster in plaats van in een nieuw venster. Liever een venster per bestand? **Instellingen → Bestanden → Elk bestand in een nieuw venster openen**. |
 | **Startpagina** | Je recente bestanden, met een voorbeeldkaartje van het bestand onder de muis: de afbeelding in een 3MF-, G-code- (ook van Creality Print) of FreeCAD-bestand, of de foto van de maker in een ZIP, met de naam en de map. Kan uit. [Details](use.md). |
 | **Je eigen werkbalk** | Verberg de knoppen die je niet gebruikt, maak de weergaveknoppen korter tot een naam, een toets of een pictogram, en voeg ze samen tot één groep (**Instellingen → Werkbalk**). Verborgen knoppen houden hun toets en blijven in het **☰**-menu. [Details](use.md#toolbar-buttons). |
-| **Prettig in gebruik** | Camera zoals in een slicer, slepen en neerzetten, recente bestanden, schermafbeeldingen. |
+| **Prettig in gebruik** | Camera zoals in een slicer, slepen en neerzetten, recente bestanden, een hele map openen, schermafbeeldingen, millimeter of inch, en sneltoetsen die je zelf kunt kiezen. |
 
 <table>
 <tr>

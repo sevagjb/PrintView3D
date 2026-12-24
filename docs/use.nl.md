@@ -32,6 +32,9 @@ vanuit het Startmenu of programmamenu, zonder bestand, opent altijd een nieuw ve
 | **Slepen met links** | Draaien. Druk *op het model* om precies om dat punt te draaien; druk op een lege plek om om het midden van het model te draaien. De plaat blijft altijd waterpas. |
 | **Slepen met rechts** (of met de middelste knop, of Shift + links) | Verschuiven |
 | **Muiswiel** | In- en uitzoomen naar de muisaanwijzer |
+| **Weergavekubus** (rechtsboven) | Klik op een vlak om naar die weergave te gaan (boven, voor, rechts, achter, links of onder). Sleep de kubus om te draaien, of de ring eronder om te draaien zonder te kantelen. Met de muis erboven verschijnen **pijlen** (draaien of kantelen per 45°) en een **huisje** (terug naar de passende Iso-weergave). Verberg de kubus in **Instellingen → Weergave** en de knoppen Iso, Boven, Voor en Rechts komen terug. |
+
+Terwijl je draait, verschuift of zoomt, laat de muisaanwijzer dat zien (draaiende pijlen, vier pijlen, een vergrootglas).
 
 Kijk je van onderen? De plaat gaat opzij, zodat je de onderkant van het onderdeel ziet.
 
@@ -50,8 +53,8 @@ een andere actie al heeft. De muisbediening ligt vast.
 | `Ctrl+W` | Het bestand sluiten (terug naar de startpagina) |
 | `Ctrl+P` | Het bestand in je standaardslicer openen |
 | `Ctrl+E` | STL exporteren (3MF-projecten, FreeCAD- en STEP-bestanden) |
-| `S` | Instellingen |
-| `Ctrl+Shift+S` | Een schermafbeelding van de 3D-weergave opslaan |
+| `S` | Instellingen (blijft open naast het hoofdvenster, dat gewoon blijft werken) |
+| `Ctrl+Shift+S` | Een schermafbeelding van de 3D-weergave opslaan. Vraagt waar, of slaat direct op in een map die je kiest: **Instellingen → Bestanden → Schermafbeeldingen** |
 | `Ctrl+T` | Volgende themastijl (Standaard → Grijs → Grafiet → Ember), zelfde lichte of donkere modus |
 | `Ctrl+Shift+T` | Het thema tussen licht en donker wisselen |
 | `F` | Het model passend in beeld brengen |
@@ -227,12 +230,13 @@ Een fout of ontbrekend woord? De link op die pagina leidt naar [Zo vertaal je](T
 
 ## Thema's {#themes}
 
-Klik op het **palet-icoon** rechts in de werkbalk om een thema te kiezen, of druk op **`Ctrl+T`** voor het
-volgende. Dezelfde keuze staat in **Instellingen → Uiterlijk → Thema**.
+Een thema is een **stijl** — **Standaard**, **Grijs**, **Grafiet** (warme koffietinten) of **Ember**
+(oranje en teal) — in een **modus**: **Licht**, **Donker** of **Systeem** (volgt de licht/donker-instelling
+van je computer en wisselt mee als die verandert). Elke stijl heeft een lichte en een donkere versie.
 
-- **Automatisch** volgt de donker/licht-instelling van Windows of je Linux-bureaublad (en wisselt mee als die
-  verandert).
-- **Donker**, **Grijs**, **Grafiet** (een warme, donkerbruine tint die rustig is voor de ogen) of **Licht**.
+Kies in **Instellingen → Uiterlijk → Thema** (een kaart met afbeelding per stijl, en Licht / Donker / Systeem),
+of met het **palet-icoon** rechts in de werkbalk. **`Ctrl+T`** gaat naar de volgende stijl;
+**`Ctrl+Shift+T`** wisselt tussen licht en donker.
 
 Het wisselen gaat meteen; de 3D-achtergrond, de plaat en het raster veranderen mee, terwijl de kleuren van de
 G-code en het model gelijk blijven, zodat ze altijd overeenkomen met je slicer.
@@ -298,8 +302,8 @@ hem, **Annuleren** gaat terug. **Standaardwaarden herstellen** toont alle knoppe
 ## Updates {#updates}
 
 **Instellingen → Updates** toont je versie en heeft **Nu controleren op updates**. Je kunt ook
-**Automatisch controleren op updates (één keer per dag)** aanzetten; PrintView3D vraagt één keer of je dat
-wilt, en je kunt het daar altijd wijzigen.
+**Automatisch controleren op updates (één keer per dag)** aanzetten; PrintView3D vraagt één keer (bij de tweede
+start) of je dat wilt, en je kunt het daar altijd wijzigen.
 
 Is er een nieuwe versie, dan toont de versie rechtsonder een **rode stip** (`● v0.10.0 → 0.11.0`), en
 *Updates* in Instellingen ook. Klik erop om **Wat is er nieuw** te zien, en daarna:
@@ -308,12 +312,16 @@ Is er een nieuwe versie, dan toont de versie rechtsonder een **rode stip** (`●
   controleert de SHA-256-vingerafdruk tegen die van GitHub, installeert hem (zonder vragen, je instellingen
   blijven bewaard) en start de nieuwe versie.
 - **Linux (AppImage) en de draagbare Windows-zip: Update downloaden** opent de pagina van de nieuwe versie;
-  download het nieuwe bestand en vervang het oude.
+  download het nieuwe bestand en vervang het oude. De AppImage kan ook worden bijgewerkt met
+  [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate), dat alleen de gewijzigde delen
+  downloadt.
 - **Deze versie overslaan** verbergt die versie; de volgende wordt weer getoond.
 
-Na een update toont de eerste start één keer **Wat is er nieuw** voor de versie die je nu hebt, hoe je ook
-bijgewerkt hebt (installer, winget, zip of AppImage). Het komt uit het wijzigingslogboek dat bij het programma
-zit, dus er is geen verbinding voor nodig. Na een nieuwe installatie verschijnt het niet.
+Na een update toont de eerste start één keer **Wat is er nieuw** sinds de versie die je had, hoe je ook
+bijgewerkt hebt (installer, winget, zip of AppImage). Na een nieuwe installatie verschijnt het niet vanzelf.
+Later toont **☰ → Wat is er nieuw** op elk moment de notities van de versie die je hebt. Ze zitten bij het
+programma, dus er is geen verbinding voor nodig, en ze zijn in je eigen taal als ze vertaald zijn (Nederlands en
+Arabisch), en anders in het Engels.
 
 ![Instellingen → Updates als er een nieuwe versie is](screenshot-updates.png)
 
@@ -345,8 +353,11 @@ de volgende keer dat je PrintView3D start).
   verliezen als het in een slicer van een ander merk wordt geopend. Het model zelf laadt gewoon; zo gedragen
   de slicers zich.
 - Binaire G-code (`.bgcode`) wordt nog niet ondersteund.
+- Maximale groottes, om je computer te beschermen tegen schadelijke bestanden: een bestand mag hooguit 2 GB zijn,
+  een onderdeel in een ZIP-, 3MF- of FreeCAD-bestand hooguit 1 GB, en een ZIP mag tot 500 3D-bestanden bevatten
+  (samen 4 GB).
 - Miniaturen in Verkenner zijn er voor 3MF-, STL-, G-code- en FreeCAD-bestanden; nog niet voor OBJ, PLY, OFF en
-  glTF.
+  glTF. Op macOS werkt Quick Look met 3MF, STL, G-code, FreeCAD, OBJ en PLY (niet met STEP, OFF of glTF).
 - FreeCAD-documenten hebben een geïnstalleerde FreeCAD nodig voor de 3D-weergave (PrintView3D bevat de
   geometrie-engine van FreeCAD niet). Heel oude of heel nieuwe FreeCAD-versies openen elkaars bestanden soms
   niet.

@@ -9,10 +9,10 @@
 
 | إصدار Python | هل يعمل؟ |
 |---|---|
-| 3.10 و3.11 | ✅ نعم |
+| 3.10 و3.11 | ❌ لا (أقدم من أن تناسب إصدارات المكتبات المستخدمة في البناء، مثل NumPy 2.5) |
 | **3.12** | ✅ **نعم، ويُنصح به** (هو ما تستخدمه الإصدارات الرسمية) |
 | 3.13 و3.14 | ✅ نعم |
-| 3.15 وأحدث | ❌ ليس بعد (لا يوجد إصدار VTK له) |
+| 3.15 وأحدث | ❌ ليس بعد (لم يُختبر، ولا تقبله سكربتات البناء) |
 
 ### Windows {#windows}
 
@@ -30,12 +30,12 @@
 
 ### Linux {#linux}
 
-تحقق بالأمر `python3 --version`. إذا كان 3.15 أو أحدث، فثبّت 3.12 بجانبه:
+تحقق بالأمر `python3 --version`. إذا كان 3.11 أو أقدم، أو 3.15 أو أحدث، فثبّت 3.12 بجانبه:
 
 | التوزيعة | الأمر |
 |---|---|
 | Ubuntu / Mint / Pop!_OS | `sudo apt install python3.12 python3.12-venv` (على إصدارات Ubuntu الأقدم أولًا: `sudo add-apt-repository ppa:deadsnakes/ppa`) |
-| Debian | `sudo apt install python3 python3-venv` (‏Debian 12/13 يأتيان بإصدار مدعوم) |
+| Debian | `sudo apt install python3 python3-venv` (يأتي Debian 13 بالإصدار 3.13؛ أما Debian 12 فيأتي بالإصدار 3.11، وهو قديم جدًا: استخدم [pyenv](https://github.com/pyenv/pyenv)) |
 | Fedora | `sudo dnf install python3.12` |
 | Arch / Manjaro | `yay -S python312`، أو استخدم [pyenv](https://github.com/pyenv/pyenv) |
 
@@ -72,18 +72,19 @@ git clone https://github.com/sevagjb/PrintView3D.git
 
 ```mermaid
 flowchart LR
-    A["إيجاد Python مدعوم<br/>(3.12 ← 3.13 ← 3.14 ← 3.11 ← 3.10)"] --> B["إنشاء بيئة<br/>خاصة (.venv)"]
+    A["إيجاد Python مدعوم<br/>(3.12 ← 3.13 ← 3.14)"] --> B["إنشاء بيئة<br/>خاصة (.venv)"]
     B --> C["تثبيت المكتبات<br/>(Qt وVTK وPyVista وNumPy)"]
     C --> D["تشغيل الاختبارات"]
     D --> E["يحزم PyInstaller كل شيء<br/>في dist/PrintView3D"]
     E --> F["Windows: مجلد zip<br/>Linux: ملف AppImage"]
 ```
 
-1. **إيجاد Python.** يبحث عن 3.12، ثم 3.13 و3.14 و3.11 و3.10 (في Windows: عبر مشغّل `py`؛ وفي Linux:
+1. **إيجاد Python.** يبحث عن 3.12، ثم 3.13 و3.14 (في Windows: عبر مشغّل `py`؛ وفي Linux:
    ‏`python3.12` و`python3.13` و…) ويستخدم أول إصدار يجده. إذا لم يكن أي منها مثبّتًا، يتوقف ويخبرك بما
    يجب تثبيته.
 2. **إنشاء `.venv`.** مجلد خاص فيه نسخته الخاصة من المكتبات، فلا يُثبَّت شيء في Python النظام ولا يتأثر
-   أي شيء آخر على حاسوبك. احذف `.venv` لتبدأ من جديد.
+   أي شيء آخر على حاسوبك. احذف `.venv` لتبدأ من جديد. ويُستبدل تلقائيًا أي `.venv`
+   أُنشئ سابقًا بإصدار Python غير مدعوم.
 3. **تثبيت المكتبات** المذكورة في `requirements.txt` (البرنامج) و`requirements-build.txt` (‏PyInstaller
    وpytest).
 4. **تشغيل الاختبارات** في `tests/`. يتوقف البناء إذا فشل أي اختبار.
@@ -102,7 +103,8 @@ flowchart LR
 | `Python was not found` / ‏`'py' is not recognized` | ثبّت Python من python.org أو بواسطة winget (الخطوة 1)؛ كلاهما يتضمن مشغّل `py`. |
 | Linux: ‏`Could not create a virtual environment` | ثبّت وحدة venv، مثلًا `sudo apt install python3.12-venv`. |
 | Linux: ‏`qt.qpa.plugin: Could not load the Qt platform plugin "xcb"` عند التشغيل من الشيفرة المصدرية | ثبّت مساعد X11 الخاص بـ Qt: ‏`sudo apt install libxcb-cursor0` (‏Fedora: ‏`xcb-util-cursor`). ملف AppImage يتضمنه مسبقًا. |
-| يفشل البناء أثناء تثبيت `vtk` | أنت تستخدم إصدار Python غير مدعوم. احذف مجلد `.venv`، وثبّت 3.12، وأعد البناء. |
+| `Cannot install numpy` … `conflicting dependencies` / `ResolutionImpossible` | إصدار Python لديك أقدم من 3.12 (كان سكربت بناء أقدم يقبل 3.10 و3.11). ثبّت 3.12 (الخطوة 1) وأعد البناء؛ يستبدل السكربت مجلد `.venv` القديم بنفسه. |
+| يفشل البناء أثناء تثبيت `vtk` | أنت تستخدم إصدار Python غير مدعوم. ثبّت 3.12 وأعد البناء؛ يستبدل السكربت مجلد `.venv` القديم بنفسه. |
 | فشل الاختبارات | رجاءً [افتح بلاغًا](https://github.com/sevagjb/PrintView3D/issues) والصق المخرجات. |
 | ‏Windows Defender يحذف ملف `.exe` أو يحظره | إنذار خاطئ معروف مع برامج PyInstaller. اسمح به في *Windows Security ← Protection history*. |
 
@@ -128,10 +130,11 @@ src/printview3d/
 tests/                automated tests and sample files
 tools/                demo-file and screenshot generators
 packaging/linux/      AppImage launcher and menu entry
+packaging/macos/quicklook/  Finder thumbnails and Quick Look preview (Swift app extensions)
 printview3d.spec      PyInstaller recipe (Windows and Linux)
 ```
 
-**البناء التلقائي:** كل دفع (push) يبني البرنامج ويختبره على GitHub
+**البناء التلقائي:** كل تغيير على `main` وكل طلب دمج يبني برامج Windows وLinux وmacOS ويختبرها على GitHub
 ([Actions](https://github.com/sevagjb/PrintView3D/actions)). وعندما يتغيّر رقم الإصدار في
 `src/printview3d/__init__.py`، يُنشر أيضًا [إصدار](https://github.com/sevagjb/PrintView3D/releases) جديد
 مرفقة به ملفات Windows وLinux وmacOS.
@@ -145,7 +148,7 @@ PrintView3D.exe part.gcode --screenshot out.png    save a picture and exit
                      [--layer 25] [--view iso|top|front|right]
 PrintView3D.exe model.stl --send-to-slicer         open the file in your default slicer and exit
 PrintView3D.exe model.stl --send-to-slicer orcaslicer   ...or in a specific one
-PrintView3D.exe --lang ar                          start in a language (en, ar, nl, de, fr, es)
+PrintView3D.exe --lang ar                          start in a language (en, ar, nl, de, fr, es, ro, zh_CN)
 PrintView3D.exe --theme light                      start with a theme (light, dark, auto, gray_light, gray, auto_gray, …, ember, ember_dark, auto_ember)
 PrintView3D.exe --register                         add to "Open with" (Linux: also the applications menu)
 PrintView3D.exe --unregister                       remove file associations
