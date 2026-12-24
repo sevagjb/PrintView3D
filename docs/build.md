@@ -87,8 +87,8 @@ flowchart LR
 2. **Create `.venv`.** A private folder with its own copy of the libraries, so nothing is installed
    into your system Python and nothing else on your PC is affected. Delete `.venv` to start fresh. A `.venv` made earlier by an
    unsupported Python is replaced automatically.
-3. **Install libraries** listed in `requirements.txt` (the app) and `requirements-build.txt`
-   (PyInstaller and pytest).
+3. **Install libraries**: exactly the versions in `requirements-build-lock.txt`, each checked by its
+   SHA-256.
 4. **Run the tests** in `tests/`. The build stops if any test fails.
 5. **Package.** PyInstaller collects Python, the libraries and the app into
    `dist\PrintView3D\PrintView3D.exe` plus an `_internal` folder. That folder is the finished

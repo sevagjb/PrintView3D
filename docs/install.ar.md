@@ -87,7 +87,8 @@ winget install --id sevagjb.PrintView3D --exact
 ./uninstall_linux.sh                               # removes it again
 ```
 
-(السكربتان موجودان في [الشيفرة المصدرية](https://github.com/sevagjb/PrintView3D/archive/refs/heads/main.zip).)
+(السكربتان موجودان في [الشيفرة المصدرية](https://github.com/sevagjb/PrintView3D/archive/refs/heads/main.zip). ويتحقق
+الأول من أن الملف الذي نزّلته صدر هنا فعلًا.)
 
 **برامج التقطيع على Linux** يُعثَر عليها تلقائيًا عند تثبيتها كـ AppImage (في `~/Applications` و
 `~/bin` و`/opt`…)، أو كـ **Flatpak** أو **Snap**، أو من حزم توزيعتك، أو في
