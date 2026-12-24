@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.33.0
+- **Open de binaire G-code van Prusa** (`.bgcode`), die PrusaSlicer maakt voor de MK4, XL, MINI en Core One.
+  Alles werkt als bij andere G-code: printbanen, lagen, printtijd, filament en het voorbeeldplaatje.
+- **3MF-projecten met meerdere platen** uit Bambu Studio, OrcaSlicer en Creality Print:
+  - Elke plaat staat op zijn eigen plek, met zijn nummer. Eerst zag je alleen de eerste, en zweefden de
+    andere objecten ernaast.
+  - Een nieuwe lijst **Platen** in het zijpaneel toont alle platen of één plaat. De objecten, de maat, het
+    plaatje, de printbanen en **STL exporteren** horen dan bij die plaat.
+- **Nog twee verbeteringen uit de beveiligingscontrole:**
+  - Een beschadigd instellingenbestand kan PrintView3D niet meer tegenhouden bij het starten. Verkeerde
+    waarden worden weer de gewone.
+  - Verwijderen laat de bestandstypen met rust als een andere kopie van PrintView3D ze gebruikt, en de
+    instellingen van andere programma's blijven zoals ze zijn.
+- **Goed om te weten:** Verkenner en de Finder tonen nog geen miniaturen van `.bgcode`-bestanden.
+
 ## 0.32.2
 - **Beter beschermd tegen schadelijke bestanden.** Werk bij als je bestanden van anderen opent. Dit
   zijn de volgende verbeteringen uit de beveiligingscontrole:
