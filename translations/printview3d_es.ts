@@ -1271,6 +1271,16 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Plates ({n})</source>
+        <translation type="unfinished">Placas ({n})</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>All plates</source>
+        <translation type="unfinished">Todas las placas</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>Size (X×Y×Z)</source>
         <translation type="unfinished">Tamaño (X×Y×Z)</translation>
     </message>

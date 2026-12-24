@@ -120,6 +120,7 @@ class Scene:
         self.custom_plate = (300.0, 300.0)
         self._file_bed: Optional[tuple] = None      # the printer's plate saved in the file
         self._plate_for: Optional[tuple] = None     # (bounds, z) of what is shown
+        self._plates: list[tuple] = []              # a project's plates: (number, (x, y) from the first one)
         self._infinite = False
         # Settings -> Viewer: spacing of the grid lines in mm; 0 = automatic (see grid_spacing).
         self.grid_minor = 0.0
@@ -247,6 +248,7 @@ class Scene:
         self.bed_bounds = None
         self._file_bed = None
         self._plate_for = None
+        self._plates = []
         self._infinite = False
         self.apply_view_options()            # no parts: turns depth peeling off
 
@@ -286,7 +288,7 @@ class Scene:
                 x0, y0 = 0.0, 0.0
             return (x0, x0 + w, y0, y0 + d), z, True
         if fb:
-            if self.plate_mode == "fit" and b and not self._fits(b, fb):
+            if self.plate_mode == "fit" and b and not self._plates and not self._fits(b, fb):
                 a = self._auto_bed(b)
                 return (min(fb[0], a[0]), max(fb[1], a[1]), min(fb[2], a[2]), max(fb[3], a[3])), z, False
             return fb, z, True
@@ -307,8 +309,15 @@ class Scene:
             self.draw_infinite_grid(b, z)
         else:
             r = self.plate_rect()
-            self.draw_bed(r[0] if r else None, r[1] if r else 0.0, r[2] if r else True)
+            self.draw_bed(r[0] if r else None, r[1] if r else 0.0, r[2] if r else True,
+                          self._plates if r and self._room_for_all(r[0]) else [])
         self._draw_plate_axes()
+
+    def _room_for_all(self, rect: tuple) -> bool:
+        """Whether all plates of a project can be drawn this big: a custom size can be too large
+        for the places the slicer gave them."""
+        fb = self._file_bed
+        return bool(fb) and (rect[1] - rect[0] <= 1.2 * (fb[1] - fb[0]) and rect[3] - rect[2] <= 1.2 * (fb[3] - fb[2]))
 
     # --------------------------------------------------------------- X/Y/Z on the plate
     def plate_axes_frame(self) -> Optional[tuple]:
@@ -468,7 +477,9 @@ class Scene:
         self._bed_from_below = None
         self.set_bed_visible(self.bed_visible)
 
-    def draw_bed(self, bounds: Optional[tuple], z: float = 0.0, has_real_bed: bool = True):
+    def draw_bed(self, bounds: Optional[tuple], z: float = 0.0, has_real_bed: bool = True, plates=()):
+        """plates: a project with several plates, as (number, (x, y) from the first plate). The
+        same plate is drawn at each of those places, with its number."""
         self._remove_bed()
         if bounds is None:
             return
@@ -476,9 +487,14 @@ class Scene:
         self.bed_bounds = (xmin, xmax, ymin, ymax, z, z)
         w, h = xmax - xmin, ymax - ymin
 
-        plate = pv.Plane(center=((xmin + xmax) / 2, (ymin + ymax) / 2, z - 0.05),
-                         direction=(0, 0, 1), i_size=w, j_size=h, i_resolution=1, j_resolution=1)
-        self.p.add_mesh(plate, color=self.c["plate"], name="bed_plate", lighting=False,
+        offsets = np.array([(*origin, 0.0) for _, origin in plates] or [(0.0, 0.0, 0.0)])
+
+        def everywhere(points) -> np.ndarray:
+            return (np.asarray(points)[None] + offsets[:, None]).reshape(-1, 3)
+
+        corners = everywhere([(x, y, z - 0.05) for x, y in ((xmin, ymin), (xmax, ymin), (xmax, ymax), (xmin, ymax))])
+        faces = np.column_stack([np.full(len(offsets), 4), np.arange(len(corners)).reshape(-1, 4)])
+        self.p.add_mesh(pv.PolyData(corners.astype(np.float32), faces=faces.ravel()), color=self.c["plate"], name="bed_plate", lighting=False,
                         pickable=False, reset_camera=False)
 
         step, major = self.grid_drawn = self.grid_spacing(max(w, h))
@@ -505,20 +521,39 @@ class Scene:
                 (major_b if is_major else minor_b).append(b)
 
         if minor_a:
-            self.p.add_mesh(_lines_polydata(np.array(minor_a), np.array(minor_b)), color=self.c["grid_minor"],
+            self.p.add_mesh(_lines_polydata(everywhere(minor_a), everywhere(minor_b)), color=self.c["grid_minor"],
                             line_width=1, name="bed_minor", lighting=False, pickable=False, reset_camera=False)
         if major_a:
-            self.p.add_mesh(_lines_polydata(np.array(major_a), np.array(major_b)), color=self.c["grid_major"],
+            self.p.add_mesh(_lines_polydata(everywhere(major_a), everywhere(major_b)), color=self.c["grid_major"],
                             line_width=1, name="bed_major", lighting=False, pickable=False, reset_camera=False)
         edge_a = np.array([(xmin, ymin, gz), (xmax, ymin, gz), (xmax, ymax, gz), (xmin, ymax, gz)])
         edge_b = np.roll(edge_a, -1, axis=0)
-        self.p.add_mesh(_lines_polydata(edge_a, edge_b), color=self.c["plate_edge"] if has_real_bed else self.c["grid_major"],
+        self.p.add_mesh(_lines_polydata(everywhere(edge_a), everywhere(edge_b)), color=self.c["plate_edge"] if has_real_bed else self.c["grid_major"],
                         line_width=2, name="bed_edge", lighting=False, pickable=False, reset_camera=False)
         self._bed_actor_names = ["bed_plate", "bed_minor", "bed_major", "bed_edge"]
+        for number, (dx, dy) in plates:
+            self._draw_plate_number(number, (xmin + dx, ymin + dy - 0.05 * h, z))
         self._bed_z = z
         self._real_bed = has_real_bed
         self._bed_from_below = None
         self.set_bed_visible(self.bed_visible)
+
+    def _draw_plate_number(self, number: int, position: tuple):
+        """A plate's number in front of its front-left corner."""
+        from vtkmodules.vtkRenderingCore import vtkBillboardTextActor3D
+        text = vtkBillboardTextActor3D()
+        text.SetInput(str(number))
+        text.SetPosition(*position)
+        prop = text.GetTextProperty()
+        prop.SetFontSize(18)
+        prop.SetBold(True)
+        prop.SetColor(*(v / 255 for v in _hex_to_rgb(self.c["axes_label"])))
+        prop.SetVerticalJustificationToCentered()
+        text.SetUseBounds(False)
+        text.SetPickable(False)
+        name = f"bed_number_{number}"
+        self.p.add_actor(text, name=name, reset_camera=False, render=False, pickable=False)
+        self._bed_actor_names.append(name)
 
     def set_bed_visible(self, visible: bool):
         self.bed_visible = visible
@@ -555,7 +590,7 @@ class Scene:
                 # the model's bottom and drawn over it: there they move a little above the plate,
                 # behind the model's bottom - far enough (BELOW_LIFT) that depth precision can tell
                 # them apart, otherwise they flicker through it as dotted lines.
-                if n != "bed_plate":
+                if n != "bed_plate" and not n.startswith("bed_number"):
                     a.SetPosition(0.0, 0.0, BELOW_LIFT if below else 0.0)
 
     def pickable_actors(self) -> list:
@@ -624,6 +659,7 @@ class Scene:
 
         b = model.bounds()
         self.focus_bounds = b
+        self._plates = [(p.number, p.origin) for p in model.plates] if model.bed else []
         if model.bed or b:
             self.set_plate_source(model.bed, b, 0.0 if model.bed else b[4])
         self.apply_view_options()
