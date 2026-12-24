@@ -219,7 +219,9 @@ def _visit(app, at, *messages):
     return bytes(answer), gone
 
 
-def test_the_open_window_only_takes_files_with_a_proof(qapp, at, tmp_path):
+def test_the_open_window_only_takes_files_with_a_proof(qapp, at, tmp_path, monkeypatch):
+    # The real limit is 400 KB, which goes through in small pieces: seconds on a slow Mac.
+    monkeypatch.setattr(si, "MAX_MESSAGE_BYTES", 4000)
     got = []
     server = si.FileServer(got.append, at)
     assert server.listen()
