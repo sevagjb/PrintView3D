@@ -14,7 +14,7 @@ MAKE_APPIMAGE=1
 # Pick a supported Python explicitly instead of whatever "python3" happens to be.
 # 3.12 is the oldest: the exact library versions the releases are built with
 # (requirements-build-lock.txt, e.g. NumPy 2.5) need it. 3.14 is the newest:
-# the 3D engine (VTK) has no version for 3.15 yet.
+# 3.15 has not been tested yet.
 SUPPORTED='import sys; sys.exit(0 if (3,12) <= sys.version_info[:2] <= (3,14) else 1)'
 PY=""
 for v in 3.12 3.13 3.14; do
@@ -29,7 +29,7 @@ if [[ -z "$PY" ]]; then
     echo "[ERROR] No supported Python version was found."
     echo "        Building PrintView3D needs Python 3.12 to 3.14 (3.12 recommended)."
     echo "        Older versions such as 3.11 are too old for the libraries it is built with,"
-    echo "        newer versions such as 3.15 are not supported yet by the VTK 3D engine."
+    echo "        newer versions such as 3.15 have not been tested yet."
     echo "        Ubuntu/Debian: sudo apt install python3.12 python3.12-venv"
     echo "        Fedora:        sudo dnf install python3.12"
     echo "        Arch:          use pyenv or the python312 AUR package"

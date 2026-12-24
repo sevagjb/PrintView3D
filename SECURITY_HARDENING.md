@@ -1,8 +1,11 @@
 # Security hardening checklist
 
-Working list of hardening steps from a read-only static review of v0.32.0
-(commit `ee0ae0a`). It is a plan, not a record of fixes: tick a box when the change is merged
-and add the release it shipped in. See [SECURITY.md](SECURITY.md) for how to report a problem
+Hardening steps from a read-only static review of v0.32.0 (commit `ee0ae0a`), each with the release
+that fixed it.
+
+**Status (0.34.0): everything is fixed except M5, signing the app.**
+
+Tick a box when a change is merged and add the release it shipped in. See [SECURITY.md](SECURITY.md) for how to report a problem
 and what the program already does to protect you.
 
 Scope of the review: the Python application, the Windows/macOS thumbnail helpers, release
@@ -90,8 +93,10 @@ Severity means practical impact after considering what an attacker needs first.
 - [ ] **M5: update trust has no independent publisher anchor** (Medium)
   - Where: `src/printview3d/updates.py`, `.github/workflows/build.yml`, `README.md`.
   - Steps: sign the Windows files, sign and notarise the macOS app, verify the signer right
-    before launching an update, publish immutable releases. Signing costs money and setup, so
-    treat it as a roadmap item and decide the route first.
+    before launching an update, publish immutable releases.
+  - Route: free signing for open-source projects by the SignPath Foundation, for the Windows files.
+    A new application is planned for January 2027. Signing for macOS costs money every year and is not
+    planned. Until then, updates are checked by the SHA-256 that GitHub publishes.
 - [x] **M6: the release build is not fully reproducible** (Medium)
   - Where: `build_linux.sh`, `.github/workflows/build.yml`, `requirements-build-lock.txt`.
   - Steps: pin AppImage tooling by SHA-256 with no "latest" fallback; verify cached copies; use
@@ -149,6 +154,7 @@ Severity means practical impact after considering what an attacker needs first.
 
 ## Not covered by the review
 
-- Live penetration testing, fuzzing, native sanitizer runs.
+- Live penetration testing, fuzzing, native sanitizer runs. (Since 0.34.0 the tests do try the preview
+  code with 10,000 damaged files and the compiler's memory checks on.)
 - FreeCAD itself (it was not installed for the test run).
 - Repository rules and release-environment approvals that are not publicly visible.

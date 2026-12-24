@@ -21,7 +21,19 @@ printtijd en het filamentverbruik, en stuurt het bestand met één klik naar Cre
 Bambu Studio, PrusaSlicer, Cura en andere. Ontwerp je in FreeCAD? Open het `.FCStd`-bestand en stuur het
 direct als model naar je slicer, zonder eerst een STL te exporteren.
 
-## Nieuw: van vlak tot vlak, van gat tot gat, je eigen werkbalk, controleren, meten en in je modellen kijken
+## Nieuw: meerdere platen, van vlak tot vlak, van gat tot gat, je eigen werkbalk, controleren en meten
+
+**Nieuw in 0.33: projecten met meerdere platen, en `.bgcode`.** Elke plaat van een 3MF-project uit Bambu
+Studio, OrcaSlicer of Creality Print staat op zijn eigen plek, met zijn nummer, of kies er één om die
+apart te zien. De binaire G-code van Prusa (`.bgcode`) opent zoals elke andere G-code.
+[Hoe het werkt](use.md#3mf-projects-with-several-plates)
+
+![Een project met vier platen, genummerd van 1 tot 4, en de lijst Platen in het zijpaneel](screenshot-plates.png)
+
+**Veiliger met bestanden van anderen.** De versies 0.32.1 tot en met 0.34.0 brengen de verbeteringen uit een
+beveiligingscontrole: grenzen voor schadelijke bestanden, een vraag voordat een FreeCAD- of STEP-bestand van
+internet wordt omgezet, en vaste, gecontroleerde onderdelen in elke download.
+[Wat er is gedaan (Engels)](https://github.com/sevagjb/PrintView3D/blob/main/SECURITY.md)
 
 **Nieuw in 0.32: meten tussen vlakken.** Klik op twee platte vlakken in plaats van punten: evenwijdige
 vlakken geven de afstand ertussen, andere de hoek, ook als ze elkaar niet raken. Gemaakt voor modellen
@@ -71,7 +83,7 @@ doorzichtige schim. Maak het doorzichtig, geef elk object een eigen kleur en zie
 | | |
 |---|---|
 | **STL** | Een vloeiend belicht model op een printplaat, met afmetingen, aantal driehoeken en volume. |
-| **3MF** | Elk object op de plaat, ook projecten uit Creality Print, OrcaSlicer en Bambu Studio. Toon of verberg elk object (met de maat erbij), bekijk de printer- en filamentinstellingen van het project en de miniatuur. Een project met meerdere platen toont ze allemaal naast elkaar, of één tegelijk. Is het project al gesliceerd, dan zie je de printbanen zonder opnieuw te slicen. **STL exporteren**: bewaar de objecten als gewone STL-bestanden, samen of één per object. |
+| **3MF** | Elk object op de plaat, ook projecten uit Creality Print, OrcaSlicer en Bambu Studio. Toon of verberg elk object (met de maat erbij), bekijk de printer- en filamentinstellingen van het project en de miniatuur. Een project met meerdere platen toont ze allemaal naast elkaar, of één tegelijk ([details](use.md#3mf-projects-with-several-plates)). Is het project al gesliceerd, dan zie je de printbanen zonder opnieuw te slicen. **STL exporteren**: bewaar de objecten als gewone STL-bestanden, samen of één per object. |
 | **G-code** | Printbanen gekleurd per soort (wanden, vulling, boven/onder, support, bruggen, verplaatsingen…), een laagschuif, "Alleen deze laag tonen", printtijd, filamentverbruik en de voorbeeldafbeelding van de slicer. Ook de binaire G-code van Prusa (`.bgcode`). |
 | **In je model kijken** | **Weergave** → draadmodel, röntgen, van boven afsnijden en een snede die meedraait met de weergave, elk apart of beide tegelijk, met het weggesneden deel als doorzichtige schim; plus de maat van elk object en **Meten** voor afstanden, hoeken en cirkels, van gat tot gat en tussen twee vlakken. [Details](inspect.md). |
 | **Controleren voor het printen** | **Controleren** → overhangen, dunne wanden, gaten, verwarde (non-manifold) randen, binnenstebuiten gekeerde vlakken en losse delen, gekleurd op het model, met een aantal per controle. [Details](inspect.md#check-before-printing). |

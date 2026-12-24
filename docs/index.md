@@ -21,7 +21,17 @@ file to Creality Print, OrcaSlicer, Bambu Studio, PrusaSlicer, Cura and others w
 Designing in FreeCAD? Open the `.FCStd` file and send it to your slicer as a model directly,
 without exporting an STL first.
 
-## New: face to face, hole to hole, your own toolbar, check, measure and look inside
+## New: several plates, face to face, hole to hole, your own toolbar, check and measure
+
+**New in 0.33: projects with several plates, and `.bgcode`.** Every plate of a 3MF project from Bambu
+Studio, OrcaSlicer or Creality Print is drawn in its own place, with its number, or choose one to see it
+alone. Prusa's binary G-code (`.bgcode`) opens like any other G-code. [How it works](use.md#3mf-projects-with-several-plates)
+
+![A project with four plates, numbered 1 to 4, and the Plates list in the side panel](screenshot-plates.png)
+
+**Safer with files made by others.** Versions 0.32.1 to 0.34.0 bring the fixes from a security review:
+limits on files made to harm, a question before a FreeCAD or STEP file from the internet is converted,
+and fixed, checked parts in every download. [What was done](https://github.com/sevagjb/PrintView3D/blob/main/SECURITY.md)
 
 **New in 0.32: measure between faces.** Click two flat faces instead of points: parallel faces give
 the distance between them, others the angle, also when they don't meet. Made for models without a
@@ -69,7 +79,7 @@ each object a colour of your own, and see the size of every object.
 | | |
 |---|---|
 | **STL** | Smooth-shaded model on a build plate, with size, triangle count and volume. |
-| **3MF** | Every object on the plate, including projects from Creality Print, OrcaSlicer and Bambu Studio. Show or hide each object (each with its size), see the project's printer and filament settings and its thumbnail. A project with several plates shows them all side by side, or one at a time. If the project is already sliced, view its toolpaths without re-slicing. **Export STL**: save the objects as plain STL files, combined or one per object. |
+| **3MF** | Every object on the plate, including projects from Creality Print, OrcaSlicer and Bambu Studio. Show or hide each object (each with its size), see the project's printer and filament settings and its thumbnail. A project with several plates shows them all side by side, or one at a time ([details](use.md#3mf-projects-with-several-plates)). If the project is already sliced, view its toolpaths without re-slicing. **Export STL**: save the objects as plain STL files, combined or one per object. |
 | **G-code** | Toolpaths coloured by type (walls, infill, top/bottom, supports, bridges, travel…), a layer slider, "show only this layer", print time, filament use and the slicer's preview picture. Also Prusa's binary G-code (`.bgcode`). |
 | **Look inside** | **View** → wireframe, X-ray, clip from the top and a cut that turns with the view, on their own or both at once, with the cut-away part as a see-through ghost; plus the size of every object and **Measure** for distances, angles and circles, from hole to hole and between two faces. [Details](inspect.md). |
 | **Check before printing** | **Check** → overhangs, thin walls, holes, tangled (non-manifold) edges, inside-out faces and loose parts, coloured on the model with a count for each. [Details](inspect.md#check-before-printing). |

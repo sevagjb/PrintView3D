@@ -13,7 +13,7 @@ labels: bug
 2.
 
 **Version and system**
-- PrintView3D version (click *About*):
+- PrintView3D version (**Settings → About**):
 - System and version (Windows, Linux or macOS):
 - Slicer (if related):
 

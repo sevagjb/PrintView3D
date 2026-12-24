@@ -166,6 +166,19 @@ die niet in de lijst staat kies je **Ander programma…**, geef je hem een naam 
 De groene knop krijgt de bijpassende naam ("Openen in OrcaSlicer"). Het kleine pijltje **▾** ernaast toont je
 andere geïnstalleerde slicers, om een bestand één keer in een daarvan te openen.
 
+## 3MF-projecten met meerdere platen {#3mf-projects-with-several-plates}
+
+Een project uit Bambu Studio, OrcaSlicer of Creality Print kan meerdere platen hebben. PrintView3D tekent
+elke plaat op zijn eigen plek, met zijn nummer bij de linkervoorhoek.
+
+![Een project met vier platen, genummerd van 1 tot 4, en de lijst Platen in het zijpaneel](screenshot-plates.png)
+
+- **Platen** bovenaan in het zijpaneel toont **Alle platen** of één plaat, met de naam die je hem in je
+  slicer gaf.
+- Kies je één plaat, dan horen de objecten, de afmetingen, het voorbeeldplaatje, de printbanen (als het
+  project gesliceerd is) en **STL exporteren** bij die plaat.
+- **Openen in slicer** stuurt altijd het hele project, met al zijn platen.
+
 ## STL exporteren uit 3MF {#export-stl-from-3mf}
 
 Met een 3MF-project open bewaart **STL exporteren** in de werkbalk (`Ctrl+E`) de objecten als gewone

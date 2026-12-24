@@ -35,9 +35,8 @@ automatically if left unanswered.
 | 13 Dec 2026 | [#458222](https://github.com/microsoft/winget-pkgs/pull/458222) approved and merged. | `sevagjb.PrintView3D` 0.14.3 is in winget-pkgs. |
 | 13 Dec 2026 | `wingetcreate` 1.12.13.0 refused the 1.28.0 manifests; nothing was sent. | The workflow now uses `wingetcreate` 1.28.1.0. |
 
-## Still to do
+## Now
 
-- Send the newest release by hand: **Actions → winget → Run workflow** (leave the version empty),
-  with the current `tools/winget.py` on `main`.
-- Check the files in that pull request: `wingetcreate` writes them again when submitting.
-- Later releases are sent automatically.
+Every release is sent to winget by itself, and Microsoft's checks take it from there: 0.32.0 to 0.33.0
+are in winget (24 Dec 2026). To send one again by hand: **Actions → winget → Run workflow** (leave the
+version empty for the newest release).
