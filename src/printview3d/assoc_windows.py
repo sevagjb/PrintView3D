@@ -24,6 +24,7 @@ EXTENSIONS = {
     ".3mf": "3MF 3D Project",
     ".gcode": "G-code Print File",
     ".gco": "G-code Print File",
+    ".bgcode": "Binary G-code Print File",
     ".obj": "OBJ 3D Model",
     ".ply": "PLY 3D Model",
     ".off": "OFF 3D Model",

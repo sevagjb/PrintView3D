@@ -352,11 +352,10 @@ de volgende keer dat je PrintView3D start).
 - Een 3MF-*project* dat in een slicer van het ene merk is opgeslagen, kan zijn printer- en printinstellingen
   verliezen als het in een slicer van een ander merk wordt geopend. Het model zelf laadt gewoon; zo gedragen
   de slicers zich.
-- Binaire G-code (`.bgcode`) wordt nog niet ondersteund.
 - Maximale groottes, om je computer te beschermen tegen schadelijke bestanden: een bestand mag hooguit 2 GB zijn,
   een onderdeel in een ZIP-, 3MF- of FreeCAD-bestand hooguit 1 GB, en een ZIP mag tot 500 3D-bestanden bevatten
   (samen 4 GB).
-- Miniaturen in Verkenner zijn er voor 3MF-, STL-, G-code- en FreeCAD-bestanden; nog niet voor OBJ, PLY, OFF en
+- Miniaturen in Verkenner zijn er voor 3MF-, STL-, G-code- en FreeCAD-bestanden; nog niet voor binaire G-code (`.bgcode`), OBJ, PLY, OFF en
   glTF. Op macOS werkt Quick Look met 3MF, STL, G-code, FreeCAD, OBJ en PLY (niet met STEP, OFF of glTF).
 - FreeCAD-documenten hebben een geïnstalleerde FreeCAD nodig voor de 3D-weergave (PrintView3D bevat de
   geometrie-engine van FreeCAD niet). Heel oude of heel nieuwe FreeCAD-versies openen elkaars bestanden soms

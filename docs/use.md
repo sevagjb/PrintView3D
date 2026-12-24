@@ -343,10 +343,10 @@ it switches the next time you start PrintView3D).
   macOS 14.4+) are in [beta](install.md#macos). ARM Linux (Raspberry Pi etc.) is not packaged yet.
 - A 3MF *project* saved in one brand of slicer may lose its printer/print settings when opened in a
   different brand. The model itself loads fine; that's how the slicers behave.
-- Binary G-code (`.bgcode`) is not supported yet.
 - Size limits, to protect your computer from harmful files: a file can be at most 2 GB, a part inside a
   ZIP, 3MF or FreeCAD file at most 1 GB, and a ZIP can hold up to 500 3D files (4 GB together).
-- File Explorer thumbnails are made for 3MF, STL, G-code and FreeCAD files; not yet for OBJ, PLY, OFF and glTF.
+- File Explorer thumbnails are made for 3MF, STL, G-code and FreeCAD files; not yet for
+  binary G-code (`.bgcode`), OBJ, PLY, OFF and glTF.
   On macOS, Quick Look covers 3MF, STL, G-code, FreeCAD, OBJ and PLY (not STEP, OFF or glTF).
 - FreeCAD documents need an installed FreeCAD for the 3D view (PrintView3D does not include
   FreeCAD's geometry engine). Very old or very new FreeCAD versions may not open each other's files.

@@ -15,12 +15,12 @@ from .mesh import (
 _KINDS = {
     ".stl": "stl", ".3mf": "3mf",
     ".obj": "obj", ".ply": "ply", ".off": "off", ".glb": "gltf", ".gltf": "gltf",
-    ".gcode": "gcode", ".gco": "gcode", ".g": "gcode",
+    ".gcode": "gcode", ".gco": "gcode", ".g": "gcode", ".bgcode": "gcode",
     ".fcstd": "freecad",
     ".step": "step", ".stp": "step",
 }
 MESH_EXTENSIONS = (".stl", ".3mf", ".obj", ".ply", ".off", ".glb", ".gltf")
-GCODE_EXTENSIONS = (".gcode", ".gco", ".g")
+GCODE_EXTENSIONS = (".gcode", ".gco", ".g", ".bgcode")
 FREECAD_EXTENSIONS = (".fcstd",)
 STEP_EXTENSIONS = (".step", ".stp")
 SUPPORTED_EXTENSIONS = tuple(_KINDS)
