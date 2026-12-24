@@ -27,12 +27,19 @@ de voorbeeldafbeelding die je slicer of FreeCAD heeft opgeslagen; STL-bestanden 
 miniaturen niet meteen, zet de mapweergave dan op *Grote pictogrammen*, of meld je af en weer aan. (Staan de
 Verkenner-invoegtoepassingen van PowerToys aan, dan blijft PowerToys de miniaturen van STL en G-code tonen.)
 
-**Bijwerken:** download de nieuwe `PrintView3D-Setup.exe` en start hem. Hij vervangt de oude versie en houdt
-je instellingen.
+**Of met winget**, het pakketbeheer van Windows, in de *Opdrachtprompt* of *PowerShell*:
 
-> **"Windows heeft uw pc beschermd"?** De versies zijn nog niet digitaal ondertekend (gratis ondertekening
-> via de SignPath Foundation is aangevraagd, zie [Beleid voor ondertekening](contribute.md#code-signing-policy)),
-> dus Windows SmartScreen kan de eerste keer waarschuwen. Klik op **Meer informatie → Toch uitvoeren**. Alle
+```
+winget install --id sevagjb.PrintView3D --exact
+```
+
+Een nieuwe versie kan een paar dagen later in winget staan dan op de downloadpagina.
+
+**Bijwerken:** klik op **Update installeren** in **Instellingen → Updates**, of download de nieuwe
+`PrintView3D-Setup.exe` en start hem. Hij vervangt de oude versie en houdt je instellingen.
+
+> **"Windows heeft uw pc beschermd"?** De versies zijn nog niet digitaal ondertekend
+> (zie [Beleid voor ondertekening](contribute.md#code-signing-policy)), dus Windows SmartScreen kan de eerste keer waarschuwen. Klik op **Meer informatie → Toch uitvoeren**. Alle
 > broncode staat in de repository, en elke versie wordt automatisch uit die code gebouwd door
 > [GitHub Actions](https://github.com/sevagjb/PrintView3D/actions).
 

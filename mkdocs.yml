@@ -4,7 +4,7 @@
 # Try it locally:  pip install -r requirements-website.txt  &&  mkdocs serve
 site_name: PrintView3D
 site_url: https://sevagjb.github.io/PrintView3D/
-site_description: Free viewer for STL, 3MF, G-code, FreeCAD, STEP, OBJ and glTF files, with one-click hand-off to your slicer.
+site_description: Free viewer for STL, 3MF, G-code, FreeCAD, STEP, OBJ, PLY and glTF files, with one-click hand-off to your slicer.
 repo_url: https://github.com/sevagjb/PrintView3D
 repo_name: sevagjb/PrintView3D
 edit_uri: edit/main/docs/

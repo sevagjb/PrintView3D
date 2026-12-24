@@ -41,7 +41,8 @@ Is your slicer missing? It is usually a single entry in `SLICERS` in
 Windows releases are built automatically from this repository by
 [GitHub Actions](https://github.com/sevagjb/PrintView3D/blob/main/.github/workflows/build.yml); no binaries are built or uploaded by hand.
 
-*Status: applying for free code signing for open-source projects. When approved:*
+*Status: releases are not signed yet. We plan to apply again for free code signing for open-source
+projects. Once approved:*
 Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
 [SignPath Foundation](https://signpath.org/).
 
@@ -63,7 +64,8 @@ see [Updates and privacy](use.md#updates-and-privacy).
 
 [MIT](https://github.com/sevagjb/PrintView3D/blob/main/LICENSE). Free to use, change and share.
 Built with [Qt for Python](https://doc.qt.io/qtforpython/), [PyVista](https://pyvista.org) and
-[VTK](https://vtk.org).
+[VTK](https://vtk.org). Their licences, and those of everything else in the downloads:
+[THIRD_PARTY_NOTICES.md](https://github.com/sevagjb/PrintView3D/blob/main/THIRD_PARTY_NOTICES.md).
 
 ## Security
 

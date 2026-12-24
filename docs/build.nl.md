@@ -13,7 +13,7 @@ de nieuwste.
 | 3.10, 3.11 | ❌ Nee (te oud voor de bibliotheekversies waarmee gebouwd wordt, zoals NumPy 2.5) |
 | **3.12** | ✅ **Ja, aanbevolen** (dit gebruiken de officiële versies) |
 | 3.13, 3.14 | ✅ Ja |
-| 3.15 en nieuwer | ❌ Nog niet (er is nog geen VTK-versie voor) |
+| 3.15 en nieuwer | ❌ Nog niet (niet getest; de bouwscripts accepteren het niet) |
 
 ### Windows {#windows}
 
@@ -132,10 +132,11 @@ src/printview3d/
 tests/                automated tests and sample files
 tools/                demo-file and screenshot generators
 packaging/linux/      AppImage launcher and menu entry
+packaging/macos/quicklook/  Finder thumbnails and Quick Look preview (Swift app extensions)
 printview3d.spec      PyInstaller recipe (Windows and Linux)
 ```
 
-**Automatisch bouwen:** elke push bouwt en test het programma op GitHub
+**Automatisch bouwen:** elke wijziging op `main` en elke pull request bouwt en test de programma's voor Windows, Linux en macOS op GitHub
 ([Actions](https://github.com/sevagjb/PrintView3D/actions)). Verandert het versienummer in
 `src/printview3d/__init__.py`, dan wordt er ook een nieuwe [versie](https://github.com/sevagjb/PrintView3D/releases)
 gepubliceerd met de bestanden voor Windows, Linux en macOS.
@@ -149,7 +150,7 @@ PrintView3D.exe part.gcode --screenshot out.png    save a picture and exit
                      [--layer 25] [--view iso|top|front|right]
 PrintView3D.exe model.stl --send-to-slicer         open the file in your default slicer and exit
 PrintView3D.exe model.stl --send-to-slicer orcaslicer   ...or in a specific one
-PrintView3D.exe --lang ar                          start in a language (en, ar, nl, de, fr, es)
+PrintView3D.exe --lang ar                          start in a language (en, ar, nl, de, fr, es, ro, zh_CN)
 PrintView3D.exe --theme light                      start with a theme (light, dark, auto, gray_light, gray, auto_gray, …, ember, ember_dark, auto_ember)
 PrintView3D.exe --register                         add to "Open with" (Linux: also the applications menu)
 PrintView3D.exe --unregister                       remove file associations

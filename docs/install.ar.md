@@ -26,10 +26,19 @@
 المجلد إلى *أيقونات كبيرة*، أو سجّل الخروج ثم الدخول مجددًا. (إذا كانت إضافات مستكشف الملفات في PowerToys
 مفعّلة، فسيستمر PowerToys في عرض صور STL وG-code المصغّرة.)
 
-**التحديث:** نزّل ملف `PrintView3D-Setup.exe` الجديد وشغّله. يحلّ محل الإصدار القديم ويحتفظ بإعداداتك.
+**أو بواسطة winget**، مدير الحزم في Windows، في *موجه الأوامر* أو *PowerShell*:
 
-> **ظهرت رسالة «Windows protected your PC»؟** الإصدارات غير موقّعة رقميًا بعد (تم التقدّم بطلب توقيع
-> مجاني عبر SignPath Foundation، راجع [سياسة توقيع الشيفرة](contribute.md#code-signing-policy))، لذلك
+```
+winget install --id sevagjb.PrintView3D --exact
+```
+
+قد يصل الإصدار الجديد إلى winget بعد بضعة أيام من ظهوره في صفحة التنزيل.
+
+**التحديث:** انقر **تثبيت التحديث** في **الإعدادات ← التحديثات**، أو نزّل ملف `PrintView3D-Setup.exe` الجديد
+وشغّله. يحلّ محل الإصدار القديم ويحتفظ بإعداداتك.
+
+> **ظهرت رسالة «Windows protected your PC»؟** الإصدارات غير موقّعة رقميًا بعد
+> (راجع [سياسة توقيع الشيفرة](contribute.md#code-signing-policy))، لذلك
 > قد يحذّرك Windows SmartScreen في المرة الأولى. انقر **More info ← Run anyway**. كل الشيفرة المصدرية
 > موجودة في المستودع، وكل إصدار يُبنى تلقائيًا بواسطة [GitHub Actions](https://github.com/sevagjb/PrintView3D/actions)
 > من تلك الشيفرة.

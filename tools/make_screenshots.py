@@ -257,7 +257,55 @@ def main():
     shot("screenshot-start-page.png")
     w._recent_hover(None)
 
-    if not dark or ONLY:             # the theme pictures and FreeCAD: Dark only, and not with --only
+    def cad_and_zip():
+        """The FreeCAD and ZIP pictures (Dark only)."""
+        # FreeCAD document: in 3D (needs FreeCAD; PRINTVIEW3D_FREECAD=path/to/freecadcmd to choose
+        # one) and the preview page shown without FreeCAD
+        from printview3d import freecad as fc
+        settings.set("freecad_path", os.environ.get("PRINTVIEW3D_FREECAD", ""))
+        demo_fc = os.path.join(EX, "demo_bracket.FCStd")
+        if fc.find_freecad(settings.get("freecad_path")):
+            w.load_sync(demo_fc)
+            camera(20, 0, 1.0)
+            shot("screenshot-freecad.png")
+        else:
+            print("FreeCAD not found: screenshot-freecad.png not updated")
+        real_find = fc.find_freecad
+        fc.find_freecad = lambda *_a: None
+        w.load_sync(demo_fc)
+        shot("screenshot-freecad-preview.png")
+        fc.find_freecad = real_find
+        settings.set("freecad_path", "")
+
+        # A ZIP with four models and a G-code: side by side, the G-code, and the Send to slicer dialog
+        import zipfile
+        from printview3d.ui.send_dialog import SendChoiceDialog
+        names = ["demo_housing.3mf", "demo_ledge.stl", "demo_vase.stl", "demo_vblock.stl"]
+        package = os.path.join(tmp, "demo_models.zip")
+        with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as z:
+            for f in names + ["demo_vase.gcode"]:
+                z.write(os.path.join(EX, f), f)
+            z.writestr("read me.txt", "The example files of PrintView3D.")
+        w.load_sync(package)
+        w.zip_show_all(sync=True)
+        camera(-15, -5, 1.1)
+        shot("screenshot-zip-showall.png")
+        gcode = next(i for i, e in enumerate(w.zip.entries) if e.name.endswith(".gcode"))
+        w._open_zip_entry(gcode, sync=True)
+        camera(-20, -8, 1.15)
+        shot("screenshot-zip-gcode.png")
+        d = SendChoiceDialog(names, ["3mf", "stl", "stl", "stl"], w)
+        d.show()
+        for _ in range(5):
+            app.processEvents()
+        plain_buttons(d)
+        app.processEvents()
+        save_image(d.grab(), os.path.join(DOCS, "screenshot-zip-send.png"))
+        d.close()
+
+    if not dark or ONLY:             # the theme pictures: Dark only, and not with --only
+        if dark:
+            cad_and_zip()
         w.close()
         return
 
@@ -283,6 +331,7 @@ def main():
     for i, t in enumerate(tiles):
         grid.paste(t, ((i % 2) * (tw + 10), (i // 2) * (th + 10)))
     grid.save(os.path.join(DOCS, "screenshot-themes.png"))
+    print("saved screenshot-themes.png")
 
     # 9) The theme menu (toolbar icon)
     w.theme_menu.popup(w.theme_btn.mapToGlobal(QPoint(0, w.theme_btn.height())))
@@ -298,24 +347,8 @@ def main():
     print("saved screenshot-theme-menu.png")
     w.theme_menu.close()
 
-    # 10) FreeCAD document: in 3D (needs FreeCAD; PRINTVIEW3D_FREECAD=path/to/freecadcmd
-    #     to choose one) and the preview page shown without FreeCAD
-    from printview3d import freecad as fc
-    settings.set("freecad_path", os.environ.get("PRINTVIEW3D_FREECAD", ""))
-    demo_fc = os.path.join(EX, "demo_bracket.FCStd")
-    if fc.find_freecad(settings.get("freecad_path")):
-        w.load_sync(demo_fc)
-        camera(20, 0, 1.0)
-        shot("screenshot-freecad.png")
-    else:
-        print("FreeCAD not found: screenshot-freecad.png not updated")
-    real_find = fc.find_freecad
-    fc.find_freecad = lambda *_a: None
-    w.load_sync(demo_fc)
-    shot("screenshot-freecad-preview.png")
-    fc.find_freecad = real_find
-    settings.set("freecad_path", "")
-    print("saved screenshot-themes.png")
+    # 10) FreeCAD and ZIP
+    cad_and_zip()
     w.close()
 
 

@@ -31,6 +31,7 @@ menu or applications menu, without a file, always opens a new window.
 | **Left-drag** | Rotate. Press *on the model* to rotate around that exact point; press on empty space to rotate around the model's centre. The plate always stays level. |
 | **Right-drag** (or middle-drag, or Shift + left-drag) | Move (pan) |
 | **Mouse wheel** | Zoom towards the mouse pointer |
+| **View cube** (top-right corner) | A see-through cube with a dashed ring. Click a face to jump to that view (Top, Front, Right, Back, Left or Bottom). Drag the cube to rotate, or drag the ring under it to turn without tilting. With the mouse over the cube, **arrows** and a **Home** icon appear: ◀ ▶ turn the model to the next 45° stop, ▲ ▼ tilt it 45° towards Top or Bottom, and Home goes back to the fitted Iso view. Hide it in **Settings → Viewer** and the Iso, Top, Front and Right buttons come back. |
 
 While you turn, move or zoom, the pointer shows it (circling arrows, four arrows, a magnifier), and is the normal arrow again when you let go.
 
@@ -293,8 +294,8 @@ keeps it, **Cancel** goes back. **Reset to defaults** shows every button again.
 ## Updates
 
 **Settings → Updates** shows your version and has **Check for updates now**. You can also switch on
-**Check for updates automatically (once a day)**; PrintView3D asks once whether you want this, and
-you can change it there at any time.
+**Check for updates automatically (once a day)**; PrintView3D asks once whether you want this (on
+the second start), and you can change it there at any time.
 
 When a new version exists, the version in the bottom-right corner shows a **red dot** (`● v0.10.0 →
 0.11.0`), and so does *Updates* in Settings. Click it to see **What's new**, then:
@@ -303,12 +304,16 @@ When a new version exists, the version in the bottom-right corner shows a **red 
   checks its SHA-256 fingerprint against the one GitHub publishes, installs it (no questions, your
   settings are kept) and starts the new version.
 - **Linux (AppImage) and the portable Windows zip: Download update** opens the release page;
-  download the new file and replace the old one.
+  download the new file and replace the old one. The AppImage can also be updated with
+  [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate), which downloads only the
+  changed parts.
 - **Skip this version** hides that version; the next one is shown again.
 
-After an update, the first start shows **What's new** for the version you now have, once, however
-you updated (installer, winget, zip or AppImage). It is read from the changelog that comes with the
-program, so it needs no connection. A fresh install doesn't show it.
+After an update, the first start shows **What's new** since the version you had, once, however
+you updated (installer, winget, zip or AppImage). A fresh install doesn't show it by itself. Any time
+later, **☰ → What's new** shows the notes of the version you have. They come with the program, so
+they need no connection, and are in your language where they are translated (Arabic and Dutch),
+otherwise in English.
 
 ![Settings → Updates when a new version is available](screenshot-updates.png)
 
@@ -339,6 +344,9 @@ it switches the next time you start PrintView3D).
 - A 3MF *project* saved in one brand of slicer may lose its printer/print settings when opened in a
   different brand. The model itself loads fine; that's how the slicers behave.
 - Binary G-code (`.bgcode`) is not supported yet.
+- Size limits, to protect your computer from harmful files: a file can be at most 2 GB, a part inside a
+  ZIP, 3MF or FreeCAD file at most 1 GB, and a ZIP can hold up to 500 3D files (4 GB together).
 - File Explorer thumbnails are made for 3MF, STL, G-code and FreeCAD files; not yet for OBJ, PLY, OFF and glTF.
+  On macOS, Quick Look covers 3MF, STL, G-code, FreeCAD, OBJ and PLY (not STEP, OFF or glTF).
 - FreeCAD documents need an installed FreeCAD for the 3D view (PrintView3D does not include
   FreeCAD's geometry engine). Very old or very new FreeCAD versions may not open each other's files.
