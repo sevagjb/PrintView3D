@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.34.0
+- **The rest of the security review.** Nothing you need to do, and nothing changes in daily use:
+  - **Computers with several users:** a file you double-click goes to the PrintView3D window that is
+    already open. Another user of the same computer could pretend to be that window, see which files
+    you open and keep them from opening. Now both sides first prove that they belong to you.
+  - **Broken models:** a file with points at impossible places now gives a clear message instead of
+    an empty or strange view. In File Explorer and Finder, only the broken triangles are left out.
+  - **The downloads:** everything PrintView3D is built with is now a fixed version, and each file is
+    checked before it is used.
+  - **Linux:** `install_linux.sh` takes the newest AppImage it finds, and checks that a downloaded one
+    was really released here.
+- **Good to know:** while you update, a window of the older version may still be open. A file you
+  double-click then opens in a new window, until you close the old one.
+
 ## 0.32.2
 - **Better protected against files made to harm.** Update if you open files made by others. These
   are the next fixes from the security review:

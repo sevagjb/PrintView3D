@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.34.0
+- **De rest van de beveiligingscontrole.** Je hoeft niets te doen, en in het dagelijks gebruik verandert
+  er niets:
+  - **Computers met meerdere gebruikers:** een bestand waarop je dubbelklikt, gaat naar het venster van
+    PrintView3D dat al open is. Een andere gebruiker van dezelfde computer kon zich voordoen als dat
+    venster, zien welke bestanden je opent en het openen tegenhouden. Nu bewijzen beide kanten eerst
+    dat ze van jou zijn.
+  - **Kapotte modellen:** een bestand met punten op onmogelijke plekken geeft nu een duidelijke melding in
+    plaats van een leeg of vreemd beeld. In Verkenner en de Finder worden alleen de kapotte driehoeken
+    weggelaten.
+  - **De downloads:** alles waarmee PrintView3D wordt gebouwd, heeft nu een vaste versie, en elk bestand
+    wordt gecontroleerd voordat het wordt gebruikt.
+  - **Linux:** `install_linux.sh` neemt de nieuwste AppImage die het vindt, en controleert of een
+    gedownloade AppImage hier echt is uitgebracht.
+- **Goed om te weten:** tijdens het bijwerken kan er nog een venster van de oudere versie open zijn. Een
+  bestand waarop je dubbelklikt, opent dan in een nieuw venster, tot je het oude sluit.
+
 ## 0.32.2
 - **Beter beschermd tegen schadelijke bestanden.** Werk bij als je bestanden van anderen opent. Dit
   zijn de volgende verbeteringen uit de beveiligingscontrole:
