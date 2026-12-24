@@ -56,11 +56,11 @@ def resource(name: str) -> str:
 def file_filter() -> str:
     return ";;".join([
         tr("3D files") + " (*.stl *.3mf *.obj *.ply *.off *.glb *.gltf *.step *.stp *.STEP *.STP "
-                         "*.gcode *.gco *.g *.FCStd *.fcstd *.zip)",
+                         "*.gcode *.gco *.g *.bgcode *.FCStd *.fcstd *.zip)",
         tr("STL models") + " (*.stl)",
         tr("3MF projects") + " (*.3mf)",
         tr("Other 3D models") + " (*.obj *.ply *.off *.glb *.gltf)",
-        tr("G-code") + " (*.gcode *.gco *.g)",
+        tr("G-code") + " (*.gcode *.gco *.g *.bgcode)",
         tr("FreeCAD documents") + " (*.FCStd *.fcstd)",
         tr("STEP CAD files") + " (*.step *.stp *.STEP *.STP)",
         tr("ZIP files with 3D models") + " (*.zip)",

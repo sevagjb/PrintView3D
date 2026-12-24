@@ -7,12 +7,14 @@ them and step through the print layer by layer.
 
 Tested against output from Creality Print 6 / OrcaSlicer, PrusaSlicer and
 Cura. Other slicers work too; they just may show everything as "Other"
-if they do not write feature comments.
+if they do not write feature comments. Binary G-code (.bgcode) is turned
+into text by bgcode.py first.
 """
 
 from __future__ import annotations
 
 import base64
+import io
 import math
 import re
 from array import array
@@ -20,6 +22,8 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 import numpy as np
+
+from . import bgcode
 
 # --------------------------------------------------------------------------
 # Feature types: (key, label shown in the UI, colour)
@@ -186,11 +190,17 @@ def read_thumbnail(path: str, limit: int = THUMBNAIL_HEAD) -> Optional[bytes]:
     """The largest preview picture in a G-code file's header, without reading the toolpath.
     Slicers write the pictures at the top, so only the first `limit` bytes are read."""
     with open(path, "rb") as f:
+        if bgcode.is_binary(f.read(4)):
+            f.seek(0)
+            return bgcode.thumbnail(f)
+        f.seek(0)
         return thumbnail_from_head(f.read(limit))
 
 
 def thumbnail_from_head(raw_head: bytes) -> Optional[bytes]:
     """The largest preview picture in the first part of a G-code file (also one inside a ZIP)."""
+    if bgcode.is_binary(raw_head):
+        return bgcode.thumbnail(io.BytesIO(raw_head))
     head = raw_head.decode("utf-8", errors="replace")
     best: tuple[int, bytes] | None = None
     word, size, buf = None, 0, []
@@ -223,9 +233,23 @@ def thumbnail_from_head(raw_head: bytes) -> Optional[bytes]:
 
 
 def parse_gcode_file(path: str, progress: Optional[Callable[[float], None]] = None) -> GcodeData:
+    with open(path, "rb") as f:
+        binary = bgcode.is_binary(f.read(4))
+    if binary:
+        return _parse_binary(path, progress)
     with open(path, "r", encoding="utf-8", errors="replace") as f:
         text = f.read()
     return parse_gcode_text(text, progress)
+
+
+def _parse_binary(path: str, progress: Optional[Callable[[float], None]] = None) -> GcodeData:
+    """Binary G-code (.bgcode): unpacked to text first, a third of the progress bar."""
+    with open(path, "rb") as f:
+        data = f.read()
+    text, picture = bgcode.read_text(data, progress and (lambda p: progress(p / 3)))
+    g = parse_gcode_text(text, progress and (lambda p: progress((1 + 2 * p) / 3)))
+    g.thumbnail = picture or g.thumbnail
+    return g
 
 
 def parse_gcode_text(text: str, progress: Optional[Callable[[float], None]] = None) -> GcodeData:
