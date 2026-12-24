@@ -14,6 +14,7 @@ current Windows user and is fully reversible.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 
@@ -24,6 +25,7 @@ EXTENSIONS = {
     ".3mf": "3MF 3D Project",
     ".gcode": "G-code Print File",
     ".gco": "G-code Print File",
+    ".bgcode": "Binary G-code Print File",
     ".obj": "OBJ 3D Model",
     ".ply": "PLY 3D Model",
     ".off": "OFF 3D Model",
@@ -122,11 +124,13 @@ def _delete_tree(root, path: str) -> None:
         pass
 
 
-def _delete_value(root, path: str, name: str) -> None:
+def _delete_value(root, path: str, name: str, only: str | None = None) -> None:
+    """Delete a value; with `only`, just when that is what it holds."""
     import winreg
     try:
-        with winreg.OpenKey(root, path, 0, winreg.KEY_SET_VALUE) as k:
-            winreg.DeleteValue(k, name)
+        with winreg.OpenKey(root, path, 0, winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as k:
+            if only is None or winreg.QueryValueEx(k, name)[0] == only:
+                winreg.DeleteValue(k, name)
     except OSError:
         pass
 
@@ -137,7 +141,7 @@ def unregister() -> None:
     for ext in EXTENSIONS:
         _delete_tree(hkcu, rf"Software\Classes\{_prog_id(ext)}")
         _delete_value(hkcu, rf"Software\Classes\{ext}\OpenWithProgids", _prog_id(ext))
-    _delete_value(hkcu, r"Software\RegisteredApplications", APP_ID)
+    _delete_value(hkcu, r"Software\RegisteredApplications", APP_ID, only=CAPS_KEY)
     _delete_tree(hkcu, rf"Software\{APP_ID}")
     exe_name = os.path.basename(sys.executable) if is_frozen() else f"{APP_ID}.exe"
     _delete_tree(hkcu, rf"Software\Classes\Applications\{exe_name}")
@@ -167,6 +171,12 @@ def registered_command() -> str:
             return str(winreg.QueryValueEx(k, "")[0])
     except OSError:
         return ""
+
+
+def registered_program() -> str:
+    """The program file in that command ('' if none)."""
+    m = re.match(r'"([^"]+)"', registered_command())
+    return m.group(1) if m else ""
 
 
 def current_default(ext: str) -> str:

@@ -62,10 +62,25 @@ class Release:
 
     @classmethod
     def from_dict(cls, d: dict) -> Optional["Release"]:
-        if not isinstance(d, dict) or not d.get("version"):
+        """A release remembered in the settings, or None. Only what a real one looks like is used:
+        the version becomes part of a file name, and the addresses are opened."""
+        if not isinstance(d, dict) or not re.fullmatch(r"\d{1,9}(\.\d{1,9}){0,3}", str(d.get("version"))):
             return None
-        known = {k: d[k] for k in cls.__dataclass_fields__ if k in d}
-        return cls(**known)
+        rel = cls(version=str(d["version"]))
+        for key in ("notes", "page_url", "setup_url", "setup_sha256", "published"):
+            if isinstance(d.get(key), str):
+                setattr(rel, key, d[key])
+        size = d.get("setup_size")
+        rel.setup_size = size if type(size) is int and size > 0 else 0
+        rel.keep_own_addresses()
+        return rel
+
+    def keep_own_addresses(self) -> None:
+        """Forget addresses that are not this project's releases on GitHub."""
+        if not trusted_page(self.page_url):
+            self.page_url = RELEASES_PAGE
+        if not trusted_download(self.setup_url):
+            self.setup_url = ""
 
 
 # ---------------------------------------------------------------- versions
@@ -197,6 +212,7 @@ def parse_release(data: dict) -> Optional[Release]:
             digest = a.get("digest") or ""
             if digest.startswith("sha256:"):
                 rel.setup_sha256 = digest.split(":", 1)[1].lower()
+    rel.keep_own_addresses()
     return rel
 
 
@@ -292,12 +308,26 @@ def install_kind() -> str:
 TRUSTED_HOSTS = ("github.com", "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
 
 
+def _on_github(url: str, folder: str) -> bool:
+    """Whether url is an https address on GitHub in or below `folder` (of this project)."""
+    from urllib.parse import unquote, urlsplit
+    try:
+        u = urlsplit(url or "")
+    except ValueError:
+        return False
+    path = unquote(u.path)
+    return (u.scheme == "https" and u.netloc.lower() == "github.com" and "\\" not in path
+            and ".." not in path.split("/") and (path + "/").startswith(f"/{REPO}/{folder}/"))
+
+
 def trusted_download(url: str) -> bool:
-    """True for an https link to this project's releases on GitHub."""
-    from urllib.parse import urlsplit
-    u = urlsplit(url or "")
-    return (u.scheme == "https" and u.hostname == "github.com"
-            and u.path.startswith(f"/{REPO}/releases/download/"))
+    """True for an https link to a file of this project's releases on GitHub."""
+    return _on_github(url, "releases/download")
+
+
+def trusted_page(url: str) -> bool:
+    """True for an https link to this project's release pages on GitHub."""
+    return _on_github(url, "releases")
 
 
 class _GitHubOnly(urllib.request.HTTPRedirectHandler):

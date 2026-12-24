@@ -12,11 +12,12 @@ referenced from the main model through the 3MF "production" extension).
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import struct
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable, Optional
 
 import numpy as np
@@ -37,6 +38,7 @@ class MeshPart:
     color: Optional[str] = None                     # one colour for the part, "#rrggbb"
     vertex_colors: Optional[np.ndarray] = None      # (N, 3) uint8
     face_colors: Optional[np.ndarray] = None        # (M, 3) uint8
+    plate: int = 0                                  # 3MF projects with several plates: its plate's number
 
     @property
     def n_triangles(self) -> int:
@@ -51,6 +53,15 @@ class MeshPart:
 
 
 @dataclass
+class Plate:
+    """One plate of a 3MF project with several."""
+    number: int                         # 1, 2, ... as in the slicer
+    name: str = ""                      # the name given to it in the slicer, if any
+    origin: tuple = (0.0, 0.0)          # how far its corner is from the first plate's, in mm
+    thumbnail: Optional[bytes] = None
+
+
+@dataclass
 class ModelData:
     parts: list[MeshPart]
     meta: dict = field(default_factory=dict)
@@ -58,10 +69,22 @@ class ModelData:
     thumbnail: Optional[bytes] = None
     embedded_gcode: list[str] = field(default_factory=list)   # zip member names
     freecad: Optional[dict] = None   # FreeCAD documents: object list and conversion status
+    plates: list[Plate] = field(default_factory=list)   # 3MF projects with several plates, also empty ones
 
     @property
     def n_triangles(self) -> int:
         return sum(p.n_triangles for p in self.parts)
+
+    def used_plates(self) -> list[Plate]:
+        """The plates that have something on them."""
+        used = {p.plate for p in self.parts}
+        return [p for p in self.plates if p.number in used]
+
+    def on_plate(self, number: int) -> "ModelData":
+        """The project as if it had only this plate, with its objects where that plate lies alone."""
+        plate = next(p for p in self.plates if p.number == number)
+        return replace(self, parts=parts_on_plate(self.parts, plate), plates=[], thumbnail=plate.thumbnail,
+                       embedded_gcode=[m for m in self.embedded_gcode if _plate_number(m) == number])
 
     def bounds(self):
         if not self.parts:
@@ -88,6 +111,18 @@ def check_points(parts: list[MeshPart], what: str) -> list[MeshPart]:
         if p.vertex_colors is not None:
             p.vertex_colors = p.vertex_colors[good]
     return parts
+
+
+def parts_on_plate(parts: list[MeshPart], plate: Plate) -> list[MeshPart]:
+    """The objects of one plate, moved from their place in the row of plates to that plate alone."""
+    shift = np.array([*plate.origin, 0.0], np.float32)
+    return [replace(p, vertices=p.vertices - shift) for p in parts if p.plate == plate.number]
+
+
+def _plate_number(member: str) -> int:
+    """2 for "Metadata/plate_2.gcode"."""
+    m = re.search(r"(?i)plate_(\d+)\.", member)
+    return int(m.group(1)) if m else 0
 
 
 # ==========================================================================
@@ -277,6 +312,42 @@ class _SlicerParts:
     names: dict = field(default_factory=dict)       # build object id -> name
     subtypes: dict = field(default_factory=dict)    # (object id, part id) -> subtype
     keep_ranges: dict = field(default_factory=dict)  # object id -> [(first, last)] model-part triangles
+    plates: list = field(default_factory=list)      # [Plate], when the project has several
+    on_plate: dict = field(default_factory=dict)    # (build object id, how many-th copy) -> plate number
+
+
+MAX_PLATES = 100                     # slicers stop at 36
+
+
+def _read_plates(root: ET.Element, sp: _SlicerParts) -> None:
+    """The plates in model_settings.config: <plate> with its number ("plater_id"), its name and a
+    <model_instance> for each object on it, which names the object and which copy of it."""
+    def values(el) -> dict:
+        return {md.get("key"): md.get("value") or "" for md in el.findall("metadata")}
+
+    plates = root.findall("plate")
+    if not 2 <= len(plates) <= MAX_PLATES:
+        return
+    found, on_plate = [], {}
+    for i, el in enumerate(plates):
+        info = values(el)
+        number = int(info.get("plater_id") or i + 1)
+        found.append(Plate(number, info.get("plater_name", "").strip()))
+        for inst in el.findall("model_instance"):
+            v = values(inst)
+            on_plate[(v.get("object_id"), int(v.get("instance_id") or 0))] = number
+    sp.plates, sp.on_plate = sorted(found, key=lambda p: p.number), on_plate
+
+
+def _place_plates(plates: list[Plate], bed: Optional[tuple]) -> None:
+    """Where each plate lies. Slicers put them in rows, as many in a row as there are rows (or
+    more), with a fifth of a plate between them; the objects' positions count from the first one."""
+    if not bed:
+        return
+    columns = math.ceil(math.sqrt(len(plates)))
+    width, depth = 1.2 * (bed[1] - bed[0]), 1.2 * (bed[3] - bed[2])
+    for i, p in enumerate(plates):
+        p.origin = (i % columns * width, -(i // columns) * depth)
 
 
 def _read_slicer_parts(z: SafeZip, lower: dict) -> _SlicerParts:
@@ -292,6 +363,7 @@ def _read_slicer_parts(z: SafeZip, lower: dict) -> _SlicerParts:
                         sp.names[oid] = md.get("value")
                 for part in obj.iter("part"):
                     sp.subtypes[(oid, part.get("id"))] = part.get("subtype") or "normal_part"
+            _read_plates(root, sp)
         except (ET.ParseError, ValueError):
             pass
     name = lower.get("metadata/slic3r_pe_model.config")
@@ -335,11 +407,11 @@ def _in_ranges(ranges: list[tuple[int, int]], n: int) -> np.ndarray:
 
 def _read_3mf_objects(z: SafeZip, raw: bool = False,
                       progress: Optional[Callable[[float], None]] = None):
-    """Read the build items of a 3MF as (name, vertices, faces), in millimetres and placed
+    """Read the build items of a 3MF as MeshParts, in millimetres and placed
     on the plate. raw=True leaves out modifiers, negative parts and support blockers /
     enforcers (see above); the viewer shows everything (raw=False).
 
-    Returns (objects, root element of the main model, {lowercase name: zip name})."""
+    Returns (objects, root element of the main model, {lowercase name: zip name}, plates)."""
     names = z.namelist()
     lower = {n.lower(): n for n in names}
     root_path = _find_root_model(z)
@@ -418,11 +490,14 @@ def _read_3mf_objects(z: SafeZip, raw: bool = False,
         items = [ET.Element("item", {"objectid": oid}) for oid in objects]
 
     found = []
+    copies: dict[Optional[str], int] = {}               # of each object, placed so far
     for i, item in enumerate(items):
         if progress:
             progress(0.1 + 0.8 * i / max(1, len(items)))
         item_path = _path_attr(item) or root_path
         oid = item.get("objectid")
+        copy = copies.get(oid, 0)
+        copies[oid] = copy + 1
         out_v, out_f = [], []
         n_vertices = 0
         collect(item_path, oid, _parse_transform(item.get("transform")), out_v, out_f, oid)
@@ -431,8 +506,8 @@ def _read_3mf_objects(z: SafeZip, raw: bool = False,
         obj_el = get_part(item_path)[0].get(oid)
         name = ((obj_el.get("name") if obj_el is not None else None)
                 or slicer.names.get(oid) or f"Object {i + 1}")
-        found.append((name, np.vstack(out_v), np.vstack(out_f)))
-    return found, root, lower
+        found.append(MeshPart(name, np.vstack(out_v), np.vstack(out_f), plate=slicer.on_plate.get((oid, copy), 0)))
+    return found, root, lower, slicer.plates
 
 
 def read_3mf_for_export(path: str, progress: Optional[Callable[[float], None]] = None) -> list[MeshPart]:
@@ -440,16 +515,19 @@ def read_3mf_for_export(path: str, progress: Optional[Callable[[float], None]] =
     modifiers, negative parts or support blockers / enforcers), no colours or settings,
     in millimetres and placed as in the file."""
     with SafeZip(path) as z:
-        found, _, _ = _read_3mf_objects(z, raw=True, progress=progress)
+        found = _read_3mf_objects(z, raw=True, progress=progress)[0]
     if progress:
         progress(1.0)
-    return check_points([MeshPart(name, v, f) for name, v, f in found], "3MF")
+    return check_points(found, "3MF")
 
 
-def _picture(z: SafeZip, name: str) -> Optional[bytes]:
+MAX_PLATE_PICTURE = 8 * 1024 ** 2    # each plate's picture is kept while the project is open
+
+
+def _picture(z: SafeZip, name: str, limit: int = zipsafe.MAX_SMALL_BYTES) -> Optional[bytes]:
     """An embedded preview picture, or None when it is unreasonably large."""
     try:
-        return zipsafe.read(z, name, zipsafe.MAX_SMALL_BYTES)
+        return zipsafe.read(z, name, limit)
     except ValueError:
         return None
 
@@ -476,15 +554,14 @@ def read_3mf_thumbnail(path: str) -> Optional[bytes]:
 def load_3mf(path: str, progress: Optional[Callable[[float], None]] = None) -> ModelData:
     with SafeZip(path) as z:
         names = z.namelist()
-        found, root, lower = _read_3mf_objects(z, raw=False, progress=progress)
+        parts, root, lower, plates = _read_3mf_objects(z, raw=False, progress=progress)
         meta = {}
         for md in root.iter(C + "metadata"):
             n = md.get("name")
             if n in ("Title", "Designer", "Application", "Description") and (md.text or "").strip():
                 meta[{"Application": "Created with"}.get(n, n)] = md.text.strip()
 
-        parts = check_points([MeshPart(name, v, f) for name, v, f in found], "3MF")
-
+        check_points(parts, "3MF")
         if not parts:
             raise ValueError("This 3MF file contains no printable objects.")
 
@@ -513,12 +590,17 @@ def load_3mf(path: str, progress: Optional[Callable[[float], None]] = None) -> M
             except (ValueError, KeyError):
                 pass
 
+        _place_plates(plates, bed)
+        for p in plates:
+            if picture := lower.get(f"metadata/plate_{p.number}.png"):
+                p.thumbnail = _picture(z, picture, MAX_PLATE_PICTURE)
         thumb = _3mf_picture(z, names)
-        gcodes = sorted(n for n in names if re.match(r"(?i)metadata/plate_\d+\.gcode$", n))
+        gcodes = sorted((n for n in names if re.match(r"(?i)metadata/plate_\d+\.gcode$", n)), key=_plate_number)
 
     if progress:
         progress(1.0)
-    return ModelData(parts=parts, meta=meta, bed=bed, thumbnail=thumb, embedded_gcode=gcodes)
+    return ModelData(parts=parts, meta=meta, bed=bed, thumbnail=thumb, embedded_gcode=gcodes,
+                     plates=plates)
 
 
 def read_embedded_gcode(path: str, member: str) -> str:

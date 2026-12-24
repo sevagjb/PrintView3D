@@ -107,7 +107,9 @@ def normalize(seq: str) -> str:
 
 def current(settings) -> dict[str, str]:
     """{id: key} with the user's keys in place of the defaults."""
-    saved = settings.get("shortcuts", {}) or {}
+    saved = settings.get("shortcuts", {})
+    if not isinstance(saved, dict):
+        saved = {}
     out = {}
     for i, default in DEFAULTS:
         out[i] = normalize(saved[i]) if isinstance(saved.get(i), str) else default

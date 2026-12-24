@@ -124,6 +124,7 @@ run_from_source.bat                    :: start from the source code, no packagi
 src/printview3d/
   app.py              entry point and command-line options
   loaders/gcode.py    G-code reader (layers, feature types, print info, thumbnails)
+  loaders/bgcode.py   unpacks binary G-code (.bgcode) for it
   loaders/mesh.py     STL and 3MF readers, STL writer (Export STL)
   slicer.py           list of slicers, detection and launching
   file_assoc.py       "Open with" / default app (assoc_windows.py: registry, assoc_linux.py: freedesktop)

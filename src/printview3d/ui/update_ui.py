@@ -140,7 +140,7 @@ class _Download(QObject):
 def install(parent, rel: up.Release) -> None:
     """Windows installed version: download, check, install, restart. Otherwise: the release page."""
     if up.install_kind() != "installer" or not rel.setup_url:
-        QDesktopServices.openUrl(QUrl(rel.page_url))
+        QDesktopServices.openUrl(QUrl(rel.page_url if up.trusted_page(rel.page_url) else up.RELEASES_PAGE))
         return
     dlg = QProgressDialog(tr("Downloading PrintView3D {version}…").format(version=rel.version),
                           tr("Cancel"), 0, 100, parent)

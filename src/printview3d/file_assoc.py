@@ -10,6 +10,7 @@ Other systems report is_supported() == False and the Settings page says so.
 
 from __future__ import annotations
 
+import os
 import sys
 
 EXTENSIONS = {
@@ -19,8 +20,8 @@ EXTENSIONS = {
     ".gco": "G-code Print File",
 }
 # Also registered, but only under "Open with" (never made the default automatically):
-# people usually have a 3D editor for these.
-OPEN_WITH_EXTENSIONS = (".obj", ".ply", ".off", ".glb", ".gltf", ".step", ".stp")
+# people usually have a 3D editor (or for .bgcode PrusaSlicer) for these.
+OPEN_WITH_EXTENSIONS = (".bgcode", ".obj", ".ply", ".off", ".glb", ".gltf", ".step", ".stp")
 
 if sys.platform == "win32":
     from . import assoc_windows as _impl
@@ -63,6 +64,18 @@ def make_default() -> None:
 def unregister() -> None:
     if _impl is not None:
         _impl.unregister()
+
+
+def belongs_to_another_copy() -> bool:
+    """Whether the registration starts another PrintView3D that is still on this computer: with a
+    portable copy registered, uninstalling the installed one must not break its file types."""
+    if _impl is None or (sys.platform.startswith("linux") and not os.environ.get("APPIMAGE")):
+        return False                                 # (an unpacked AppImage doesn't know its own path)
+    program = _impl.registered_program()
+    try:
+        return bool(program) and os.path.isfile(program) and not os.path.samefile(program, this_program())
+    except OSError:
+        return False
 
 
 def is_registered() -> bool:

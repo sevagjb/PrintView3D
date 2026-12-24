@@ -8,20 +8,20 @@ from .gcode import FEATURES, GcodeData, parse_gcode_file, parse_gcode_text
 from .formats import load_gltf, load_obj, load_off, load_ply
 from .limits import check_file_size
 from .mesh import (
-    MeshPart, ModelData, load_3mf, load_stl, read_3mf_for_export, read_embedded_gcode, stl_file_names,
-    write_binary_stl,
+    MeshPart, ModelData, load_3mf, load_stl, parts_on_plate, read_3mf_for_export, read_embedded_gcode,
+    stl_file_names, write_binary_stl,
 )
 
 # extension -> kind
 _KINDS = {
     ".stl": "stl", ".3mf": "3mf",
     ".obj": "obj", ".ply": "ply", ".off": "off", ".glb": "gltf", ".gltf": "gltf",
-    ".gcode": "gcode", ".gco": "gcode", ".g": "gcode",
+    ".gcode": "gcode", ".gco": "gcode", ".g": "gcode", ".bgcode": "gcode",
     ".fcstd": "freecad",
     ".step": "step", ".stp": "step",
 }
 MESH_EXTENSIONS = (".stl", ".3mf", ".obj", ".ply", ".off", ".glb", ".gltf")
-GCODE_EXTENSIONS = (".gcode", ".gco", ".g")
+GCODE_EXTENSIONS = (".gcode", ".gco", ".g", ".bgcode")
 FREECAD_EXTENSIONS = (".fcstd",)
 STEP_EXTENSIONS = (".step", ".stp")
 SUPPORTED_EXTENSIONS = tuple(_KINDS)
@@ -143,5 +143,5 @@ __all__ = [
     "FEATURES", "FREECAD_EXTENSIONS", "GcodeData", "MeshPart", "ModelData", "SEND_AS_STL",
     "SUPPORTED_EXTENSIONS", "file_kind", "load_file", "load_3mf", "load_gltf", "load_obj", "load_off",
     "load_ply", "load_stl", "parse_gcode_file",
-    "parse_gcode_text", "read_3mf_for_export", "read_thumbnail", "read_embedded_gcode", "stl_file_names", "write_binary_stl",
+    "parse_gcode_text", "parts_on_plate", "read_3mf_for_export", "read_thumbnail", "read_embedded_gcode", "stl_file_names", "write_binary_stl",
 ]

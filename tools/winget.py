@@ -26,7 +26,7 @@ SETUP_ASSET = "PrintView3D-Setup.exe"
 # Inno Setup's entry in "Apps & features": the installer's fixed AppId + "_is1".
 # winget uses it to see that PrintView3D is installed (for winget upgrade / uninstall).
 PRODUCT_CODE = "{f46ac51f-055b-41dc-be29-5f0191feaf3d}_is1"
-FILE_EXTENSIONS = ["3mf", "gco", "gcode", "glb", "gltf", "obj", "off", "ply", "step", "stl", "stp"]
+FILE_EXTENSIONS = ["3mf", "bgcode", "gco", "gcode", "glb", "gltf", "obj", "off", "ply", "step", "stl", "stp"]
 TAGS = ["3d-printing", "3mf", "cad", "freecad", "g-code", "gcode", "gltf", "obj", "slicer", "step",
         "stl", "viewer"]
 
@@ -135,6 +135,8 @@ def main(argv: list[str]) -> int:
     a = p.parse_args(argv)
     version = a.version or re.search(r'__version__ = "(.+?)"', open(
         os.path.join(ROOT, "src", "printview3d", "__init__.py"), encoding="utf-8").read()).group(1)
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):       # it becomes a folder name and an address
+        raise SystemExit("The version must look like 0.14.3")
     info = ({"url": a.url, "sha256": a.sha256, "date": a.date} if a.url and a.sha256 and a.date
             else release_info(version))
     print(write(version, a.out_dir, info))

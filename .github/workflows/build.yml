@@ -637,4 +637,5 @@ jobs:
     uses: ./.github/workflows/winget.yml
     with:
       version: ${{ needs.release.outputs.version }}
-    secrets: inherit
+    secrets:                   # only the one it needs
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}

@@ -38,10 +38,11 @@ EXTRA_MIME_TYPES = ["application/sla", "model/x.stl-binary", "model/x.stl-ascii"
                     "application/vnd.ms-3mfdocument", "text/x-gcode"]
 # General 3D formats: PrintView3D is offered under "Open With", but "Set as default" leaves
 # them alone (people usually have a 3D editor for these). OBJ and glTF are known to
-# shared-mime-info; PLY, OFF and STEP are not, so we define those ourselves.
+# shared-mime-info; PLY, OFF, STEP and binary G-code are not, so we define those ourselves.
 OPEN_WITH_MIME_TYPES = {
     "model/x.ply": ("PLY 3D model", ["*.ply"]),
     "model/x.off": ("OFF 3D model", ["*.off"]),
+    "application/x-bgcode": ("Binary G-code print file", ["*.bgcode"]),
     "model/step": ("STEP CAD model", ["*.step", "*.stp"]),
 }
 OPEN_WITH_EXTRA = ["model/obj", "model/gltf-binary", "model/gltf+json", "application/step",
@@ -211,7 +212,7 @@ def _write_mimeapps_defaults() -> None:
 
 
 def _remove_from_mimeapps() -> None:
-    """Drop PrintView3D from every default / added-association line."""
+    """Drop PrintView3D from every default / added-association line; the rest stays as it is."""
     for path in _mimeapps_files():
         try:
             with open(path, encoding="utf-8") as f:
@@ -220,13 +221,16 @@ def _remove_from_mimeapps() -> None:
             continue
         out = []
         for line in lines:
-            if "=" in line and not line.lstrip().startswith(("[", "#")):
-                key, val = line.split("=", 1)
-                apps = [a for a in val.split(";") if a and a != DESKTOP_ID]
+            key, _, val = line.partition("=")
+            apps = [a.strip() for a in val.split(";")]
+            if DESKTOP_ID in apps and not line.lstrip().startswith(("[", "#")):
+                apps = [a for a in apps if a and a != DESKTOP_ID]
                 if not apps:
                     continue
                 line = f"{key}={';'.join(apps)};"
             out.append(line)
+        if out == lines:
+            continue
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(out) + "\n")
 
@@ -260,6 +264,13 @@ def registered_command() -> str:
     except OSError:
         pass
     return ""
+
+
+def registered_program() -> str:
+    """The AppImage or program the menu entry starts; '' if there is none, or it runs from source."""
+    value = registered_command().replace("\\\\", "\\")               # undo exec_line()
+    m = re.match(r'"((?:[^"\\]|\\.)*)"', value)
+    return re.sub(r"\\(.)", r"\1", m.group(1)).replace("%%", "%") if m else ""
 
 
 def current_default(ext: str) -> str:

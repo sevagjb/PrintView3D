@@ -15,7 +15,7 @@ from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import (QAction, QActionGroup, QColor, QDesktopServices, QFont, QFontMetrics, QGuiApplication, QIcon,
                            QImage, QKeySequence, QPixmap, QShortcut, QTextLayout, QTextOption)
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QCheckBox, QColorDialog, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
+    QAbstractItemView, QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
     QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton, QScrollArea,
     QSizePolicy, QSlider, QSpinBox, QSplitter, QStackedWidget, QToolBar,
     QToolButton, QVBoxLayout, QWidget,
@@ -31,7 +31,7 @@ from ..gpu import renderer_info
 from ..i18n import count, ltr, num, tr
 from ..loaders import (
     FEATURES, GcodeData, ModelData, SEND_AS_STL, SUPPORTED_EXTENSIONS, file_kind, load_file,
-    parse_gcode_text, read_3mf_for_export, read_embedded_gcode, read_thumbnail, stl_file_names,
+    parse_gcode_text, parts_on_plate, read_3mf_for_export, read_embedded_gcode, read_thumbnail, stl_file_names,
     write_binary_stl,
 )
 from ..loaders.gcode import FEATURE_INDEX
@@ -56,11 +56,11 @@ def resource(name: str) -> str:
 def file_filter() -> str:
     return ";;".join([
         tr("3D files") + " (*.stl *.3mf *.obj *.ply *.off *.glb *.gltf *.step *.stp *.STEP *.STP "
-                         "*.gcode *.gco *.g *.FCStd *.fcstd *.zip)",
+                         "*.gcode *.gco *.g *.bgcode *.FCStd *.fcstd *.zip)",
         tr("STL models") + " (*.stl)",
         tr("3MF projects") + " (*.3mf)",
         tr("Other 3D models") + " (*.obj *.ply *.off *.glb *.gltf)",
-        tr("G-code") + " (*.gcode *.gco *.g)",
+        tr("G-code") + " (*.gcode *.gco *.g *.bgcode)",
         tr("FreeCAD documents") + " (*.FCStd *.fcstd)",
         tr("STEP CAD files") + " (*.step *.stp *.STEP *.STP)",
         tr("ZIP files with 3D models") + " (*.zip)",
@@ -652,6 +652,13 @@ def _return_free_memory() -> None:
         pass
 
 
+class _PlateChoice(QComboBox):
+    """Scrolling the side panel with the mouse over it does not switch to another plate."""
+
+    def wheelEvent(self, event):
+        event.ignore()
+
+
 class MainWindow(QMainWindow):
     def __init__(self, settings: Optional[Settings] = None):
         super().__init__()
@@ -667,6 +674,9 @@ class MainWindow(QMainWindow):
         self.current_kind = ""
         self.model: Optional[ModelData] = None
         self.gcode: Optional[GcodeData] = None
+        self.project: Optional[ModelData] = None    # a 3MF with several plates; self.model is what is shown of it
+        self._plate = 0                             # the plate shown alone (its number), 0 = all of them
+        self._plate_next = ("", 0)                  # (file, plate) to show when that file is opened again
         self.showing_embedded = False
         self._embedded_member = ""
         self._file_size_mb = 0.0
@@ -1483,6 +1493,10 @@ class MainWindow(QMainWindow):
         self.zip_layout = QVBoxLayout(self.zip_box)
         L.addWidget(self.zip_box)
 
+        self.plates_box = QGroupBox()
+        self.plates_layout = QVBoxLayout(self.plates_box)
+        L.addWidget(self.plates_box)
+
         # The objects come first (what you use most), the details last (something you read). A long
         # description no longer pushes the objects off the screen (#62). Each object has a colour
         # box: a click picks another colour for that object (kept until the program closes).
@@ -2097,11 +2111,12 @@ class MainWindow(QMainWindow):
         while self.details_form.rowCount():
             self.details_form.removeRow(0)
         self._clear_layout(self.zip_layout)
+        self._clear_layout(self.plates_layout)
         self._clear_layout(self.objects_layout)
         self._clear_layout(self.embedded_layout)
         self._clear_layout(self.features_layout)
         self.feature_checks = {}
-        for box in (self.zip_box, self.objects_box, self.embedded_box, self.layers_box, self.features_box):
+        for box in (self.zip_box, self.plates_box, self.objects_box, self.embedded_box, self.layers_box, self.features_box):
             box.hide()
 
     def _refresh_panel(self):
@@ -2739,24 +2754,20 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentIndex(1)
         self.act_home.setEnabled(True)
 
-        self.scene.clear()
-        self.view_stack.setCurrentIndex(0)
-        self._reset_side_panel()
-        # Another file (or Show all): its own start. The cuts and the frozen plane are for the
-        # model they were made on, so they go; the measurements go too (see _update_view_menu).
-        # Wireframe and X-ray stay: they are how you like to look at models.
-        for a in (self.act_clip, self.act_clip_face):
-            if a.isChecked():
-                a.setChecked(False)
-        self.act_lock_face.setChecked(False)
-
+        self._clear_view()
+        self.project, self._plate = None, 0
+        again, self._plate_next = self._plate_next, ("", 0)
         if isinstance(data, GcodeData):
             self.model = None
             self._show_gcode(data)
         else:
-            self.model = data
+            if len(data.used_plates()) > 1:
+                self.project = data
+                if again[0] == path and any(p.number == again[1] for p in data.used_plates()):
+                    self._plate = again[1]
+            self.model = data.on_plate(self._plate) if self._plate else data
             self.gcode = None
-            self._show_model(data)
+            self._show_model(self.model)
         self.scene.set_bed_visible(self.act_bed.isChecked())
         self.controls.stop_animation()
         self.scene.set_view("iso")
@@ -2772,6 +2783,52 @@ class MainWindow(QMainWindow):
         if kind in ("freecad", "step") and not getattr(data, "parts", None):
             msg = self._freecad_status_text(data)
         self.statusBar().showMessage(msg, 10000)
+        self._update_view_menu()
+
+    def _clear_view(self):
+        """Another file, another plate or Show all: its own start. The cuts and the frozen plane are
+        for the model they were made on, so they go; the measurements go too (see
+        _update_view_menu). Wireframe and X-ray stay: they are how you like to look at models."""
+        self.scene.clear()
+        self.view_stack.setCurrentIndex(0)
+        self._reset_side_panel()
+        for a in (self.act_clip, self.act_clip_face):
+            if a.isChecked():
+                a.setChecked(False)
+        self.act_lock_face.setChecked(False)
+
+    # ------------------------------------------------------------- plates
+    def _fill_plates_box(self):
+        """A project with several plates: all of them, or one alone."""
+        if self.project is None:
+            return
+        plates = self.project.used_plates()
+        self.plates_box.setTitle(tr("Plates ({n})").format(n=len(plates)))
+        combo = _PlateChoice()
+        combo.setObjectName("plateChoice")
+        combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)    # a long name is cut off
+        combo.addItem(tr("All plates"), 0)
+        for p in plates:
+            name = tr("Plate {n}").format(n=p.number)
+            combo.addItem(f"{name}: {p.name}" if p.name else name, p.number)
+        combo.setCurrentIndex(max(0, combo.findData(self._plate)))
+        combo.activated.connect(lambda _i, c=combo: self.show_plate(c.currentData()))
+        self.plates_layout.addWidget(combo)
+        self.plates_box.show()
+
+    def show_plate(self, number: int):
+        """Show one plate of the project alone (its number), or all of them (0)."""
+        if self.project is None or number == self._plate:
+            return
+        self._plate = number
+        self.model = self.project.on_plate(number) if number else self.project
+        self._clear_view()
+        self._show_model(self.model)
+        self.scene.set_bed_visible(self.act_bed.isChecked())
+        self.controls.stop_animation()
+        self.scene.set_view("iso")
+        self._fill_zip_box()
+        self._fill_folder_box()
         self._update_view_menu()
 
     # -------------------------------------------------------------- home
@@ -2790,6 +2847,7 @@ class MainWindow(QMainWindow):
         self.view_stack.setCurrentIndex(0)
         self._reset_side_panel()
         self.model = None
+        self.project, self._plate = None, 0
         self.gcode = None
         self.zip = None
         self.folder = None
@@ -2829,6 +2887,7 @@ class MainWindow(QMainWindow):
             self._show_thumbnail(False)             # shown large on the preview page
         else:
             self._set_thumbnail(m.thumbnail)
+        self._fill_plates_box()
         actors = getattr(self, "_model_actors", [])
         b = m.bounds()
         if b:
@@ -3065,7 +3124,9 @@ class MainWindow(QMainWindow):
         self.progress.hide()
         self.showing_embedded = True
         self._embedded_member = member
+        self._plate_next = (self.current_path, self._plate)     # for Back to 3D model
         self.model = None
+        self.project, self._plate = None, 0
         self.scene.clear()
         self._reset_side_panel()
         self._show_gcode(g)
@@ -4067,6 +4128,8 @@ class MainWindow(QMainWindow):
         self.statusBar().clearMessage()
         if path != self.current_path:           # another file was opened meanwhile
             return
+        if self._plate and self.project is not None:       # only the plate that is shown, as it is shown
+            parts = parts_on_plate(parts, next(p for p in self.project.plates if p.number == self._plate))
         if not parts:
             QMessageBox.information(self, tr("Export STL"),
                                     tr("This 3MF file contains no printable objects to export."))
@@ -4093,6 +4156,8 @@ class MainWindow(QMainWindow):
     def _save_combined_stl(self, parts):
         folder = self._user_folder()
         base = os.path.splitext(os.path.basename(self.current_path or "model"))[0]
+        if self._plate:
+            base += f" - {tr('Plate {n}').format(n=self._plate)}"
         if len(parts) == 1 and self.model is not None and len(self.model.parts) > 1:
             base = os.path.splitext(stl_file_names([parts[0].name])[0])[0]
         out, _ = QFileDialog.getSaveFileName(self, tr("Export STL"), os.path.join(folder, base + ".stl"),

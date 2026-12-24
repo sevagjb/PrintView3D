@@ -112,10 +112,13 @@ Severity means practical impact after considering what an attacker needs first.
 
 ## Priority 4: small items
 
-- [ ] **L1: settings are untyped and some cleanup is too broad** (`settings.py`, `updates.py`,
+- [x] **L1: settings are untyped and some cleanup is too broad** (`settings.py`, `updates.py`,
   `ui/update_ui.py`, `assoc_windows.py`, `assoc_linux.py`, `packaging/windows/PrintView3D.iss`).
   Validate types and ranges; only open this project's HTTPS release URLs; only remove file
   associations that still belong to PrintView3D.
+  - Fixed in 0.33.0: `checked()` in `settings.py`; `trusted_page()` and `trusted_download()` in
+    `updates.py`; uninstalling leaves another copy's file types and other programs' lines alone.
+    Tests: `tests/test_settings_checks.py`.
 - [x] **L2: native and geometry correctness** (`thumbcore.cpp`, `loaders/formats.py`, `archive.py`,
   `loaders/mesh.py`). Reject non-finite geometry; use checked integer parsing; make the lazy
   lookup table thread-safe; cover more reserved Windows file names; consider sanitizer and fuzz
@@ -124,9 +127,10 @@ Severity means practical impact after considering what an attacker needs first.
     and vertex numbers that can't be right; the previews leave such triangles out. One list of
     reserved Windows names for all file names. The preview code is tried with 10,000 damaged files
     and the compiler's memory checks on. Tests: `tests/test_geometry.py`, `tests/test_thumbcore.py`.
-- [ ] **L3: winget workflow puts an input into a shell step** (`.github/workflows/winget.yml`,
+- [x] **L3: winget workflow puts an input into a shell step** (`.github/workflows/winget.yml`,
   `build.yml`). Validate the version string, pass values through `env`, limit the token's scope,
   pass only the one named secret.
+  - Fixed in 0.33.0, also with tests in `tests/test_settings_checks.py`.
 - [x] **L4: installer and history checks** (`install_linux.sh`). Pick the newest verified
   AppImage instead of the first match; consider requiring signed commits.
   - Fixed in 0.34.0: the newest complete AppImage is taken, and a downloaded one must be a file
