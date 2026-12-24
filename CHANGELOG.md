@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.33.0
+- **Open Prusa's binary G-code** (`.bgcode`), which PrusaSlicer writes for the MK4, XL, MINI and Core One.
+  It works like any other G-code: toolpaths, layers, print time, filament and the preview picture.
+- **3MF projects with several plates** from Bambu Studio, OrcaSlicer and Creality Print:
+  - Every plate is drawn in its own place, with its number. Before, only the first one was, and the
+    other objects floated next to it.
+  - A new **Plates** list in the side panel shows all plates or one alone. The objects, the size, the
+    picture, the toolpaths and **Export STL** then follow that plate.
+- **Two more fixes from the security review:**
+  - A damaged settings file can no longer stop PrintView3D from starting. Wrong values become the
+    normal ones again.
+  - Uninstalling leaves the file types alone when another copy of PrintView3D uses them, and the
+    settings of other programs stay as they are.
+- **Good to know:** File Explorer and Finder don't show thumbnails for `.bgcode` files yet.
+
 ## 0.32.2
 - **Better protected against files made to harm.** Update if you open files made by others. These
   are the next fixes from the security review:
