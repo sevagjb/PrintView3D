@@ -135,6 +135,8 @@ def main(argv: list[str]) -> int:
     a = p.parse_args(argv)
     version = a.version or re.search(r'__version__ = "(.+?)"', open(
         os.path.join(ROOT, "src", "printview3d", "__init__.py"), encoding="utf-8").read()).group(1)
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):       # it becomes a folder name and an address
+        raise SystemExit("The version must look like 0.14.3")
     info = ({"url": a.url, "sha256": a.sha256, "date": a.date} if a.url and a.sha256 and a.date
             else release_info(version))
     print(write(version, a.out_dir, info))

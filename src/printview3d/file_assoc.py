@@ -10,6 +10,7 @@ Other systems report is_supported() == False and the Settings page says so.
 
 from __future__ import annotations
 
+import os
 import sys
 
 EXTENSIONS = {
@@ -63,6 +64,18 @@ def make_default() -> None:
 def unregister() -> None:
     if _impl is not None:
         _impl.unregister()
+
+
+def belongs_to_another_copy() -> bool:
+    """Whether the registration starts another PrintView3D that is still on this computer: with a
+    portable copy registered, uninstalling the installed one must not break its file types."""
+    if _impl is None or (sys.platform.startswith("linux") and not os.environ.get("APPIMAGE")):
+        return False                                 # (an unpacked AppImage doesn't know its own path)
+    program = _impl.registered_program()
+    try:
+        return bool(program) and os.path.isfile(program) and not os.path.samefile(program, this_program())
+    except OSError:
+        return False
 
 
 def is_registered() -> bool:

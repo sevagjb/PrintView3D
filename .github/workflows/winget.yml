@@ -33,6 +33,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Which version, and is it in winget already?
         id: check
@@ -43,7 +45,9 @@ jobs:
           AUTOMATIC: ${{ inputs.automatic }}
         run: |
           $v = $env:WANT
-          if (-not $v) { $v = (gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name).TrimStart('v') }
+          if (-not $v) { $v = (gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq .tag_name).TrimStart('v') }
+          # The version goes into addresses, file names and the pull request's title.
+          if ($v -cnotmatch '\A[0-9]+\.[0-9]+\.[0-9]+\z') { throw "This is not a version such as 0.14.3" }
           $base = "repos/microsoft/winget-pkgs/contents/manifests/s/sevagjb/PrintView3D"
           gh api "$base/$v" --silent 2>$null; $versionThere = ($LASTEXITCODE -eq 0)
           gh api $base --silent 2>$null;      $packageThere = ($LASTEXITCODE -eq 0)
@@ -64,7 +68,8 @@ jobs:
         if: steps.check.outputs.skip == 'false'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python tools/winget.py ${{ steps.check.outputs.version }} winget-out
+          V: ${{ steps.check.outputs.version }}
+        run: python tools/winget.py $env:V winget-out
 
       - name: Send to microsoft/winget-pkgs
         if: steps.check.outputs.skip == 'false'
