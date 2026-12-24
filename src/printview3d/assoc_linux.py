@@ -38,10 +38,11 @@ EXTRA_MIME_TYPES = ["application/sla", "model/x.stl-binary", "model/x.stl-ascii"
                     "application/vnd.ms-3mfdocument", "text/x-gcode"]
 # General 3D formats: PrintView3D is offered under "Open With", but "Set as default" leaves
 # them alone (people usually have a 3D editor for these). OBJ and glTF are known to
-# shared-mime-info; PLY, OFF and STEP are not, so we define those ourselves.
+# shared-mime-info; PLY, OFF, STEP and binary G-code are not, so we define those ourselves.
 OPEN_WITH_MIME_TYPES = {
     "model/x.ply": ("PLY 3D model", ["*.ply"]),
     "model/x.off": ("OFF 3D model", ["*.off"]),
+    "application/x-bgcode": ("Binary G-code print file", ["*.bgcode"]),
     "model/step": ("STEP CAD model", ["*.step", "*.stp"]),
 }
 OPEN_WITH_EXTRA = ["model/obj", "model/gltf-binary", "model/gltf+json", "application/step",

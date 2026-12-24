@@ -43,7 +43,7 @@ without exporting an STL first.
 |---|---|
 | **STL** | Smooth-shaded model on a build plate, with size, triangle count and volume. |
 | **3MF** | Every object on the plate, including projects from Creality Print, OrcaSlicer and Bambu Studio. Show or hide each object (each with its size), see the project's printer and filament settings and its thumbnail. If the project is already sliced, view its toolpaths without re-slicing. **Export STL**: save the objects as plain STL files, combined or one per object. |
-| **G-code** | Toolpaths coloured by type (walls, infill, top/bottom, supports, bridges, travel…), a layer slider, "show only this layer", print time, filament use and the slicer's preview picture. |
+| **G-code** | Toolpaths coloured by type (walls, infill, top/bottom, supports, bridges, travel…), a layer slider, "show only this layer", print time, filament use and the slicer's preview picture. Also Prusa's binary G-code (`.bgcode`). |
 | **FreeCAD** | Open `.FCStd` documents to look at them: shown in 3D exactly as FreeCAD displays them (visible bodies only), with one click to open in FreeCAD or send to your slicer as STL. Uses your installed FreeCAD; without it you still see the preview picture. [Details](#freecad-files). |
 | **STEP** | Open `.step` / `.stp` CAD files: shown in 3D with the help of your installed FreeCAD (converted in the background, remembered afterwards), with the CAD program, author and date from the file. OrcaSlicer, PrusaSlicer and Bambu Studio get the STEP file itself; other slicers get an STL. [Details](#step-files). |
 | **OBJ, PLY, OFF, glTF / GLB** | Other common 3D formats, with the colours saved in the file (textures are not shown). OBJ objects and glTF scenes are listed as separate objects. OBJ goes to your slicer as it is; PLY, OFF and glTF are sent as STL, because not every slicer reads them. [Details](#other-3d-formats). |
@@ -827,6 +827,7 @@ run_from_source.bat                    :: start from the source code, no packagi
 src/printview3d/
   app.py              entry point and command-line options
   loaders/gcode.py    G-code reader (layers, feature types, print info, thumbnails)
+  loaders/bgcode.py   unpacks binary G-code (.bgcode) for it
   loaders/mesh.py     STL and 3MF readers, STL writer (Export STL)
   slicer.py           list of slicers, detection and launching
   file_assoc.py       "Open with" / default app (assoc_windows.py: registry, assoc_linux.py: freedesktop)
@@ -896,10 +897,10 @@ Is your slicer missing? It is usually a single entry in `SLICERS` in
   macOS 14.4+) are in [beta](#macos). ARM Linux (Raspberry Pi etc.) is not packaged yet.
 - A 3MF *project* saved in one brand of slicer may lose its printer/print settings when opened in a
   different brand. The model itself loads fine; that's how the slicers behave.
-- Binary G-code (`.bgcode`) is not supported yet.
 - Size limits, to protect your computer from harmful files: a file can be at most 2 GB, a part inside a
   ZIP, 3MF or FreeCAD file at most 1 GB, and a ZIP can hold up to 500 3D files (4 GB together).
-- File Explorer thumbnails are made for 3MF, STL, G-code and FreeCAD files; not yet for OBJ, PLY, OFF and glTF.
+- File Explorer thumbnails are made for 3MF, STL, G-code and FreeCAD files; not yet for
+  binary G-code (`.bgcode`), OBJ, PLY, OFF and glTF.
   On macOS, Quick Look covers 3MF, STL, G-code, FreeCAD, OBJ and PLY (not STEP, OFF or glTF).
 - FreeCAD documents need an installed FreeCAD for the 3D view (PrintView3D does not include
   FreeCAD's geometry engine). Very old or very new FreeCAD versions may not open each other's files.
