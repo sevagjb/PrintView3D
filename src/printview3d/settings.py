@@ -8,7 +8,9 @@ macOS:    ~/Library/Application Support/PrintView3D/settings.json
 from __future__ import annotations
 
 import json
+import math
 import os
+import re
 import sys
 
 from .safefile import replacing
@@ -82,6 +84,63 @@ DEFAULTS = {
 EXPORT_MODES = ("dialog", "combined", "per_object")
 
 
+# What the settings file may hold, checked when it is read: a damaged file, or one another program
+# changed, must not stop PrintView3D from starting or keep it busy (grid lines every 0.000001 mm).
+# A value of the wrong kind becomes the default, a number out of range the nearest one allowed.
+_RANGES = {
+    "check_angle": (1, 89), "check_nozzle": (0.1, 2.0), "check_loose_max": (0.5, 100.0),
+    "ghost_strength": (0, 100), "plane_strength": (0, 100), "measure_line_width": (1, 10),
+    "max_recent": (1, 100),
+}
+_NUMBERS = (0, 1e12)                 # the others: times and counts
+_SPACINGS = ("grid_labels_step", "grid_labels_step_in", "grid_minor", "grid_major", "grid_minor_in", "grid_major_in")
+_MIN_SPACING, _MAX_SPACING = 0.05, 10_000     # (mm or inches; 0 = automatic)
+_CHOICES = {
+    "units": ("mm", "in"),
+    "export_mode": EXPORT_MODES,
+    "plate_mode": ("printer", "fit", "custom", "infinite"),
+    "measure_mode": ("distance", "angle", "circle", "faces"),
+}
+_ITEMS = {                           # what is inside the lists and dictionaries
+    "slicer_paths": lambda v: isinstance(v, str),
+    "custom_slicer": lambda v: isinstance(v, str),
+    "recent_files": lambda v: isinstance(v, str) and "\0" not in v,
+    "toolbar_hidden": lambda v: isinstance(v, str),
+    "check_show": lambda v: isinstance(v, bool),
+    "check_colors": lambda v: isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) is not None,
+}
+
+
+def _number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def checked(key: str, value):
+    """A value from the settings file, or what to use instead of it."""
+    default = DEFAULTS[key]
+    if key == "update_check":                        # None = not asked yet
+        return value if value is None or isinstance(value, bool) else None
+    if key == "plate_size":
+        return value if isinstance(value, list) and len(value) == 2 and all(map(_number, value)) else default
+    if isinstance(default, (int, float)) and not isinstance(default, bool):
+        if not _number(value):
+            return default
+        if key in _SPACINGS:
+            return min(value, _MAX_SPACING) if value >= _MIN_SPACING else 0
+        low, high = _RANGES.get(key, _NUMBERS)
+        return min(high, max(low, value))
+    if not isinstance(value, type(default)):
+        return default
+    if key in _CHOICES and value not in _CHOICES[key]:
+        return default
+    fits = _ITEMS.get(key)
+    if fits and isinstance(value, list):
+        return [v for v in value if fits(v)]
+    if fits and isinstance(value, dict):
+        return {k: v for k, v in value.items() if fits(v)}
+    return value
+
+
 def settings_dir() -> str:
     if sys.platform == "win32":
         base = os.environ.get("APPDATA") or os.path.expanduser("~")
@@ -115,7 +174,8 @@ class Settings:
                 # Versions before 0.18 didn't record themselves. Treat them as 0.17, so people
                 # updating see what's new in 0.18 rather than the whole history.
                 stored.setdefault("last_run_version", "0.17.0")
-                self.data.update(stored)
+                # Names this version doesn't know stay: a newer version may have written them.
+                self.data.update({k: checked(k, v) if k in DEFAULTS else v for k, v in stored.items()})
         except (OSError, ValueError):
             pass
 

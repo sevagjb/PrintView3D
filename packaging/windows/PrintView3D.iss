@@ -118,17 +118,17 @@ Root: HKCU; Subkey: "Software\Classes\CLSID\{#ThumbClsid}\InprocServer32"; Value
 Root: HKCU; Subkey: "Software\Classes\CLSID\{#ThumbClsid}\InprocServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Apartment"; Tasks: thumbnails
 ; Also on the extension itself: Windows looks there before the file type (ProgID) and before
 ; SystemFileAssociations, so another program's handler (Windows' 3MF handler, the "Certificate
-; Trust List" type that .stl also has) cannot hide ours. Removed in [Code] only if it is still ours.
+; Trust List" type that .stl also has) cannot hide ours. Both are removed in [Code], only if still ours.
 Root: HKCU; Subkey: "Software\Classes\.3mf\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Tasks: thumbnails
 Root: HKCU; Subkey: "Software\Classes\.stl\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Tasks: thumbnails
 Root: HKCU; Subkey: "Software\Classes\.gcode\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Tasks: thumbnails
 Root: HKCU; Subkey: "Software\Classes\.gco\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Tasks: thumbnails
 Root: HKCU; Subkey: "Software\Classes\.fcstd\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Tasks: thumbnails
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.3mf\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Flags: uninsdeletekey; Tasks: thumbnails
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.stl\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Flags: uninsdeletekey; Tasks: thumbnails
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.gcode\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Flags: uninsdeletekey; Tasks: thumbnails
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.gco\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Flags: uninsdeletekey; Tasks: thumbnails
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.fcstd\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Flags: uninsdeletekey; Tasks: thumbnails
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.3mf\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Tasks: thumbnails
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.stl\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Tasks: thumbnails
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.gcode\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Tasks: thumbnails
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.gco\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Tasks: thumbnails
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.fcstd\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{#ThumbClsid}"; Tasks: thumbnails
 
 [Icons]
 ; AppUserModelID must match the one PrintView3D gives itself (app.py, APP_USER_MODEL_ID): the taskbar
@@ -170,11 +170,19 @@ end;
 
 // Remove our thumbnail handler from the extension keys, but only where it is still ours
 // (another program may have registered its own handler there since).
+procedure RemoveIfOurs(TypeKey: String);
+var
+  Key, Value: String;
+begin
+  Key := TypeKey + '\ShellEx\{e357fccd-a995-4576-b01f-234630154e96}';
+  if RegQueryStringValue(HKCU, Key, '', Value) and (CompareText(Value, '{64535B54-55A8-4412-919A-88F46D3E3B86}') = 0) then
+    RegDeleteKeyIncludingSubkeys(HKCU, Key);
+end;
+
 procedure RemoveThumbnailHandlers;
 var
   Exts: array of String;
   I: Integer;
-  Key, Value: String;
 begin
   SetArrayLength(Exts, 5);
   Exts[0] := '.3mf';
@@ -184,9 +192,8 @@ begin
   Exts[4] := '.fcstd';
   for I := 0 to GetArrayLength(Exts) - 1 do
   begin
-    Key := 'Software\Classes\' + Exts[I] + '\ShellEx\{e357fccd-a995-4576-b01f-234630154e96}';
-    if RegQueryStringValue(HKCU, Key, '', Value) and (CompareText(Value, '{64535B54-55A8-4412-919A-88F46D3E3B86}') = 0) then
-      RegDeleteKeyIncludingSubkeys(HKCU, Key);
+    RemoveIfOurs('Software\Classes\' + Exts[I]);
+    RemoveIfOurs('Software\Classes\SystemFileAssociations\' + Exts[I]);
   end;
 end;
 
