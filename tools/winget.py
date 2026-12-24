@@ -106,7 +106,7 @@ def manifests(version: str, url: str, sha256: str, date: str) -> dict[str, str]:
         + "  FreeCAD and STEP files (with your installed FreeCAD), and OBJ, PLY, OFF and glTF models.\n"
         + "  One click opens the file in Creality Print, OrcaSlicer, Bambu Studio, PrusaSlicer, Cura and\n"
         + "  others. Includes File Explorer thumbnails and is available in English, Arabic, Dutch, German,\n"
-        + "  French and Spanish.\n"
+        + "  French, Spanish, Romanian and Chinese.\n"
         + "Moniker: printview3d\n"
         + "Tags:\n" + _list(TAGS) + "\n"
         + f"ReleaseNotesUrl: https://github.com/{REPO}/releases/tag/v{version}\n"

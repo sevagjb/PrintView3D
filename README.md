@@ -42,7 +42,7 @@ without exporting an STL first.
 | | |
 |---|---|
 | **STL** | Smooth-shaded model on a build plate, with size, triangle count and volume. |
-| **3MF** | Every object on the plate, including projects from Creality Print, OrcaSlicer and Bambu Studio. Show or hide each object (each with its size), see the project's printer and filament settings and its thumbnail. A project with several plates shows them all side by side, or one at a time. If the project is already sliced, view its toolpaths without re-slicing. **Export STL**: save the objects as plain STL files, combined or one per object. |
+| **3MF** | Every object on the plate, including projects from Creality Print, OrcaSlicer and Bambu Studio. Show or hide each object (each with its size), see the project's printer and filament settings and its thumbnail. A project with several plates shows them all side by side, or one at a time ([details](#3mf-projects-with-several-plates)). If the project is already sliced, view its toolpaths without re-slicing. **Export STL**: save the objects as plain STL files, combined or one per object. |
 | **G-code** | Toolpaths coloured by type (walls, infill, top/bottom, supports, bridges, travel…), a layer slider, "show only this layer", print time, filament use and the slicer's preview picture. Also Prusa's binary G-code (`.bgcode`). |
 | **FreeCAD** | Open `.FCStd` documents to look at them: shown in 3D exactly as FreeCAD displays them (visible bodies only), with one click to open in FreeCAD or send to your slicer as STL. Uses your installed FreeCAD; without it you still see the preview picture. [Details](#freecad-files). |
 | **STEP** | Open `.step` / `.stp` CAD files: shown in 3D with the help of your installed FreeCAD (converted in the background, remembered afterwards), with the CAD program, author and date from the file. OrcaSlicer, PrusaSlicer and Bambu Studio get the STEP file itself; other slicers get an STL. [Details](#step-files). |
@@ -450,6 +450,19 @@ open it in FreeCAD: open files from people and sites you trust.
 <td width="50%"><img src="docs/screenshot-freecad-preview.png" alt="The same file without FreeCAD: the preview picture"><br><sub>Without FreeCAD: the preview picture saved in the file.</sub></td>
 </tr>
 </table>
+
+### 3MF projects with several plates
+
+A project from Bambu Studio, OrcaSlicer or Creality Print can have several plates. PrintView3D draws
+every plate in its own place, with its number at the front-left corner.
+
+![A project with four plates, numbered 1 to 4, and the Plates list in the side panel](docs/screenshot-plates.png)
+
+- **Plates** at the top of the side panel shows **All plates** or one alone, with the name you gave it in
+  your slicer.
+- With one plate chosen, the objects, the size, the preview picture, the toolpaths (if the project is
+  sliced) and **Export STL** are those of that plate.
+- **Open in slicer** always sends the whole project, with all its plates.
 
 ### Export STL from 3MF
 

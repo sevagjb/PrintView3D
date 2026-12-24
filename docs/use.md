@@ -161,6 +161,19 @@ is not in the list, choose **Custom program…**, give it a name and select its 
 The green button is renamed to match ("Open in OrcaSlicer"). The small **▾** arrow next to it lists
 your other installed slicers, for opening a file in one of them just once.
 
+## 3MF projects with several plates
+
+A project from Bambu Studio, OrcaSlicer or Creality Print can have several plates. PrintView3D draws
+every plate in its own place, with its number at the front-left corner.
+
+![A project with four plates, numbered 1 to 4, and the Plates list in the side panel](screenshot-plates.png)
+
+- **Plates** at the top of the side panel shows **All plates** or one alone, with the name you gave it in
+  your slicer.
+- With one plate chosen, the objects, the size, the preview picture, the toolpaths (if the project is
+  sliced) and **Export STL** are those of that plate.
+- **Open in slicer** always sends the whole project, with all its plates.
+
 ## Export STL from 3MF
 
 With a 3MF project open, **Export STL** in the toolbar (`Ctrl+E`) saves its objects as plain STL

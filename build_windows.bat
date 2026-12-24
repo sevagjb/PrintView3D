@@ -10,7 +10,7 @@ cd /d "%~dp0"
 REM Pick a supported Python explicitly instead of whatever is newest on this PC.
 REM 3.12 is the oldest: the exact library versions the releases are built with
 REM (requirements-build-lock.txt, e.g. NumPy 2.5) need it. 3.14 is the newest:
-REM the 3D engine (VTK) has no version for 3.15 yet.
+REM 3.15 has not been tested yet.
 set "PY="
 for %%V in (3.12 3.13 3.14) do (
     if not defined PY (
@@ -21,7 +21,7 @@ if not defined PY (
     echo [ERROR] No supported Python version was found.
     echo         Building PrintView3D needs Python 3.12 to 3.14 ^(3.12 recommended^).
     echo         Older versions such as 3.11 are too old for the libraries it is built with,
-    echo         newer versions such as 3.15 are not supported yet by the VTK 3D engine.
+    echo         newer versions such as 3.15 have not been tested yet.
     echo         Install Python 3.12 from https://www.python.org/downloads/
     echo         It can be installed next to your existing Python - both keep working.
     pause

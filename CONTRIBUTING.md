@@ -6,13 +6,14 @@ Thanks for helping! Issues and pull requests are welcome.
 
 Open an [issue](../../issues) and include:
 - what you did, what you expected and what happened
-- your Windows version and the PrintView3D version (**About** button)
+- your system and its version (Windows, Linux or macOS) and the PrintView3D version (**Settings → About**)
 - if a file does not open: the error message, and if possible the file (or a small file that
   fails the same way)
 - if PrintView3D starts slowly: start it once with `--startup-timing` (Windows: press Win+R and
   type `"%LOCALAPPDATA%\Programs\PrintView3D\PrintView3D.exe" --startup-timing`, or add it to a
   shortcut) and attach `startup-timing.txt` from the settings folder (`%APPDATA%\PrintView3D` on
-  Windows, `~/.config/printview3d` on Linux). It lists how long each step of the start took.
+  Windows, `~/.config/printview3d` on Linux, `~/Library/Application Support/PrintView3D` on macOS).
+  It lists how long each step of the start took.
 
 ## Adding a slicer
 
@@ -82,12 +83,13 @@ Useful commands: `python tools/i18n.py stats` (completion per language), `check`
 
 ## Development setup
 
-1. Install Python 3.12 (see the README: newer versions may not be supported by VTK yet).
+1. Install Python 3.12 (3.13 and 3.14 work too; see
+   [Build it yourself](README.md#build-it-yourself)).
 2. Run the build script once; it creates `.venv` with everything installed:
    `build_windows.bat` on Windows, `./build_linux.sh --no-appimage` on Linux.
 3. Start the app from the source code: `run_from_source.bat` / `./run_from_source.sh`.
 4. Run the tests: `.venv\Scripts\python -m pytest -q` (Windows) or `.venv/bin/python -m pytest -q`
-   (Linux). Please keep them passing; GitHub runs them on both systems for every pull request.
+   (Linux). Please keep them passing; GitHub runs them on Windows, Linux and macOS for every pull request.
 
 Platform-specific code lives in a few small modules: `assoc_windows.py` / `assoc_linux.py`
 (file associations), `gpu.py` (Windows GPU preference) and the detection functions in `slicer.py`.

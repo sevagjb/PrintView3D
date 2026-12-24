@@ -60,6 +60,50 @@ def save_image(img, path: str):
     os.remove(tmp)
 
 
+def plates_project(path: str):
+    """A 3MF project with four plates, as Bambu Studio, OrcaSlicer and Creality Print save it."""
+    import zipfile
+    import make_demo as demo
+    from printview3d.loaders import load_stl
+    size = 220.0
+
+    def example(name):
+        part = load_stl(os.path.join(EX, name)).parts[0]
+        low, high = part.vertices.min(axis=0), part.vertices.max(axis=0)
+        return part.vertices - [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, low[2]], part.faces
+
+    vase, ledge, v_block = example("demo_vase.stl"), example("demo_ledge.stl"), example("demo_vblock.stl")
+    cube, pin = demo.box(0, 0, 30, 30, 30), demo.cylinder(0, 0, 14, 32)
+    plates = [("Vase", [("Gear vase", vase, 110, 110)]),
+              ("Workshop", [("Ledge", ledge, 110, 145), ("V-block", v_block, 110, 65)]),
+              ("Pins", [(f"Pin {i + 1}", pin, 60 + 50 * (i % 3), 80 + 60 * (i // 3)) for i in range(6)]),
+              ("Cubes", [("Cube 1", cube, 70, 110), ("Cube 2", cube, 150, 110)])]
+    objects, items, config, n = "", "", "", 0
+    for k, (name, things) in enumerate(plates):
+        config += f'<plate><metadata key="plater_id" value="{k + 1}"/><metadata key="plater_name" value="{name}"/>'
+        for label, (v, f), x, y in things:
+            n += 1
+            objects += (f'<object id="{n}" name="{label}" type="model"><mesh><vertices>'
+                        + "".join(f'<vertex x="{a:.4f}" y="{b:.4f}" z="{c:.4f}"/>' for a, b, c in v)
+                        + "</vertices><triangles>"
+                        + "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in f)
+                        + "</triangles></mesh></object>")
+            # Two plates in a row, a fifth of a plate between them.
+            items += (f'<item objectid="{n}" transform="1 0 0 0 1 0 0 0 1 '
+                      f'{x + k % 2 * 1.2 * size} {y - k // 2 * 1.2 * size} 0"/>')
+            config += (f'<model_instance><metadata key="object_id" value="{n}"/>'
+                       '<metadata key="instance_id" value="0"/></model_instance>')
+        config += "</plate>"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("3D/3dmodel.model",
+                   '<model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+                   f"<resources>{objects}</resources><build>{items}</build></model>")
+        z.writestr("Metadata/model_settings.config", f"<config>{config}</config>")
+        z.writestr("Metadata/project_settings.config",
+                   '{"printable_area": ["0x0", "220x0", "220x220", "0x220"], "layer_height": "0.2", '
+                   '"nozzle_diameter": ["0.4"], "filament_type": ["PLA"]}')
+
+
 def plain_buttons(dialog):
     """Linux's desktop theme puts icons on OK / Cancel / Apply; Windows and macOS show plain
     buttons, so the screenshots do too."""
@@ -165,6 +209,14 @@ def main():
     w.load_sync(os.path.join(EX, "demo_plate.3mf"))
     camera(-15, -10, 1.1)
     shot("screenshot-3mf.png")
+
+    # 4b) A project with several plates, and its Plates list
+    project = os.path.join(tmp, "workshop_set.3mf")
+    plates_project(project)
+    w.load_sync(project)
+    camera(-15, 12, 0.92)
+    shot("screenshot-plates.png")
+    w.load_sync(os.path.join(EX, "demo_plate.3mf"))
 
     # 5) Slicer menu (the arrow on the button)
     w._fill_slicer_menu()
