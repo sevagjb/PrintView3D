@@ -26,7 +26,7 @@ SETUP_ASSET = "PrintView3D-Setup.exe"
 # Inno Setup's entry in "Apps & features": the installer's fixed AppId + "_is1".
 # winget uses it to see that PrintView3D is installed (for winget upgrade / uninstall).
 PRODUCT_CODE = "{f46ac51f-055b-41dc-be29-5f0191feaf3d}_is1"
-FILE_EXTENSIONS = ["3mf", "gco", "gcode", "glb", "gltf", "obj", "off", "ply", "step", "stl", "stp"]
+FILE_EXTENSIONS = ["3mf", "bgcode", "gco", "gcode", "glb", "gltf", "obj", "off", "ply", "step", "stl", "stp"]
 TAGS = ["3d-printing", "3mf", "cad", "freecad", "g-code", "gcode", "gltf", "obj", "slicer", "step",
         "stl", "viewer"]
 
