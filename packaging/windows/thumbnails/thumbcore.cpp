@@ -159,7 +159,11 @@ bool extract(Source& src, const ZipEntry& z, std::vector<uint8_t>& out, uint64_t
         out.swap(comp);
         return true;
     }
-    if (z.method != 8) return false;
+    if (z.method != 8 || comp.empty()) return false;
+    if (z.usize == 0) {                      // an empty file: nothing to unpack to
+        out.clear();
+        return true;
+    }
     out.assign(size_t(z.usize), 0);
     unsigned int len = unsigned(out.size());
     if (tinf_uncompress(out.data(), &len, comp.data(), unsigned(comp.size())) != TINF_OK) return false;
