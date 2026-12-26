@@ -90,6 +90,7 @@ class SendChoiceDialog(QDialog):
         self.accept()
 
 
-def stl_name(path: str) -> str:
-    """'kit.3mf' -> 'kit.stl' (the name of a project sent as STL)."""
-    return os.path.splitext(os.path.basename(path))[0] + ".stl"
+def stl_path(path: str) -> str:
+    """Keep the STL in the ZIP entry's own cache folder so models with the same
+    name in different folders or formats cannot overwrite each other."""
+    return os.path.splitext(path)[0] + ".stl"
