@@ -266,6 +266,32 @@ def test_send_3mf_with_other_models_asks_first(tmp_path, monkeypatch, choice, ex
         app.processEvents()
 
 
+def test_same_named_zip_models_keep_their_geometry_when_sent_as_stl(tmp_path, monkeypatch):
+    """Read the STLs after the whole batch is ready, just as the slicer does."""
+    from PySide6.QtWidgets import QApplication, QDialog, QWidget
+    from printview3d.ui import send_dialog as sd
+    from printview3d.ui.main_window import MainWindow
+
+    def send_as_stl(self):
+        self.choice = sd.ALL_AS_STL
+        return QDialog.Accepted
+
+    monkeypatch.setattr(sd.SendChoiceDialog, "exec", send_as_stl)
+    _app = QApplication.instance() or QApplication([])
+    w = QWidget()  # Only a dialog parent is needed, not the 3D view.
+    with open(os.path.join(HERE, "data", "two_parts.3mf"), "rb") as project:
+        kit = make_zip(tmp_path / "kit.zip", {
+            "part.3mf": project.read(),
+            "a/part.off": b"OFF\n3 1 0\n0 0 0\n1 0 0\n0 1 0\n3 0 1 2\n",
+            "b/part.off": b"OFF\n4 1 0\n0 0 0\n1 0 0\n1 1 0\n0 1 0\n4 0 1 2 3\n",
+        })
+    w.zip = archive.open_archive(kit)
+    files = MainWindow._files_to_send(w, [0, 1, 2])
+    assert all(path.endswith(".stl") for path in files)
+    assert [load_file(path).n_triangles for path in files] == [24, 1, 2]
+    assert len(set(files)) == 3
+
+
 @pytest.mark.parametrize("member,expect", [
     ("models/part.stl", "part.stl"), ("../../escape.stl", "escape.stl"),
     ("evil:stream.stl", "evil_stream.stl"),           # a ":" would write a hidden NTFS stream

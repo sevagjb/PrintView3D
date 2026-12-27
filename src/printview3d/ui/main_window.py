@@ -2495,7 +2495,6 @@ class MainWindow(QMainWindow):
                 entries = [e for e in entries if e.kind != "3mf"]
             else:
                 as_stl_3mf = True
-        out = os.path.join(os.path.dirname(fc.cache_dir()), "to-slicer")
         files = []
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
@@ -2503,9 +2502,9 @@ class MainWindow(QMainWindow):
                 if e.kind in ("stl", "obj") or (e.kind == "3mf" and not as_stl_3mf):
                     files.append(e.path)
                 elif e.kind == "3mf":                   # printable objects only, as one STL
-                    files.append(fc.export_stl(read_3mf_for_export(e.path), os.path.join(out, sd.stl_name(e.path))))
+                    files.append(fc.export_stl(read_3mf_for_export(e.path), sd.stl_path(e.path)))
                 else:                                   # PLY, OFF, glTF
-                    files.append(fc.export_stl(load_file(e.path).parts, os.path.join(out, sd.stl_name(e.path))))
+                    files.append(fc.export_stl(load_file(e.path).parts, sd.stl_path(e.path)))
         finally:
             QApplication.restoreOverrideCursor()
         return files
