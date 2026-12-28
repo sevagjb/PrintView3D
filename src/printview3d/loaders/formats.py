@@ -255,6 +255,9 @@ def load_obj(path: str, progress: Progress = None) -> ModelData:
         if not t:
             continue
         tag = t[0]
+        # Strip trailing comments from geometry only. Names such as "Part #1" can contain '#'.
+        if "#" in line and tag in ("v", "f"):
+            t = line.partition("#")[0].split()
         if tag == "v":
             try:
                 verts.append([float(t[1]), float(t[2]), float(t[3])])
