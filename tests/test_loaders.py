@@ -136,6 +136,12 @@ def test_extrusion_after_a_coordinate_is_not_an_exponent(moves):
     assert g.meta["Filament (mm)"] == "2 (calculated)"
 
 
+def test_compact_extrusion_keeps_exponents_on_other_axes():
+    g = parse_gcode_text("G1 X1e-3 Y10E2\n")
+    assert g.ends[0] == pytest.approx([0.001, 10, 0])
+    assert g.meta["Filament (mm)"] == "2 (calculated)"
+
+
 def test_z_based_layers_without_markers():
     txt = "M83\n" + "".join(f"G1 Z{z:.1f}\nG1 X0 Y0\nG1 X10 Y0 E1\n" for z in (0.2, 0.4, 0.6))
     g = parse_gcode_text(txt)

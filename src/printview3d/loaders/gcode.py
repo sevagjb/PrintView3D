@@ -217,16 +217,18 @@ def _words(args: list[str]) -> list[tuple[str, float]]:
     words = []
     try:
         for arg in args:
-            number = arg[1:]
-            # float("10E2") gives 1000, but X10E2 means X10 followed by E2.
-            if "E" in number or "e" in number:
-                break
-            words.append((arg[0].upper(), float(number)))
-        else:
-            return words
+            letter, number = arg[0], arg[1:]
+            # X10E2 (or x10e2) means X10 followed by E2. Keep accepting
+            # lowercase exponents after uppercase axes, as in X1e-3.
+            if "E" in number or ("e" in number and letter.islower()):
+                value, extrusion = number.upper().split("E")
+                words.append((letter.upper(), float(value)))
+                words.append(("E", float(extrusion)))
+            else:
+                words.append((letter.upper(), float(number)))
+        return words
     except ValueError:                          # "X10Y20", "X 10", or something that is no number
-        pass
-    return [(m[1].upper(), float(m[2])) for m in _WORD.finditer(" ".join(args))]
+        return [(m[1].upper(), float(m[2])) for m in _WORD.finditer(" ".join(args))]
 
 
 def _arc_centre(x: float, y: float, nx: float, ny: float, r: float, clockwise: bool) -> Optional[tuple[float, float]]:
