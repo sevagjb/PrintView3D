@@ -212,6 +212,29 @@ def test_settings_files_page_has_the_screenshot_folder(window, app):
     dlg.reject()
 
 
+def test_custom_mac_app_in_settings_and_slicer_menu(window, app, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from PySide6.QtWidgets import QMessageBox
+    from printview3d import slicer as sl
+    from printview3d.ui.settings_dialog import SettingsDialog
+
+    bundle = tmp_path / "My Slicer.app"
+    bundle.mkdir()
+    monkeypatch.setattr(sl, "sys", SimpleNamespace(platform="darwin"))
+    monkeypatch.setattr(sl, "detect_installed", lambda paths: {})
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: pytest.fail(args[-1]))
+    dlg = SettingsDialog(window.settings, window, {}, page="slicer")
+    app.processEvents()
+    dlg.slicer_combo.setCurrentIndex(dlg.slicer_combo.findData(sl.CUSTOM))
+    dlg.custom_name.setText("My Slicer")
+    dlg.slicer_edit.setText(str(bundle))
+    assert dlg.slicer_status.text().startswith("✔")
+    dlg._save()
+    assert sl.resolve(window.settings) == (sl.CUSTOM, "My Slicer", str(bundle))
+    window._fill_slicer_menu()
+    assert any("My Slicer" in a.text() for a in window.slicer_menu.actions())
+
+
 # ------------------------------------------------------------ the Viewer page
 def test_viewer_page_is_build_plate_tools_start_page_graphics(window):
     from PySide6.QtWidgets import QGroupBox
