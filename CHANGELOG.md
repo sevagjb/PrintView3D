@@ -14,8 +14,8 @@ A thorough check of the whole program, and fixes for what it found.
   - OBJ, PLY and OFF: faces with a notch are no longer filled in.
   - An OBJ or glTF in a ZIP keeps its colours and data files.
   - FreeCAD: linked objects are shown, and meshes are in the right place.
-  - G-code: arcs written with a radius, full circles, inches, commands without spaces, and objects that are
-    printed one by one.
+  - G-code: full circles are drawn, and a rising curve no longer adds extra layers. Also arcs written with a
+    radius, inches, commands without spaces, and objects that are printed one by one.
 - **Check** no longer marks slopes of exactly 45° or walls of exactly your nozzle's width, and is much faster
   on large models and scans.
 - **Faster:** the layer slider on large prints. Choosing another file stops the one still loading.
@@ -23,12 +23,13 @@ A thorough check of the whole program, and fixes for what it found.
   - Two open windows no longer undo each other's settings and recent files.
   - The newest version of your slicer is chosen, also when the file name holds other numbers.
   - Models with the same name in a ZIP no longer overwrite each other when sent to your slicer as STL.
-    Thanks to @pankuprudhviraju1 for the first contribution to PrintView3D!
   - A file that can't be opened no longer closes the folder list or leaves the slicer button off.
   - A screenshot that can't be saved gives a message.
   - Recent files on a slow or missing network drive no longer hold up the window.
   - Measured faces stay lit when you turn Measure off and on.
   - Converted FreeCAD and STEP files that you haven't opened for a month are removed from the cache.
+- **Thanks to @pankuprudhviraju1**, the first contributor to PrintView3D, for the fixes for full circles, rising
+  curves and models with the same name.
 - **Good to know:** a very large model (millions of triangles) can still hold up the window for a few seconds
   while it opens.
 

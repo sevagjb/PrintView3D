@@ -15,8 +15,8 @@ Een grondige controle van het hele programma, en oplossingen voor wat daaruit kw
   - OBJ, PLY en OFF: vlakken met een inkeping worden niet meer opgevuld.
   - Een OBJ of glTF in een ZIP houdt zijn kleuren en gegevensbestanden.
   - FreeCAD: gekoppelde objecten worden getoond, en meshes staan op de juiste plek.
-  - G-code: bogen met een straal, hele cirkels, inches, opdrachten zonder spaties, en objecten die één voor
-    één worden geprint.
+  - G-code: hele cirkels worden getekend, en een stijgende bocht geeft geen extra lagen meer. Ook bogen met een
+    straal, inches, opdrachten zonder spaties, en objecten die één voor één worden geprint.
 - **Controleren** markeert hellingen van precies 45° en wanden van precies je nozzlebreedte niet meer, en is
   veel sneller bij grote modellen en scans.
 - **Sneller:** de laagschuif bij grote prints. Kies je een ander bestand, dan stopt het bestand dat nog laadt.
@@ -24,12 +24,14 @@ Een grondige controle van het hele programma, en oplossingen voor wat daaruit kw
   - Twee open vensters maken elkaars instellingen en recente bestanden niet meer ongedaan.
   - De nieuwste versie van je slicer wordt gekozen, ook als de bestandsnaam andere getallen bevat.
   - Modellen met dezelfde naam in een ZIP overschrijven elkaar niet meer als je ze als STL naar je slicer
-    stuurt. Met dank aan @pankuprudhviraju1 voor de eerste bijdrage aan PrintView3D!
+    stuurt.
   - Een bestand dat niet opent, sluit de mappenlijst niet meer en laat de slicerknop niet meer uit staan.
   - Een schermafbeelding die niet kan worden opgeslagen, geeft een melding.
   - Recente bestanden op een trage of ontbrekende netwerkschijf houden het venster niet meer op.
   - Gemeten vlakken blijven verlicht als je Meten uit- en weer aanzet.
   - Omgezette FreeCAD- en STEP-bestanden die je een maand niet hebt geopend, worden uit de cache verwijderd.
+- **Met dank aan @pankuprudhviraju1**, die als eerste aan PrintView3D bijdroeg, voor de oplossingen voor hele
+  cirkels, stijgende bochten en modellen met dezelfde naam.
 - **Goed om te weten:** een heel groot model (miljoenen driehoeken) kan het venster bij het openen nog steeds
   een paar seconden ophouden.
 

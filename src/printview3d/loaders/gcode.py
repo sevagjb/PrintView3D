@@ -334,23 +334,21 @@ def parse_gcode_text(text: str, progress: Optional[Callable[[float], None]] = No
 
     feature_cache: dict[str, int] = {}
 
-    def add_segment(nx, ny, nz, extruding: bool):
+    def record_layer(nz):
         nonlocal last_layer_z, layer, layer_z_pending
-        if extruding:
-            if not use_markers:
-                if last_layer_z is None:
-                    last_layer_z = nz
-                elif abs(nz - last_layer_z) > 1e-4:     # (down: the next of objects printed one by one)
-                    layer += 1
-                    last_layer_z = nz
-            if layer_z_pending or layer not in layer_z:
-                layer_z[layer] = nz
-                layer_z_pending = False
-            t = feature
-        else:
-            t = TRAVEL
+        if not use_markers:
+            if last_layer_z is None:
+                last_layer_z = nz
+            elif abs(nz - last_layer_z) > 1e-4:     # (down: the next of objects printed one by one)
+                layer += 1
+                last_layer_z = nz
+        if layer_z_pending or layer not in layer_z:
+            layer_z[layer] = nz
+            layer_z_pending = False
+
+    def add_segment(nx, ny, nz, extruding: bool):
         pts.extend((x, y, z, nx, ny, nz))
-        types.append(t)
+        types.append(feature if extruding else TRAVEL)
         layers.append(layer)
 
     step = max(1, n_lines // 100)
@@ -467,15 +465,18 @@ def parse_gcode_text(text: str, progress: Optional[Callable[[float], None]] = No
 
             if cmd in ("G2", "G3") and pr and not (pi or pj):
                 pi, pj = _arc_centre(x, y, nx, ny, pr, cmd == "G2") or (0.0, 0.0)
-            # An arc that ends where it starts is a full circle.
-            sideways = (nx != x) or (ny != y) or (cmd in ("G2", "G3") and (pi or pj))
-            if not sideways and nz == z:
+            # A full circle moves in XY even when it ends exactly where it started.
+            is_arc = cmd in ("G2", "G3") and (pi != 0 or pj != 0)
+            moves_xy = is_arc or nx != x or ny != y
+            if not moves_xy and nz == z:
                 continue
-            extruding = de > 1e-7 and bool(sideways)
+            extruding = de > 1e-7 and moves_xy
             if extruding:
                 total_extruded += de
+                # Use the move's target Z once, even when a rising arc needs many chords.
+                record_layer(nz)
 
-            if cmd in ("G2", "G3") and (pi or pj):
+            if is_arc:
                 # Arc: approximate with short straight chords.
                 cx, cy = x + pi, y + pj
                 r = math.hypot(x - cx, y - cy)
@@ -490,6 +491,8 @@ def parse_gcode_text(text: str, progress: Optional[Callable[[float], None]] = No
                     if sweep <= 1e-9:
                         sweep += 2 * math.pi
                 n_seg = max(2, min(128, int(abs(sweep) * r / 0.8) + 1))
+                if nx == x and ny == y:
+                    n_seg = max(4, n_seg)  # two chords would draw a tiny circle as a line
                 # Ten characters can ask for 128 lines, so a small file could fill the memory.
                 if arc_segments > MAX_ARC_SEGMENTS:
                     n_seg = min(n_seg, 4)
