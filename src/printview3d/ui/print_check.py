@@ -23,13 +23,17 @@ from typing import Callable, Optional
 
 import numpy as np
 import pyvista as pv
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 from vtkmodules.vtkCommonCore import reference
 from vtkmodules.vtkCommonDataModel import vtkStaticCellLocator
 
 OVERHANG_DEFAULT = 45.0          # degrees from vertical
 NOZZLE_DEFAULT = 0.4             # mm
 FLOOR_TOL = 0.05                 # mm: a face this close to the model's bottom lies on the plate
+# STL and 3MF coordinates are rounded, so a face of exactly 45° or a wall of exactly 0.4 mm comes out
+# a hair more or less. This much past the limit still counts as being on it.
+ANGLE_TOL = 0.05                 # degrees
+WIDTH_TOL = 1e-3                 # mm
 MERGE_TOL = 1e-5                 # mm: vertices closer than this are the same vertex
 
 DEFAULT_COLORS = {
@@ -70,17 +74,25 @@ def overhang_faces(vertices, faces, angle_deg: float = OVERHANG_DEFAULT, floor_z
     """Which faces are overhangs: facing down and leaning further than angle_deg from vertical
     (a flat ceiling leans 90°, a wall 0°). Faces lying on the floor (all three corners within tol
     of floor_z, the model's bottom) rest on the plate and are not overhangs."""
-    v = np.asarray(vertices, dtype=np.float64)
-    f = np.asarray(faces, dtype=np.int64)
-    if not len(f):
+    if not len(faces):
         return np.zeros(0, dtype=bool)
-    n, _ = face_normals(v, f)
-    # leaning angle from vertical, for a face facing down: asin(-n_z)
-    over = -n[:, 2] > math.sin(math.radians(max(0.0, min(89.9, angle_deg))))
     if floor_z is None:
-        floor_z = float(v[:, 2].min())
-    on_floor = (v[f][:, :, 2] <= floor_z + tol).all(axis=1)
-    return over & ~on_floor
+        floor_z = float(np.asarray(vertices)[:, 2].min())
+    return _over(*_leaning(vertices, faces), angle_deg, floor_z, tol)
+
+
+def _leaning(vertices, faces) -> tuple:
+    """What overhang_faces needs of each face: how much it faces down (-z of its normal) and the
+    height of its highest corner."""
+    v = np.asarray(vertices, dtype=np.float64)
+    f = np.asarray(faces, dtype=np.int64).reshape(-1, 3)
+    return -face_normals(v, f)[0][:, 2], v[:, 2][f].max(axis=1, initial=-np.inf)
+
+
+def _over(down: np.ndarray, top: np.ndarray, angle_deg: float, floor_z: float, tol: float = FLOOR_TOL) -> np.ndarray:
+    # leaning angle from vertical, for a face facing down: asin(-n_z)
+    over = down > math.sin(math.radians(max(0.0, min(89.9, angle_deg + ANGLE_TOL))))
+    return over & (top > floor_z + tol)
 
 
 def _edges(faces: np.ndarray) -> np.ndarray:
@@ -116,11 +128,29 @@ def components(n_vertices: int, faces: np.ndarray) -> np.ndarray:
 LOOSE_DEFAULT = 5.0              # mm: a loose piece is at most this big (its longest side)
 
 
+MAX_PAIRS = 2_000_000            # looked at in one go (some 100 MB)
+
+
+def _pairs(starts: np.ndarray, counts: np.ndarray):
+    """For each i the numbers starts[i], starts[i] + 1, ... (counts[i] of them), as two arrays
+    (i, number); in portions, so that many of them don't fill the memory."""
+    total = np.cumsum(counts)
+    i = 0
+    while i < len(counts):
+        done = total[i - 1] if i else 0
+        end = max(i + 1, int(np.searchsorted(total, done + MAX_PAIRS, side="right")))
+        n = counts[i:end]
+        owner = np.repeat(np.arange(i, end), n)
+        yield owner, np.arange(len(owner)) - np.repeat(total[i:end] - n - done, n) + starts[owner]
+        i = end
+
+
 def _crossings(points: np.ndarray, tris: np.ndarray, t_lo: np.ndarray, t_hi: np.ndarray,
                axis: int) -> np.ndarray:
     """How many triangles a ray from each point along +axis passes through (k points, (m, 3, 3)
     triangles with their boxes t_lo / t_hi). Hits exactly on an edge are not counted."""
-    u, w = [a for a in range(3) if a != axis]
+    uw = [a for a in range(3) if a != axis]
+    u, w = uw
     out = np.zeros(len(points), dtype=np.int64)
     # Rays from round places (the centre of a box) run exactly along the edges between the
     # triangles of a face, and would miss both. A tiny, odd sideways shift avoids that.
@@ -128,32 +158,76 @@ def _crossings(points: np.ndarray, tris: np.ndarray, t_lo: np.ndarray, t_hi: np.
     shift = np.zeros(3)
     shift[u], shift[w] = 0.618034e-6 * span, 0.414214e-6 * span
     points = points + shift
-    # Triangles sorted by where their shadow starts on u: each point only looks at those that
-    # start before it (a binary search), then at the few that also cover it.
-    order = np.argsort(t_lo[:, u], kind="stable")
-    starts = t_lo[order, u]
-    for k, pt in enumerate(points):
-        cand = order[:np.searchsorted(starts, pt[u], side="right")]
-        cand = cand[(t_hi[cand, u] >= pt[u]) & (t_lo[cand, w] <= pt[w]) & (t_hi[cand, w] >= pt[w])
-                    & (t_hi[cand, axis] > pt[axis])]
-        if not len(cand):
-            continue
-        t = tris[cand]
+    # Seen along the axis, the triangles are sorted into the squares of a grid over the points: each
+    # point only looks at the triangles that touch its square.
+    first, last = points[:, uw].min(axis=0), points[:, uw].max(axis=0)
+    near = np.flatnonzero((t_hi[:, uw] >= first).all(axis=1) & (t_lo[:, uw] <= last).all(axis=1)
+                          & (t_hi[:, axis] > points[:, axis].min()))
+    if not len(near):
+        return out
+    size = int(min(512, max(1, math.sqrt(min(len(near), 4 * len(points))))))
+    while True:
+        step = np.maximum((last - first) / size, 1e-12)
+
+        def square(p):
+            return np.clip((p - first) / step, 0, size - 1).astype(np.int64)
+
+        lo, hi = square(t_lo[near][:, uw]), square(t_hi[near][:, uw])
+        wide = hi - lo + 1
+        if size == 1 or wide.prod(axis=1).sum() <= 8 * len(near) + 100_000:
+            break
+        size //= 2                                    # big triangles that touch very many squares
+    n = wide.prod(axis=1)
+    tri = np.repeat(np.arange(len(near)), n)
+    k = np.arange(len(tri)) - np.repeat(np.cumsum(n) - n, n)
+    cell = (lo[tri, 0] + k % wide[tri, 0]) * size + lo[tri, 1] + k // wide[tri, 0]
+    in_order = near[tri[np.argsort(cell, kind="stable")]]
+    count = np.bincount(cell, minlength=size * size)
+    start = np.cumsum(count) - count
+    at = square(points[:, uw])
+    at = at[:, 0] * size + at[:, 1]
+    for i, number in _pairs(start[at], count[at]):
+        t = in_order[number]
+        pt = points[i]
+        ok = ((t_lo[t][:, uw] <= pt[:, uw]).all(axis=1) & (t_hi[t][:, uw] >= pt[:, uw]).all(axis=1)
+              & (t_hi[t, axis] > pt[:, axis]))
+        i, pt, t = i[ok], pt[ok], tris[t[ok]]
         a, b, c = t[:, 0], t[:, 1], t[:, 2]
 
         def side(p, q):                    # which side of the edge p -> q the point is, seen along axis
-            return (q[:, u] - p[:, u]) * (pt[w] - p[:, w]) - (q[:, w] - p[:, w]) * (pt[u] - p[:, u])
+            return (q[:, u] - p[:, u]) * (pt[:, w] - p[:, w]) - (q[:, w] - p[:, w]) * (pt[:, u] - p[:, u])
 
         e0, e1, e2 = side(a, b), side(b, c), side(c, a)
         hit = ((e0 > 0) & (e1 > 0) & (e2 > 0)) | ((e0 < 0) & (e1 < 0) & (e2 < 0))
-        if not hit.any():
-            continue
         # where the ray meets the triangle's plane: it must be ahead of the point
         n = np.cross(b[hit] - a[hit], c[hit] - a[hit])
-        ok = np.abs(n[:, axis]) > 1e-12
-        d = np.einsum("ij,ij->i", n, a[hit] - pt)
-        out[k] = int(((d[ok] / n[ok, axis]) > 0).sum())
+        d = np.einsum("ij,ij->i", n, a[hit] - pt[hit])
+        ahead = (np.abs(n[:, axis]) > 1e-12) & (d * n[:, axis] > 0)
+        out += np.bincount(i[hit][ahead], minlength=len(points))
     return out
+
+
+def _may_hold(asks: np.ndarray, lo: np.ndarray, hi: np.ndarray, vol: np.ndarray) -> dict:
+    """piece j -> the pieces of `asks` that may be inside it: their box lies in its box, and it has
+    more volume. The pieces are grouped by width and sorted by where they start, so a scan with
+    thousands of specks doesn't compare each speck with every other one."""
+    eps = 1e-6
+    holders: dict[int, list] = {}
+    width = hi[:, 0] - lo[:, 0]
+    group = np.floor(np.log2(np.maximum(width, 1e-9))).astype(np.int64)
+    for g in np.unique(group):
+        members = np.flatnonzero(group == g)
+        members = members[np.argsort(lo[members, 0], kind="stable")]
+        starts = lo[members, 0]
+        first = np.searchsorted(starts, hi[asks, 0] - 2 * eps - width[members].max(), side="left")
+        end = np.searchsorted(starts, lo[asks, 0] + eps, side="right")
+        for i, number in _pairs(first, np.maximum(end - first, 0)):
+            i, j = asks[i], members[number]
+            ok = ((np.abs(vol[j]) > np.abs(vol[i])) & (lo[j] <= lo[i] + eps).all(axis=1)
+                  & (hi[j] >= hi[i] - eps).all(axis=1))
+            for a, b in zip(i[ok].tolist(), j[ok].tolist()):
+                holders.setdefault(b, []).append(a)
+    return holders
 
 
 def inside(points: np.ndarray, tris: np.ndarray) -> np.ndarray:
@@ -237,24 +311,20 @@ def mesh_report(vertices, faces, loose_max: float = LOOSE_DEFAULT) -> dict:
     small = (hi - lo).max(axis=1) <= loose_max
     asks = ((vol < 0) & ~open_piece) | small
     inside_piece = np.zeros(n_pieces, dtype=bool)
-    eps = 1e-6
-    holders = {}                                      # piece j -> the pieces that may be inside it
-    for i in (np.flatnonzero(asks) if n_pieces > 1 else ()):
-        others = (np.abs(vol) > abs(vol[i])) & (lo <= lo[i] + eps).all(axis=1) & (hi >= hi[i] - eps).all(axis=1)
-        others[i] = False
-        for j in np.flatnonzero(others):
-            holders.setdefault(int(j), []).append(int(i))
+    holders = _may_hold(np.flatnonzero(asks), lo, hi, vol) if n_pieces > 1 else {}
     if holders:
         best_face = np.zeros(n_pieces, dtype=np.int64)
         order = np.lexsort((area, piece))             # by piece, and in each its biggest face last
         by_piece = piece[order]
         last = np.r_[by_piece[1:] != by_piece[:-1], True]
         best_face[by_piece[last]] = order[last]
+        ends = np.flatnonzero(last) + 1               # where each piece's faces end in that order
+        starts = np.r_[0, ends[:-1]]
         centre = fv[best_face].mean(axis=1)           # a point of the piece: its biggest face's centre
         for j, members in holders.items():
             todo = [i for i in members if not inside_piece[i]]
             if todo:
-                inside_piece[todo] = inside(centre[todo], fv[piece == j])
+                inside_piece[todo] = inside(centre[todo], fv[order[starts[j]:ends[j]]])
     # A closed piece with a negative volume is inside out - unless it is a cavity in another piece.
     inside_out = (vol < 0) & ~open_piece & ~inside_piece
     report["inside_out"] = int(inside_out.sum())
@@ -286,6 +356,7 @@ def thin_faces(vertices, faces, width: float = NOZZLE_DEFAULT, progress: Optiona
     loc.SetDataSet(mesh)
     loc.BuildLocator()
     eps = max(1e-4, width * 1e-3)
+    width -= WIDTH_TOL
     t, sub, cell = reference(0.0), reference(0), reference(0)
     x, pc = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
     step = max(1, nf // 100)
@@ -310,10 +381,11 @@ def thin_faces(vertices, faces, width: float = NOZZLE_DEFAULT, progress: Optiona
 class _Signals(QObject):
     thin_done = Signal(int, object)        # token, list of masks per part (or None)
     thin_progress = Signal(int, float)
+    lean_done = Signal(int, object)        # token, list of _leaning() per part
     mesh_done = Signal(int, object)        # token, list of mesh reports per part
 
 
-BACKGROUND_FACES = 200_000      # a mesh check on more faces than this runs in the background
+BACKGROUND_FACES = 20_000       # a mesh check on more faces than this runs in the background
 
 
 def _polygon_offset_only_where_asked():
@@ -349,6 +421,8 @@ class PrintCheck:
         self.loose_max = LOOSE_DEFAULT
         self.reports: list = []              # mesh_report per part
         self.overhangs: list = []            # mask per part
+        self._lean: Optional[list] = None    # _leaning() per part: the same for every angle
+        self._overhangs_for = None           # the angle and floor they were made for
         self.thin: Optional[list] = None     # mask per part, None while not (yet) known
         self.thin_progress: Optional[float] = None
         self._token = 0
@@ -356,9 +430,14 @@ class PrintCheck:
         self._signals = _Signals()
         self._signals.thin_done.connect(self._thin_done)
         self._signals.thin_progress.connect(self._thin_step)
+        self._signals.lean_done.connect(self._lean_done)
         self._signals.mesh_done.connect(self._mesh_done)
         self.mesh_busy = False
         self._mesh_token = 0
+        self._angle_timer = QTimer(self._signals)
+        self._angle_timer.setSingleShot(True)
+        self._angle_timer.setInterval(200)
+        self._angle_timer.timeout.connect(lambda: self.analyse() if self.active else None)
         plotter.renderer.AddObserver("StartEvent", self._sync)
 
     # --- the model
@@ -369,6 +448,7 @@ class PrintCheck:
         self.mesh_busy = False
         self.parts = list(parts or [])
         self.reports, self.overhangs, self.thin, self.thin_progress = [], [], None, None
+        self._overhangs_for = self._lean = None
         self._remove_actors()
         if self.active:
             self.analyse()
@@ -384,11 +464,18 @@ class PrintCheck:
             self._changed()
 
     def analyse(self):
-        """Overhangs and the mesh check now (fast), thin walls in the background if wanted."""
+        """Overhangs and the mesh check now (in the background for a big model), thin walls in the
+        background if wanted."""
+        big = sum(len(p.faces) for p in self.parts) > BACKGROUND_FACES
+        if self._lean is None and not big:
+            self._lean = [_leaning(p.vertices, p.faces) for p in self.parts]
         floor = min((float(p.vertices[:, 2].min()) for p in self.parts if len(p.vertices)), default=0.0)
-        self.overhangs = [overhang_faces(p.vertices, p.faces, self.angle, floor) for p in self.parts]
+        key = (self.angle, floor)
+        if self._lean is not None and self._overhangs_for != key:    # (not when only a highlight is switched)
+            self.overhangs = [_over(down, top, self.angle, floor) for down, top in self._lean]
+            self._overhangs_for = key
         if len(self.reports) != len(self.parts) and not self.mesh_busy:
-            if sum(len(p.faces) for p in self.parts) <= BACKGROUND_FACES:
+            if not big:
                 self.reports = [mesh_report(p.vertices, p.faces, self.loose_max) for p in self.parts]
             else:
                 self._start_mesh()
@@ -399,7 +486,11 @@ class PrintCheck:
     # --- options
     def set_angle(self, deg: float):
         self.angle = float(deg)
-        if self.active:
+        if not self.active:
+            return
+        if sum(len(p.faces) for p in self.parts) > BACKGROUND_FACES:
+            self._angle_timer.start()        # a big model: once, when the field stops changing
+        else:
             self.analyse()
 
     def set_nozzle(self, mm: float):
@@ -456,14 +547,23 @@ class PrintCheck:
     def _start_mesh(self):
         self._mesh_token += 1
         token = self._mesh_token
-        parts = [(p.vertices.copy(), p.faces.copy()) for p in self.parts]
+        parts = [(p.vertices, p.faces) for p in self.parts]      # (nothing changes them while they are shown)
         self.mesh_busy = True
+        lean = self._lean
         loose_max = self.loose_max
 
         def work():
+            leaning = lean if lean is not None else [_leaning(v, f) for v, f in parts]
+            self._signals.lean_done.emit(token, leaning)
             self._signals.mesh_done.emit(token, [mesh_report(v, f, loose_max) for v, f in parts])
 
         threading.Thread(target=work, daemon=True).start()
+
+    def _lean_done(self, token: int, lean):
+        if token == self._mesh_token and self._lean is None:
+            self._lean = lean
+            if self.active:
+                self.analyse()
 
     def _mesh_done(self, token: int, reports):
         if token != self._mesh_token:
@@ -503,6 +603,8 @@ class PrintCheck:
         if self.mesh_busy:                   # not known yet
             for k in MESH_KINDS:
                 c[k] = None
+            if self._lean is None:
+                c["overhang"] = None
         return c
 
     # --- drawing

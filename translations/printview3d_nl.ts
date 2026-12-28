@@ -1361,6 +1361,11 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>The visible objects in this document are links to other files. PrintView3D opens only this file: open the linked files themselves to see them.</source>
+        <translation type="unfinished">De zichtbare objecten in dit document zijn koppelingen naar andere bestanden. PrintView3D opent alleen dit bestand: open de gekoppelde bestanden zelf om ze te zien.</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>FreeCAD could not convert this file: {error}</source>
         <translation>FreeCAD kon dit bestand niet omzetten: {error}</translation>
     </message>
@@ -1847,6 +1852,11 @@
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>PNG image</source>
         <translation>PNG-afbeelding</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Could not save the screenshot</source>
+        <translation type="unfinished">Kon de schermafbeelding niet opslaan</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>

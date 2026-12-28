@@ -51,6 +51,22 @@ def too_old(minimum):
     return have < list(minimum)
 
 
+def parent_placement(obj):
+    """Where the container (Part, Assembly) of an object lies, or None without one."""
+    parent = obj.getParentGeoFeatureGroup() if hasattr(obj, "getParentGeoFeatureGroup") else None
+    return parent.getGlobalPlacement() if hasattr(parent, "getGlobalPlacement") else None
+
+
+def link_shape(obj):
+    """What a link shows: the shape of the object it points to, where the link lies."""
+    import Part
+    shape = Part.getShape(obj)
+    place = parent_placement(obj)
+    if place is not None:
+        shape.Placement = place.multiply(shape.Placement)
+    return shape
+
+
 def convert_fcstd(job):
     import FreeCAD
     doc = FreeCAD.openDocument(job["file"])
@@ -61,6 +77,15 @@ def convert_fcstd(job):
         try:
             if obj.isDerivedFrom("Mesh::Feature"):
                 mesh = obj.Mesh.copy()
+                place = parent_placement(obj)
+                if place is not None:
+                    mesh.transform(place.toMatrix())
+            elif getattr(obj, "TypeId", "") == "App::Link":
+                shape = link_shape(obj)
+                if not shape.Faces:
+                    result["errors"].append("%s: this link has no solid shape" % name)
+                    continue
+                mesh = to_mesh(shape)
             else:
                 shape = obj.Shape.copy()
                 if hasattr(obj, "getGlobalPlacement"):

@@ -57,6 +57,68 @@ def _fan(polys: list[list[int]]) -> np.ndarray:
     return np.array(tris, dtype=np.int64).reshape(-1, 3)
 
 
+MAX_EAR_WORK = 20_000_000            # corners squared, over all notched polygons of a file
+
+
+def _triangulate(polys: list, vertices: np.ndarray) -> np.ndarray:
+    """Polygons -> triangles, len(polygon) - 2 for each, in order. A fan is right for nearly all of
+    them; in one with a notch, some of the fan's triangles cover the notch and face the other way.
+    Those polygons are cut up ear by ear."""
+    polys = [p for p in polys if len(p) >= 3]
+    tris = _fan(polys)
+    if len(tris) == len(polys) or tris.min() < 0 or tris.max() >= len(vertices):
+        return tris                                     # only triangles (or damaged: the caller says so)
+    v = np.asarray(vertices, dtype=np.float64)
+    counts = np.array([len(p) - 2 for p in polys])
+    owner = np.repeat(np.arange(len(polys)), counts)
+    with np.errstate(all="ignore"):
+        a = v[tris[:, 0]]
+        n = np.cross(v[tris[:, 1]] - a, v[tris[:, 2]] - a)
+        whole = np.stack([np.bincount(owner, weights=n[:, k], minlength=len(polys)) for k in range(3)], axis=1)
+        size = np.einsum("ij,ij->i", whole, whole)
+        wrong = np.einsum("ij,ij->i", n, whole[owner]) < -1e-6 * size[owner]
+    first = np.cumsum(counts) - counts
+    work = 0
+    for i in np.unique(owner[wrong]):
+        work += len(polys[i]) ** 2
+        if work > MAX_EAR_WORK:
+            break
+        ears = _cut_ears(v[polys[i]], whole[i])
+        tris[first[i]: first[i] + counts[i]] = np.asarray(polys[i], dtype=np.int64)[ears]
+    return tris
+
+
+def _cut_ears(points: np.ndarray, normal: np.ndarray) -> np.ndarray:
+    """One polygon with notches -> triangles (corner numbers), seen along its normal."""
+    axis = int(np.argmax(np.abs(normal)))
+    p = np.delete(points, axis, axis=1)
+    if (normal[axis] < 0) != (axis == 1):               # make it run anticlockwise
+        p = p * (-1.0, 1.0)
+
+    def turn(a, b, c):
+        return (b[..., 0] - a[..., 0]) * (c[..., 1] - a[..., 1]) - (b[..., 1] - a[..., 1]) * (c[..., 0] - a[..., 0])
+
+    left, out, k = list(range(len(p))), [], 0
+    tried = 0
+    while len(left) > 3 and tried < len(left):
+        k %= len(left)
+        i, j, m = left[k - 1], left[k], left[(k + 1) % len(left)]
+        ear = turn(p[i], p[j], p[m]) > 0
+        if ear:
+            others = p[[q for q in left if q not in (i, j, m)]]
+            ear = not ((turn(p[i], p[j], others) >= 0) & (turn(p[j], p[m], others) >= 0)
+                       & (turn(p[m], p[i], others) >= 0)).any()
+        if ear:
+            out.append((i, j, m))
+            left.pop(k)
+            tried = 0
+        else:
+            k += 1
+            tried += 1
+    out += [(left[0], left[q], left[q + 1]) for q in range(1, len(left) - 1)]     # (or no ear left: a fan)
+    return np.array(out, dtype=np.int64)
+
+
 def _compact(vertices: np.ndarray, faces: np.ndarray, vcolors=None):
     """Keep only the vertices the faces use (parts share one vertex list in OBJ/glTF)."""
     used, inverse = np.unique(faces.ravel(), return_inverse=True)
@@ -163,6 +225,8 @@ def load_obj(path: str, progress: Progress = None) -> ModelData:
     with open(path, "rb") as f:
         data = f.read()
     text = data.decode("utf-8", errors="replace")
+    if "\\" in text:                                    # a line that goes on below ends in a backslash
+        text = re.sub(r"\\[ \t]*\r?\n", " ", text)
     folder = os.path.dirname(os.path.abspath(path))
 
     verts: list[list[float]] = []
@@ -236,12 +300,8 @@ def load_obj(path: str, progress: Progress = None) -> ModelData:
         if not p["polys"]:
             continue
         # triangulate, keeping each triangle's material
-        tris, mats = [], []
-        for poly, mat in zip(p["polys"], p["mats"]):
-            for k in range(1, len(poly) - 1):
-                tris.append((poly[0], poly[k], poly[k + 1]))
-                mats.append(mat)
-        F = np.array(tris, dtype=np.int64)
+        mats = [mat for poly, mat in zip(p["polys"], p["mats"]) for _ in range(len(poly) - 2)]
+        F = _triangulate(p["polys"], V)
         if F.min() < 0 or F.max() >= len(V):
             raise ValueError("This OBJ file refers to vertices that do not exist.")
         v, f, vc = _compact(V, F, VC)
@@ -378,7 +438,7 @@ def load_ply(path: str, progress: Progress = None) -> ModelData:
         F = polys.astype(np.int64)
         tri_owner = np.arange(len(F))
     else:
-        F = _fan(polys)
+        F = _triangulate(polys, V)
         tri_owner = np.repeat(np.arange(len(polys)), [max(0, len(p) - 2) for p in polys])
     if len(F) and (F.min() < 0 or F.max() >= len(V)):
         raise ValueError("This PLY file refers to vertices that do not exist.")
@@ -493,7 +553,7 @@ def load_off(path: str, progress: Progress = None) -> ModelData:
             raise ValueError("This OFF file is damaged: a face does not have the points it promises.")
         extra = t[1 + k:]
         fcols.append([float(x) for x in extra[:3]] if len(extra) >= 3 else None)
-    F = _fan([p for p in polys if len(p) >= 3])
+    F = _triangulate(polys, V)
     if len(F) and (F.min() < 0 or F.max() >= len(V)):
         raise ValueError("This OFF file refers to vertices that do not exist.")
 

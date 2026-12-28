@@ -123,10 +123,18 @@ def slicer_name(slicer_id: str, custom_name: str = "") -> str:
 # --------------------------------------------------------------------------
 # Detection
 # --------------------------------------------------------------------------
+# Numbers in a file name that are not the slicer's version: the system it was built for.
+_NOT_VERSION = re.compile(r"(?<![A-Za-z])(?:ubuntu|debian|fedora|macos|windows|win|glibc|gtk|webkit2?gtk|x86|x|amd|arm|aarch)[-_ ]?"
+                          r"\d+(?:\.\d+)*", re.I)
+
+
 def _version_key(path: str):
-    # Version numbers appear in folder names (Windows) or file names (AppImages).
-    nums = re.findall(r"\d+", path)
-    return ([int(n) for n in nums[-4:]], os.path.getmtime(path) if os.path.exists(path) else 0)
+    # Version numbers appear in folder names (Windows) or file names (AppImages): the last 2.8.0 in
+    # the path. Without one, the last short number (longer ones are build dates).
+    text = _NOT_VERSION.sub(" ", path)
+    versions = re.findall(r"(?<![\d.])\d{1,4}(?:\.\d{1,4}){1,3}(?!\d)", text)
+    nums = versions[-1].split(".") if versions else re.findall(r"(?<!\d)\d{1,3}(?!\d)", text)[-1:]
+    return ([int(n) for n in nums], os.path.getmtime(path) if os.path.exists(path) else 0)
 
 
 def _usable(path: str) -> bool:

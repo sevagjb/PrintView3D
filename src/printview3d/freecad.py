@@ -18,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from typing import Optional
 
@@ -139,8 +140,56 @@ def cache_dir() -> str:
 
 def _job_dir(path: str, names: list[str], kind: str = "fcstd") -> str:
     st = os.stat(path)
-    key = f"{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}|{','.join(names)}|{kind}|2"
+    key = f"{os.path.abspath(path)}|{st.st_size}|{st.st_mtime_ns}|{','.join(names)}|{kind}|3"
     return os.path.join(cache_dir(), hashlib.sha1(key.encode("utf-8")).hexdigest()[:16])
+
+
+MAX_CACHE_BYTES = 2 * 1024 ** 3      # converted files kept, so a file opens fast the next time
+_DAY = 24 * 3600
+
+
+def clean_cache(keep: str = "", now: Optional[float] = None) -> None:
+    """Remove converted files not used for 30 days, then the oldest while they take more than
+    MAX_CACHE_BYTES together; and the STLs made for a slicer after a week. What was used in the last
+    day stays: another window or a slicer may still be reading it."""
+    now = time.time() if now is None else now
+
+    def entries(folder: str) -> list[tuple[float, int, str]]:
+        """(last used, bytes, path) of what is in a folder, oldest first."""
+        out = []
+        try:
+            found = list(os.scandir(folder))
+        except OSError:
+            return out
+        for e in found:
+            try:
+                inside = os.scandir(e.path) if e.is_dir(follow_symlinks=False) else [e]
+                out.append((e.stat(follow_symlinks=False).st_mtime,
+                            sum(f.stat(follow_symlinks=False).st_size for f in inside), e.path))
+            except OSError:
+                pass
+        return sorted(out)
+
+    def remove(path: str) -> None:
+        if os.path.isdir(path) and not os.path.islink(path):
+            shutil.rmtree(path, ignore_errors=True)
+        else:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+    jobs = entries(cache_dir())
+    total = sum(size for _, size, _ in jobs)
+    for used, size, path in jobs:
+        if path == keep or now - used < _DAY:
+            continue
+        if now - used > 30 * _DAY or total > MAX_CACHE_BYTES:
+            remove(path)
+            total -= size
+    for used, _, path in entries(os.path.join(os.path.dirname(cache_dir()), "to-slicer")):
+        if path != keep and now - used > 7 * _DAY:
+            remove(path)
 
 
 def _script_path() -> str:
@@ -222,6 +271,11 @@ def convert(install: FreeCADInstall, path: str, names: list[str], kind: str = "f
             raise FreeCADError("FreeCAD did not convert the file.")
     with open(result_file, encoding="utf-8") as f:
         result = json.load(f)
+    try:
+        os.utime(out)                                 # "last used", for clean_cache
+    except OSError:
+        pass
+    clean_cache(out)
     if result.get("too_old"):
         shutil.rmtree(out, ignore_errors=True)        # try again after FreeCAD is updated
         raise FreeCADTooOld(result.get("version", ""))
@@ -257,7 +311,7 @@ def load_fcstd(path: str, progress=None, install: Optional[FreeCADInstall] = Non
         progress(0.1)
     if install is None or not shown:
         if not shown:
-            m.freecad["status"] = "nothing_visible"
+            m.freecad["status"] = "links_outside" if doc.links_outside() else "nothing_visible"
         return m
     names = [o.name for o in shown]
     if not trusted and needs_question(path, names):

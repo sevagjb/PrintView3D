@@ -39,7 +39,7 @@ from ..settings import EXPORT_MODES, Settings
 from .labels import feature_label, meta_label, meta_value, plate_mode_label
 from . import keys, theme, toolbar_prefs as tp, update_ui
 from .. import updates as up
-from .export_stl import ExportStlDialog
+from .export_stl import ExportStlDialog, printable_parts
 from .scene import PLATE_MODES, Scene
 from .settings_dialog import SettingsDialog, default_screenshot_folder
 from . import send_dialog as sd
@@ -339,10 +339,18 @@ class _RecentPreview(QFrame):
         self.adjustSize()
 
 
+class _Superseded(Exception):
+    """Another file was opened while this one was being read: stop reading it."""
+
+
 class _LoadSignals(QObject):
     progress = Signal(int, float)
     done = Signal(int, object)
     failed = Signal(int, str)
+
+
+class _RecentSignals(QObject):
+    answered = Signal(object)       # {path: whether the file is there}
 
 
 class _ExportSignals(QObject):
@@ -669,6 +677,7 @@ class MainWindow(QMainWindow):
         self._slicer_choice: Optional[tuple] = None
         self.folder: Optional[dict] = None          # Open folder: {"path", "files"}
         self._folder_index = 0
+        self._leave_folder = False                  # the file being opened is not one of its files
         units.set_unit(self.settings.get("units", "mm"))       # before any length is shown
         self.current_path: Optional[str] = None
         self.current_kind = ""
@@ -679,6 +688,7 @@ class MainWindow(QMainWindow):
         self._plate_next = ("", 0)                  # (file, plate) to show when that file is opened again
         self.showing_embedded = False
         self._embedded_member = ""
+        self._sliced_plates: list[str] = []         # the plates of a 3MF with only sliced G-code
         self._file_size_mb = 0.0
         self._load_token = 0
         # ZIP files: what is inside, which entry is shown (-1 = Show all), and for Show all
@@ -706,6 +716,9 @@ class MainWindow(QMainWindow):
         self._signals.progress.connect(self._on_progress)
         self._signals.done.connect(self._on_loaded)
         self._signals.failed.connect(self._on_failed)
+        self._recent_answers: dict[str, bool] = {}
+        self._recent_signals = _RecentSignals()
+        self._recent_signals.answered.connect(self._on_recent_answers)
         self._export_signals = _ExportSignals()
         self._export_signals.done.connect(self._on_export_read)
         self._export_signals.failed.connect(self._on_export_failed)
@@ -2285,16 +2298,7 @@ class MainWindow(QMainWindow):
         self.progress.show()
         self.slicer_btn.setEnabled(False)
 
-        def work():
-            try:
-                c = za.open_archive(path, lambda f: self._signals.progress.emit(token, f))
-                self._signals.done.emit(token, ("__zip__", c))
-            except za.ArchiveError as e:
-                self._signals.failed.emit(token, str(e))
-            except Exception as e:  # noqa: BLE001 - show any error to the user
-                self._signals.failed.emit(token, f"{type(e).__name__}: {e}")
-
-        threading.Thread(target=work, daemon=True).start()
+        self._in_background(token, lambda step: ("__zip__", za.open_archive(path, step)))
 
     def _on_archive_ready(self, contents: za.ZipContents, sync: bool = False):
         self.progress.hide()
@@ -2325,11 +2329,11 @@ class MainWindow(QMainWindow):
         self._load_token += 1
         token = self._load_token
 
-        def build():
+        def build(step=None):
             models, index = [], []
             for k, (i, e) in enumerate(todo):
-                m = load_file(e.path, lambda f, k=k: self._signals.progress.emit(token, (k + f) / len(todo)))
-                if m.parts:
+                m = load_file(e.path, step and (lambda f, k=k: step((k + f) / len(todo))))
+                if getattr(m, "parts", None):               # (a 3MF can turn out to be only G-code)
                     models.append((e.name, m))
                     index.append(i)
             merged, owner = za.arrange(models)
@@ -2342,14 +2346,7 @@ class MainWindow(QMainWindow):
         self.progress.setValue(0)
         self.progress.show()
         self.slicer_btn.setEnabled(False)
-
-        def work():
-            try:
-                self._signals.done.emit(token, build())
-            except Exception as e:  # noqa: BLE001
-                self._signals.failed.emit(token, f"{type(e).__name__}: {e}")
-
-        threading.Thread(target=work, daemon=True).start()
+        self._in_background(token, build)
 
     def _toggle_show_all(self):
         if self.current_kind == "zip":
@@ -2502,7 +2499,7 @@ class MainWindow(QMainWindow):
                 if e.kind in ("stl", "obj") or (e.kind == "3mf" and not as_stl_3mf):
                     files.append(e.path)
                 elif e.kind == "3mf":                   # printable objects only, as one STL
-                    files.append(fc.export_stl(read_3mf_for_export(e.path), sd.stl_path(e.path)))
+                    files.append(fc.export_stl(printable_parts(read_3mf_for_export(e.path)), sd.stl_path(e.path)))
                 else:                                   # PLY, OFF, glTF
                     files.append(fc.export_stl(load_file(e.path).parts, sd.stl_path(e.path)))
         finally:
@@ -2672,11 +2669,24 @@ class MainWindow(QMainWindow):
         self.slicer_btn.setEnabled(False)
         trusted = trusted or not self.settings.get("cad_ask", True)
 
+        freecad_path = self.settings.get("freecad_path", "")
+        self._in_background(token, lambda step: (path, kind, load_file(path, step, freecad_path, trusted)))
+
+    def _in_background(self, token: int, job):
+        """Run job(progress) in a thread and show what it gives. When another file is opened
+        meanwhile, the next progress report ends the job: only the newest file is read on."""
+        def step(frac: float):
+            if token != self._load_token:
+                raise _Superseded
+            self._signals.progress.emit(token, frac)
+
         def work():
             try:
-                result = load_file(path, lambda f: self._signals.progress.emit(token, f),
-                                   self.settings.get("freecad_path", ""), trusted)
-                self._signals.done.emit(token, (path, kind, result))
+                self._signals.done.emit(token, job(step))
+            except _Superseded:
+                pass
+            except za.ArchiveError as e:
+                self._signals.failed.emit(token, str(e))
             except Exception as e:  # noqa: BLE001 - show any error to the user
                 self._signals.failed.emit(token, f"{type(e).__name__}: {e}")
 
@@ -2684,11 +2694,10 @@ class MainWindow(QMainWindow):
 
     def _keep_folder(self, path: str, _zip):
         """A file of the open folder (or of a ZIP in it) keeps the folder list; another file
-        closes it."""
-        if _zip is not None or getattr(self, "_folder_loading", False):
+        closes it once it is open (a file that can't be opened leaves everything as it is)."""
+        if _zip is not None:
             return
-        if not self._folder_of(path):
-            self.folder = None
+        self._leave_folder = not getattr(self, "_folder_loading", False) and not self._folder_of(path)
 
     def load_sync(self, path: str, _zip: Optional[za.ZipContents] = None, _zip_index: int = 0):
         """Load without a worker thread (used for --screenshot)."""
@@ -2732,6 +2741,10 @@ class MainWindow(QMainWindow):
             path, kind = contents.path, "zip"
         else:
             path, kind, data = payload
+            if path.lower().endswith(".3mf"):           # what is in it counts, not its name
+                kind = "gcode" if isinstance(data, GcodeData) else "3mf"
+        if self._leave_folder:
+            self.folder, self._leave_folder = None, False
         self.zip, self._zip_index = self._pending_zip
         if self.zip is None:
             self._zip_owner = []
@@ -2756,8 +2769,10 @@ class MainWindow(QMainWindow):
         self._clear_view()
         self.project, self._plate = None, 0
         again, self._plate_next = self._plate_next, ("", 0)
+        self._sliced_plates = data.sliced_plates if isinstance(data, GcodeData) else []
         if isinstance(data, GcodeData):
             self.model = None
+            self._embedded_member = data.sliced_plate
             self._show_gcode(data)
         else:
             if len(data.used_plates()) > 1:
@@ -3013,6 +3028,9 @@ class MainWindow(QMainWindow):
                       "in 3D.").format(version=info.get("version", "?"), needed=fc.safe_version())
         if status == "nothing_visible":
             return tr("Nothing is visible in this document: all objects are hidden in FreeCAD.")
+        if status == "links_outside":
+            return tr("The visible objects in this document are links to other files. PrintView3D opens only "
+                      "this file: open the linked files themselves to see them.")
         if status == "failed":
             return tr("FreeCAD could not convert this file: {error}").format(error=info.get("error", ""))
         return tr("FreeCAD was not found, so only the preview picture is shown. "
@@ -3106,21 +3124,13 @@ class MainWindow(QMainWindow):
         self.progress.setValue(0)
         self.progress.show()
         self._load_token += 1
-        token = self._load_token
-
-        def work():
-            try:
-                text = read_embedded_gcode(path, member)
-                g = parse_gcode_text(text, lambda f: self._signals.progress.emit(token, f))
-                self._signals.done.emit(token, ("__embedded__", member, g))
-            except Exception as e:  # noqa: BLE001
-                self._signals.failed.emit(token, f"{type(e).__name__}: {e}")
-
-        threading.Thread(target=work, daemon=True).start()
+        self._in_background(self._load_token, lambda step: (
+            "__embedded__", member, parse_gcode_text(read_embedded_gcode(path, member), step)))
 
     def _on_embedded_loaded(self, token: int, payload):
         _, member, g = payload
         self.progress.hide()
+        self.slicer_btn.setEnabled(True)            # (another file may have been loading when it was asked for)
         self.showing_embedded = True
         self._embedded_member = member
         self._plate_next = (self.current_path, self._plate)     # for Back to 3D model
@@ -3173,7 +3183,15 @@ class MainWindow(QMainWindow):
             if key in g.meta:
                 self._add_detail(meta_label(key), meta_value(g.meta[key]))
 
-        if self.showing_embedded:
+        if len(self._sliced_plates) > 1:            # a sliced 3MF without objects: its other plates
+            self.embedded_box.setTitle(tr("Sliced plates"))
+            for member in self._sliced_plates:
+                b = QPushButton(tr("Show toolpaths — {plate}").format(plate=_plate_name(member)))
+                b.setEnabled(member != self._embedded_member)
+                b.clicked.connect(lambda _=False, mem=member: self._show_embedded(mem))
+                self.embedded_layout.addWidget(b)
+            self.embedded_box.show()
+        elif self.showing_embedded and not self._sliced_plates:
             self.embedded_box.setTitle(tr("Project"))
             back = QPushButton(tr("Back to 3D model"))
             back.clicked.connect(lambda: self.load(self.current_path))
@@ -4138,10 +4156,10 @@ class MainWindow(QMainWindow):
             return
         mode = getattr(self, "_export_mode", "dialog")
         if mode == "combined":
-            self._save_combined_stl(parts)
+            self._save_combined_stl(printable_parts(parts))
             return
         if mode == "per_object":
-            self._save_stl_per_object(parts)
+            self._save_stl_per_object(printable_parts(parts))
             return
         dlg = ExportStlDialog(parts, self)
         if dlg.exec() != ExportStlDialog.Accepted:
@@ -4212,8 +4230,13 @@ class MainWindow(QMainWindow):
             cube_on = self.view_cube.visible
             self.view_cube.set_visible(False)
             self.clip_handles.set_visible(False)        # nor the knobs of the cuts
+            if not path.lower().endswith((".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff")):
+                path += ".png"
             try:
                 self.plotter.screenshot(path)
+            except (OSError, ValueError) as e:
+                message_box(self, QMessageBox.Critical, tr("Could not save the screenshot"), str(e))
+                return
             finally:
                 self.view_cube.set_visible(cube_on)
                 self.clip_handles.set_visible(True)
@@ -4447,7 +4470,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, "recent_preview"):
             self.recent_preview.hide()
         self._clear_layout(self.welcome_recent)
-        recent = [p for p in self.settings.get("recent_files", []) if os.path.isfile(p)]
+        recent = self._existing(self.settings.get("recent_files", []))
         if not recent:
             a = self.recent_menu.addAction(tr("No recent files"))
             a.setEnabled(False)
@@ -4468,6 +4491,34 @@ class MainWindow(QMainWindow):
         if recent:
             self.recent_menu.addSeparator()
             self.recent_menu.addAction(tr("Clear list"), self._clear_recent)
+
+    def _existing(self, paths: list) -> list:
+        """The files that are still there. A file on a network drive that is switched off can take
+        half a minute to answer, so they are looked at in the background: one that has not answered
+        in a moment stays in the list, and the list is made again if it turns out to be gone."""
+        known, self._recent_answers = self._recent_answers, {}
+        ask = [p for p in paths if p not in known]
+        found: dict[str, bool] = {}
+        late = threading.Event()
+
+        def look():
+            for p in ask:
+                found[p] = os.path.isfile(p)
+            if late.is_set():
+                self._recent_signals.answered.emit(dict(found))
+
+        t = threading.Thread(target=look, daemon=True)
+        t.start()
+        t.join(0.2)
+        if t.is_alive():
+            late.set()
+        return [p for p in paths if {**found, **known}.get(p, True)]
+
+    def _on_recent_answers(self, answers: dict):
+        """The late answers of _existing: take the files that are gone out of the list."""
+        if not all(answers.values()):
+            self._recent_answers = answers          # used once, so a slow drive isn't asked again now
+            self._refresh_recent_menu()
 
     def _recent_hover(self, path: Optional[str]):
         """The mouse is over a recent file on the start page (None: over none): show its preview

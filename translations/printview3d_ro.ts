@@ -1361,6 +1361,11 @@
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>The visible objects in this document are links to other files. PrintView3D opens only this file: open the linked files themselves to see them.</source>
+        <translation type="unfinished">Obiectele vizibile din acest document sunt legături către alte fișiere. PrintView3D deschide doar acest fișier: deschide chiar fișierele legate pentru a le vedea.</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>FreeCAD could not convert this file: {error}</source>
         <translation>FreeCAD nu a putut converti acest fișier: {error}</translation>
     </message>
@@ -1847,6 +1852,11 @@
         <location filename="../src/printview3d/ui/main_window.py"></location>
         <source>PNG image</source>
         <translation>Imagine PNG</translation>
+    </message>
+    <message>
+        <location filename="../src/printview3d/ui/main_window.py"></location>
+        <source>Could not save the screenshot</source>
+        <translation type="unfinished">Captura de ecran nu a putut fi salvată</translation>
     </message>
     <message>
         <location filename="../src/printview3d/ui/main_window.py"></location>
