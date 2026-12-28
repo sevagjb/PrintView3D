@@ -19,12 +19,15 @@ import math
 import re
 from array import array
 from dataclasses import dataclass, field
-from typing import Callable, Optional
+from typing import TYPE_CHECKING, Callable, Optional
 
 import numpy as np
 
 from . import bgcode
 from .limits import MAX_COORDINATE
+
+if TYPE_CHECKING:
+    from .mesh import ModelData
 
 # --------------------------------------------------------------------------
 # Feature types: (key, label shown in the UI, colour)
@@ -176,6 +179,7 @@ class GcodeData:
     # From a sliced 3MF (.gcode.3mf): the plates in it (names inside the ZIP) and which one this is.
     sliced_plates: list = field(default_factory=list)
     sliced_plate: str = ""
+    sliced_project: Optional[ModelData] = None     # shared defaults for switching plates
 
     @property
     def n_layers(self) -> int:

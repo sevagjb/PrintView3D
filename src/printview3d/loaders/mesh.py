@@ -636,13 +636,18 @@ def load_sliced_plate(path: str, project: ModelData, member: str = "",
     with SafeZip(path) as z:
         picture = re.sub(r"(?i)\.gcode$", ".png", member).lower()
         picture = next((n for n in z.namelist() if n.lower() == picture), None)
-        g.thumbnail = (_picture(z, picture) if picture else None) or g.thumbnail or project.thumbnail
+        g.thumbnail = (_picture(z, picture) if picture else None) or g.thumbnail
         for key, value in _slice_info(z).get(_plate_number(member), {}).items():
             g.meta.setdefault(key, value)
     g.bed = g.bed or project.bed
     for key, value in project.meta.items():
         g.meta.setdefault(key, value)
     g.sliced_plates, g.sliced_plate = list(project.embedded_gcode), member
+    if len(g.sliced_plates) > 1:
+        # Keep just the shared settings and member names for the next plate.
+        g.sliced_project = replace(project, plates=[], parts=[], thumbnail=None)
+    else:  # With several plates, the project preview can belong to a different plate.
+        g.thumbnail = g.thumbnail or project.thumbnail
     return g
 
 

@@ -63,10 +63,12 @@ def sliced_3mf(path, plates=(1,)):
                    json.dumps({"printable_area": ["0x0", "256x0", "256x256", "0x256"]}))
         info = ""
         for n in plates:
-            z.writestr(f"Metadata/plate_{n}.gcode", sliced(layers=n + 4))
+            # The time and weight are in slice_info.config, outside the G-code.
+            code = sliced(layers=n + 4).replace("; total estimated time: 24m 38s", "")
+            z.writestr(f"Metadata/plate_{n}.gcode", code)
             z.writestr(f"Metadata/plate_{n}.png", PNG + str(n).encode())
-            info += (f'<plate><metadata key="index" value="{n}"/><metadata key="prediction" value="1478"/>'
-                     '<metadata key="weight" value="11.72"/></plate>')
+            info += (f'<plate><metadata key="index" value="{n}"/><metadata key="prediction" value="{60 * n}"/>'
+                     f'<metadata key="weight" value="{10 + n}.72"/></plate>')
         z.writestr("Metadata/slice_info.config", f"<config>{info}</config>")
     return str(path)
 
@@ -387,8 +389,32 @@ def test_sliced_plates_in_the_window(window, tmp_path):
     buttons[1].click()
     w.wait(lambda: w.gcode is not None and w.gcode.n_layers == 6)
     assert w.slicer_btn.isEnabled()
+    assert w.gcode.thumbnail == PNG + b"2"
+    assert w.gcode.meta["Print time"] == "2m 0s"
+    assert w.gcode.meta["Filament (g)"] == "12.72"
+    assert w.gcode.bed == (0, 256, 0, 256)
+    w.embedded_layout.itemAt(0).widget().click()
+    w.wait(lambda: w.gcode is not None and w.gcode.n_layers == 5)
+    assert w.gcode.thumbnail == PNG + b"1"
+    assert w.gcode.meta["Print time"] == "1m 0s"
+    assert w.gcode.meta["Filament (g)"] == "11.72"
+    assert w.gcode.bed == (0, 256, 0, 256)
     w.load_sync(sliced_3mf(tmp_path / "one.3mf"))                 # one plate: nothing to choose
     assert w.current_kind == "gcode" and w.embedded_box.isHidden()
+
+
+@pytest.mark.parametrize("missing,other", [(1, 2), (2, 1)])
+def test_missing_details_are_not_copied_from_another_plate(window, tmp_path, missing, other):
+    path = sliced_3mf(tmp_path / "two.gcode.3mf", plates=(other,))
+    with zipfile.ZipFile(path, "a") as z:
+        z.writestr(f"Metadata/plate_{missing}.gcode", sliced(layers=7))
+    window.load_sync(path)
+    if missing == 2:
+        window.embedded_layout.itemAt(1).widget().click()
+        window.wait(lambda: window.gcode.n_layers == 7)
+    assert window.gcode.thumbnail is None
+    assert "Filament (g)" not in window.gcode.meta
+    assert window.gcode.meta["Print time"] == "24m 38s"
 
 
 def test_a_file_that_fails_leaves_the_folder(window, tmp_path):
