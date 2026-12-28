@@ -30,7 +30,7 @@ from .. import gpu
 from ..gpu import renderer_info
 from ..i18n import count, ltr, num, tr
 from ..loaders import (
-    FEATURES, GcodeData, ModelData, SEND_AS_STL, SUPPORTED_EXTENSIONS, file_kind, load_file,
+    FEATURES, GcodeData, ModelData, SEND_AS_STL, SUPPORTED_EXTENSIONS, file_kind, load_file, load_sliced_plate,
     parse_gcode_text, parts_on_plate, read_3mf_for_export, read_embedded_gcode, read_thumbnail, stl_file_names,
     write_binary_stl,
 )
@@ -688,7 +688,6 @@ class MainWindow(QMainWindow):
         self._plate_next = ("", 0)                  # (file, plate) to show when that file is opened again
         self.showing_embedded = False
         self._embedded_member = ""
-        self._sliced_plates: list[str] = []         # the plates of a 3MF with only sliced G-code
         self._file_size_mb = 0.0
         self._load_token = 0
         # ZIP files: what is inside, which entry is shown (-1 = Show all), and for Show all
@@ -2769,7 +2768,6 @@ class MainWindow(QMainWindow):
         self._clear_view()
         self.project, self._plate = None, 0
         again, self._plate_next = self._plate_next, ("", 0)
-        self._sliced_plates = data.sliced_plates if isinstance(data, GcodeData) else []
         if isinstance(data, GcodeData):
             self.model = None
             self._embedded_member = data.sliced_plate
@@ -3124,8 +3122,16 @@ class MainWindow(QMainWindow):
         self.progress.setValue(0)
         self.progress.show()
         self._load_token += 1
-        self._in_background(self._load_token, lambda step: (
-            "__embedded__", member, parse_gcode_text(read_embedded_gcode(path, member), step)))
+        project = self.gcode.sliced_project if self.gcode is not None else None
+
+        def read(step):
+            if project is not None:
+                g = load_sliced_plate(path, project, member, step)
+            else:  # Toolpaths opened from a 3D model
+                g = parse_gcode_text(read_embedded_gcode(path, member), step)
+            return "__embedded__", member, g
+
+        self._in_background(self._load_token, read)
 
     def _on_embedded_loaded(self, token: int, payload):
         _, member, g = payload
@@ -3183,15 +3189,15 @@ class MainWindow(QMainWindow):
             if key in g.meta:
                 self._add_detail(meta_label(key), meta_value(g.meta[key]))
 
-        if len(self._sliced_plates) > 1:            # a sliced 3MF without objects: its other plates
+        if len(g.sliced_plates) > 1:               # a sliced 3MF without objects: its other plates
             self.embedded_box.setTitle(tr("Sliced plates"))
-            for member in self._sliced_plates:
+            for member in g.sliced_plates:
                 b = QPushButton(tr("Show toolpaths — {plate}").format(plate=_plate_name(member)))
                 b.setEnabled(member != self._embedded_member)
                 b.clicked.connect(lambda _=False, mem=member: self._show_embedded(mem))
                 self.embedded_layout.addWidget(b)
             self.embedded_box.show()
-        elif self.showing_embedded and not self._sliced_plates:
+        elif self.showing_embedded and not g.sliced_plates:
             self.embedded_box.setTitle(tr("Project"))
             back = QPushButton(tr("Back to 3D model"))
             back.clicked.connect(lambda: self.load(self.current_path))
