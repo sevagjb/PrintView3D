@@ -214,8 +214,19 @@ def _layer_marker(text: str) -> str:
 
 def _words(args: list[str]) -> list[tuple[str, float]]:
     """The letters and numbers of a command: X10 Y20 -> [("X", 10.0), ("Y", 20.0)]."""
+    words = []
     try:
-        return [(a[0].upper(), float(a[1:])) for a in args]
+        for arg in args:
+            letter, number = arg[0], arg[1:]
+            # X10E2 (or x10e2) means X10 followed by E2. Keep accepting
+            # lowercase exponents after uppercase axes, as in X1e-3.
+            if "E" in number or ("e" in number and letter.islower()):
+                value, extrusion = number.upper().split("E")
+                words.append((letter.upper(), float(value)))
+                words.append(("E", float(extrusion)))
+            else:
+                words.append((letter.upper(), float(number)))
+        return words
     except ValueError:                          # "X10Y20", "X 10", or something that is no number
         return [(m[1].upper(), float(m[2])) for m in _WORD.finditer(" ".join(args))]
 

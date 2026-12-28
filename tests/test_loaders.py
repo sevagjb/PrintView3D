@@ -124,6 +124,24 @@ def test_relative_and_absolute_extrusion():
         assert len(t) - t.count(FEATURE_INDEX["travel"]) == 2
 
 
+@pytest.mark.parametrize("moves", [
+    "G1 X10 E2\nG1 X10 Y20 E-1",
+    "G1X10E2\nG1 X10 Y20E-1",
+    "g1 x10e+2\ng1 y20e-1",
+])
+def test_extrusion_after_a_coordinate_is_not_an_exponent(moves):
+    g = parse_gcode_text(f"M83\n;TYPE:Outer wall\n{moves}\n")
+    assert g.ends.tolist() == [[10, 0, 0], [10, 20, 0]]
+    assert g.types.tolist() == [FEATURE_INDEX["outer_wall"], FEATURE_INDEX["travel"]]
+    assert g.meta["Filament (mm)"] == "2 (calculated)"
+
+
+def test_compact_extrusion_keeps_exponents_on_other_axes():
+    g = parse_gcode_text("G1 X1e-3 Y10E2\n")
+    assert g.ends[0] == pytest.approx([0.001, 10, 0])
+    assert g.meta["Filament (mm)"] == "2 (calculated)"
+
+
 def test_z_based_layers_without_markers():
     txt = "M83\n" + "".join(f"G1 Z{z:.1f}\nG1 X0 Y0\nG1 X10 Y0 E1\n" for z in (0.2, 0.4, 0.6))
     g = parse_gcode_text(txt)
