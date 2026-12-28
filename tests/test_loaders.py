@@ -142,6 +142,27 @@ def test_compact_extrusion_keeps_exponents_on_other_axes():
     assert g.meta["Filament (mm)"] == "2 (calculated)"
 
 
+@pytest.mark.parametrize("move", [
+    "G1 X1E-05 Y10 E2",
+    "G1 X1E-05 Y10E2",
+    "g1 x1e-05 y10 e2",
+    "G1X1E-05Y10E2",
+    "G1 X0 Y1E+01 E2",
+])
+def test_small_numbers_with_a_capital_exponent_are_one_number(move):
+    g = parse_gcode_text(f"M83\n;TYPE:Outer wall\n{move}\n")
+    assert g.ends[0] == pytest.approx([0, 10, 0], abs=1e-4)
+    assert g.types.tolist() == [FEATURE_INDEX["outer_wall"]]
+    assert g.meta["Filament (mm)"] == "2 (calculated)"
+
+
+@pytest.mark.parametrize("e", ["E1E-05", "E1e-05", "E1.5E-10"])
+def test_a_tiny_extrusion_is_not_a_retraction(e):
+    g = parse_gcode_text(f"M83\n;TYPE:Outer wall\nG1 X10 E2\nG1 X20 {e}\n")
+    assert g.ends.tolist() == [[10, 0, 0], [20, 0, 0]]
+    assert g.meta["Filament (mm)"] == "2 (calculated)"
+
+
 def test_z_based_layers_without_markers():
     txt = "M83\n" + "".join(f"G1 Z{z:.1f}\nG1 X0 Y0\nG1 X10 Y0 E1\n" for z in (0.2, 0.4, 0.6))
     g = parse_gcode_text(txt)
