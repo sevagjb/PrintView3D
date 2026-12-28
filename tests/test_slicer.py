@@ -98,6 +98,18 @@ def test_custom_slicer(settings, tmp_path):
     assert sl.resolve(settings) == (sl.CUSTOM, "SuperSlicer", exe)
 
 
+def test_custom_slicer_mac_app(settings, tmp_path, monkeypatch):
+    bundle = tmp_path / "My Slicer.app"
+    bundle.mkdir()
+    settings.set("custom_slicer", {"name": "My Slicer", "path": str(bundle)})
+    monkeypatch.setattr(sl.sys, "platform", "darwin")
+    assert sl.resolve(settings, sl.CUSTOM) == (sl.CUSTOM, "My Slicer", str(bundle))
+    assert sl.launch_command(str(bundle), "part.stl") == ["open", "-a", str(bundle), os.path.abspath("part.stl")]
+
+    monkeypatch.setattr(sl.sys, "platform", "linux")
+    assert sl.resolve(settings, sl.CUSTOM)[2] is None
+
+
 def test_migrate_old_creality_path(settings, tmp_path):
     exe = _fake_exe(str(tmp_path), "CrealityPrint.exe")
     settings.set("slicer_path", exe)

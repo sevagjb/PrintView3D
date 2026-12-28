@@ -366,8 +366,9 @@ def _path_candidates(s: Slicer) -> list[str]:
     return out
 
 
-def _is_mac_app(p: str) -> bool:
-    return sys.platform == "darwin" and p.endswith(".app") and os.path.isdir(p)
+def is_slicer_program(path: str) -> bool:
+    """On macOS the program selected in the file dialog can be an .app folder."""
+    return os.path.isfile(path) or (sys.platform == "darwin" and path.endswith(".app") and os.path.isdir(path))
 
 
 def _mac_candidates(s: "Slicer", dirs: Optional[list] = None) -> list[str]:
@@ -390,7 +391,7 @@ def _mac_candidates(s: "Slicer", dirs: Optional[list] = None) -> list[str]:
 
 def find_slicer(slicer_id: str, manual_path: str = "") -> Optional[str]:
     """Full path of a known slicer, or None if it is not installed."""
-    if manual_path and (os.path.isfile(manual_path) or _is_mac_app(manual_path)):
+    if manual_path and is_slicer_program(manual_path):
         return manual_path
     s = BY_ID.get(slicer_id)
     if s is None:
@@ -399,7 +400,7 @@ def find_slicer(slicer_id: str, manual_path: str = "") -> Optional[str]:
     for p in (_registry_candidates(s) + _folder_candidates(s) + _linux_candidates(s) + _desktop_candidates(s)
               + _mac_candidates(s) + _path_candidates(s)):
         key = os.path.normcase(os.path.abspath(p))
-        if key not in seen and not in_drop_folder(p) and (os.path.isfile(p) or _is_mac_app(p)):
+        if key not in seen and not in_drop_folder(p) and is_slicer_program(p):
             seen.add(key)
             cands.append(p)
     if not cands:
@@ -457,7 +458,7 @@ def resolve(settings, slicer_id: Optional[str] = None,
 
     if sid == CUSTOM:
         p = custom.get("path", "")
-        return CUSTOM, slicer_name(CUSTOM, custom.get("name", "")), (p if os.path.isfile(p) else None)
+        return CUSTOM, slicer_name(CUSTOM, custom.get("name", "")), (p if is_slicer_program(p) else None)
     if sid in BY_ID:
         return sid, BY_ID[sid].name, find_slicer(sid, paths.get(sid, ""))
 

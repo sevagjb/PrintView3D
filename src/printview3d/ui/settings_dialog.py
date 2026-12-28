@@ -1379,7 +1379,7 @@ class SettingsDialog(QDialog):
         txt = self.slicer_edit.text().strip()
         if not txt:
             self.slicer_status.setText(tr("No program selected."))
-        elif not os.path.isfile(txt):
+        elif not sl.is_slicer_program(txt):
             self.slicer_status.setText("✖ " + tr("This file does not exist"))
         elif self._current_id != sl.CUSTOM and txt == self._installed.get(self._current_id):
             self.slicer_status.setText("✔ " + tr("Detected automatically"))
@@ -1441,7 +1441,7 @@ class SettingsDialog(QDialog):
         what was applied: it only takes back changes made since."""
         self._store_slicer_fields()
         sid = self._current_id
-        if sid == sl.CUSTOM and not os.path.isfile(self._custom.get("path", "")):
+        if sid == sl.CUSTOM and not sl.is_slicer_program(self._custom.get("path", "")):
             QMessageBox.warning(self, tr("Custom slicer"), tr("Select the program file of your slicer first."))
             return
         self.settings.set("slicer_id", sid)

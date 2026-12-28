@@ -3998,7 +3998,7 @@ class MainWindow(QMainWindow):
         self._update_slicer_button()
         custom = self.settings.get("custom_slicer") or {}
         entries = [(s.id, s.name) for s in sl.SLICERS if s.id in installed]
-        if os.path.isfile(custom.get("path", "")):
+        if sl.is_slicer_program(custom.get("path", "")):
             entries.append((sl.CUSTOM, self._slicer_name(sl.CUSTOM, sl.slicer_name(sl.CUSTOM, custom.get("name", "")))))
         freecad_file = self.current_kind == "freecad"
         step_file = self.current_kind == "step"
