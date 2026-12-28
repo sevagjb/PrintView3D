@@ -201,7 +201,10 @@ _LAYER_MARKERS = ("LAYER_CHANGE", "CHANGE_LAYER", "LAYER:")
 # knows line numbers ("N12 G1 X5"), leading zeros ("G01") and commands without spaces ("G1X5Y5").
 _COMMANDS = frozenset(("G0", "G1", "G2", "G3", "G20", "G21", "G28", "G90", "G91", "G92", "M82", "M83"))
 _COMMAND = re.compile(r"(?:[Nn]\d+\s*)?([GMgm])\s?0*(\d+)(?![\d.])(.*)")
-_WORD = re.compile(r"([A-Za-z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
+# Programs write small numbers as 1E-05: a sign and a zero first. No slicer writes an extrusion like that
+# (it would be E-5 or E-0.5), so this is one number and not X1 followed by E-5.
+_EXPONENT = re.compile(r"[Ee][-+]0\d+$")
+_WORD = re.compile(r"([A-Za-z])\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[Ee][-+]0\d+(?![\d.]))?)")
 
 
 def _layer_marker(text: str) -> str:
@@ -214,8 +217,21 @@ def _layer_marker(text: str) -> str:
 
 def _words(args: list[str]) -> list[tuple[str, float]]:
     """The letters and numbers of a command: X10 Y20 -> [("X", 10.0), ("Y", 20.0)]."""
+    words = []
     try:
-        return [(a[0].upper(), float(a[1:])) for a in args]
+        for arg in args:
+            letter, number = arg[0], arg[1:]
+            # X10E2 (or x10e2) means X10 followed by E2. Keep accepting
+            # lowercase exponents after uppercase axes, as in X1e-3, and
+            # exponents as programs write them, as in X1E-05 (see _EXPONENT).
+            if ("E" in number or ("e" in number and letter.islower())) and not (
+                    letter in "Ee" or _EXPONENT.search(number)):
+                value, extrusion = number.upper().split("E")
+                words.append((letter.upper(), float(value)))
+                words.append(("E", float(extrusion)))
+            else:
+                words.append((letter.upper(), float(number)))
+        return words
     except ValueError:                          # "X10Y20", "X 10", or something that is no number
         return [(m[1].upper(), float(m[2])) for m in _WORD.finditer(" ".join(args))]
 

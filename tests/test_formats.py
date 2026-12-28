@@ -102,6 +102,22 @@ def test_obj_groups_vertex_colors_and_no_mtl(tmp_path):
     assert all(len(x.vertices) == 3 for x in m.parts)               # each part keeps only its vertices
 
 
+def test_obj_inline_vertex_comments_are_not_colours(tmp_path):
+    p = tmp_path / "triangle.obj"
+    p.write_text("o Part #1\nv 0 0 0 # first corner\nv 2 0 0\nv 0 3 0\nf 1 2 3\n")
+    m = load_file(str(p))
+    assert m.parts[0].name == "Part #1"
+    assert size(m) == (2, 3, 0)
+    assert m.parts[0].vertex_colors is None
+
+
+def test_obj_inline_face_comments_are_not_indices(tmp_path):
+    p = tmp_path / "quad.obj"
+    p.write_text("v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n"
+                 "f -4 -3 -2 -1 # face 1\n")
+    assert load_file(str(p)).n_triangles == 2
+
+
 def test_obj_bad_index(tmp_path):
     p = tmp_path / "bad.obj"
     p.write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 9\n")
@@ -163,15 +179,15 @@ def _gltf(tmp_path, doc, buf, external=False, name="t.gltf"):
     return str(p)
 
 
-def _strip_doc(stride_pad=0, mode=5, color=False):
+def _strip_doc(stride_pad=0, mode=5, colors=None):
     """Two triangles as a strip, positions interleaved with padding (byteStride)."""
     pts = [(0, 0, 0), (0.01, 0, 0), (0, 0.01, 0), (0.01, 0.01, 0)]
     buf = b"".join(struct.pack("<fff", *pt) + b"\0" * stride_pad for pt in pts)
     acc = [{"bufferView": 0, "componentType": 5126, "count": 4, "type": "VEC3"}]
     views = [{"buffer": 0, "byteLength": len(buf), "byteStride": 12 + stride_pad}]
     attrs = {"POSITION": 0}
-    if color:
-        cols = bytes([255, 0, 0, 255] * 4)
+    if colors is not None:
+        cols = bytes(colors)
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(cols)})
         acc.append({"bufferView": 1, "componentType": 5121, "normalized": True, "count": 4, "type": "VEC4"})
         attrs["COLOR_0"] = 1
@@ -191,9 +207,27 @@ def test_gltf_strip_interleaved_external_bin(tmp_path):
 
 
 def test_gltf_normalized_vertex_colors(tmp_path):
-    doc, buf = _strip_doc(color=True)
+    doc, buf = _strip_doc(colors=[255, 0, 0, 255] * 4)
     p = load_file(_gltf(tmp_path, doc, buf)).parts[0]
     assert p.color == "#ff0000"
+
+
+@pytest.mark.parametrize("colors", [None, [255, 255, 255, 255] * 4])
+def test_gltf_near_black_stays_dark(tmp_path, colors):
+    doc, buf = _strip_doc(colors=colors)
+    doc["materials"] = [{"pbrMetallicRoughness": {"baseColorFactor": [0.0003, 0.0003, 0.0003, 1]}}]
+    doc["meshes"][0]["primitives"][0]["material"] = 0
+    part = load_file(_gltf(tmp_path, doc, buf)).parts[0]
+    assert part.color == "#010101"
+
+
+def test_gltf_vertex_colors_multiply_the_material_in_linear_space(tmp_path):
+    doc, buf = _strip_doc(colors=[51, 0, 0, 255, 0, 51, 0, 255, 0, 0, 51, 255, 51, 51, 51, 255])
+    doc["materials"] = [{"pbrMetallicRoughness": {"baseColorFactor": [0.2, 0.5, 1, 1]}}]
+    doc["meshes"][0]["primitives"][0]["material"] = 0
+    part = load_file(_gltf(tmp_path, doc, buf)).parts[0]
+    # 51/255 = 0.2. The last vertex is (0.04, 0.1, 0.2) before conversion to sRGB.
+    assert part.vertex_colors.tolist() == [[56, 0, 0], [0, 89, 0], [0, 0, 124], [56, 89, 124]]
 
 
 def test_gltf_missing_bin(tmp_path):

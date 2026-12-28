@@ -255,6 +255,9 @@ def load_obj(path: str, progress: Progress = None) -> ModelData:
         if not t:
             continue
         tag = t[0]
+        # Strip trailing comments from geometry only. Names such as "Part #1" can contain '#'.
+        if "#" in line and tag in ("v", "f"):
+            t = line.partition("#")[0].split()
         if tag == "v":
             try:
                 verts.append([float(t[1]), float(t[2]), float(t[3])])
@@ -699,14 +702,14 @@ class _Gltf:
             out = out.astype(np.float64) / float(np.iinfo(dt).max)
         return out
 
-    def material_rgb(self, i: Optional[int]) -> Optional[np.ndarray]:
+    def material_factor(self, i: Optional[int]) -> Optional[np.ndarray]:
         if i is None:
             return None
         m = self.doc.get("materials", [])[i]
         f = m.get("pbrMetallicRoughness", {}).get("baseColorFactor")
         if f is None:
             return None
-        return _linear_to_srgb(np.array(f[:3], dtype=np.float64)) * 255.0
+        return np.array(f[:3], dtype=np.float64)
 
 
 def _node_matrix(node: dict) -> np.ndarray:
@@ -797,7 +800,7 @@ def load_gltf(path: str, progress: Progress = None) -> ModelData:
         prims = meshes[mesh_i].get("primitives", [])
         placed.add(objects=max(1, len(prims)))
         any_vcolor = any("COLOR_0" in p.get("attributes", {}) for p in prims)
-        any_material = any(g.material_rgb(p.get("material")) is not None for p in prims)
+        any_material = any(g.material_factor(p.get("material")) is not None for p in prims)
         for prim in prims:
             attrs = prim.get("attributes", {})
             if "POSITION" not in attrs:
@@ -814,20 +817,22 @@ def load_gltf(path: str, progress: Progress = None) -> ModelData:
             world = pos @ mat[:3, :3].T + mat[:3, 3]
             if np.linalg.det(mat[:3, :3]) < 0:         # mirrored: keep the outside facing out
                 tris = tris[:, [0, 2, 1]]
-            mat_rgb = g.material_rgb(prim.get("material"))
-            # glTF: no material = white, multiplied by the vertex colours; without vertex
-            # colours such faces get a neutral grey next to coloured ones.
-            base = mat_rgb if mat_rgb is not None else np.array(_DEFAULT_RGB, dtype=np.float64)
-            if any_vcolor:
-                factor = mat_rgb if mat_rgb is not None else np.full(3, 255.0)
-                if "COLOR_0" in attrs:
-                    c = g.accessor(attrs["COLOR_0"]).astype(np.float64)[:, :3]
-                    c = _linear_to_srgb(c if c.max(initial=0) <= 1.0 else c / 255.0) * 255.0
-                    c = c * (factor / 255.0)
-                else:
-                    c = np.tile(factor, (len(pos), 1))
-                vcs.append(c)
-            fcs.append(np.tile(base, (len(tris), 1)))
+            # glTF multiplies colours in linear space. Keep sRGB in 0..1 until _to_u8:
+            # it would mistake very dark 0..255 colours for 0..1 and scale them again.
+            factor = g.material_factor(prim.get("material"))
+            if "COLOR_0" in attrs:
+                c = g.accessor(attrs["COLOR_0"]).astype(np.float64)[:, :3]
+                if c.max(initial=0) > 1.0:
+                    c /= 255.0
+                if factor is not None:
+                    c *= factor
+                vcs.append(_linear_to_srgb(c))
+            elif any_vcolor:
+                base = _linear_to_srgb(factor) if factor is not None else np.ones(3)
+                vcs.append(np.tile(base, (len(pos), 1)))
+            elif any_material:
+                base = _linear_to_srgb(factor) if factor is not None else np.array(_DEFAULT_RGB) / 255.0
+                fcs.append(np.tile(base, (len(tris), 1)))
             vs.append(world)
             fs.append(tris + offset)
             offset += len(pos)

@@ -677,7 +677,7 @@ class MainWindow(QMainWindow):
         self._slicer_choice: Optional[tuple] = None
         self.folder: Optional[dict] = None          # Open folder: {"path", "files"}
         self._folder_index = 0
-        self._leave_folder = False                  # the file being opened is not one of its files
+        self._folder_wanted = 0                     # a quick second ↓ continues from the requested row
         units.set_unit(self.settings.get("units", "mm"))       # before any length is shown
         self.current_path: Optional[str] = None
         self.current_kind = ""
@@ -2363,7 +2363,7 @@ class MainWindow(QMainWindow):
                 self._open_zip_entry(i)
             return
         if self.folder and len(self.folder["files"]) > 1 and self.gcode is None:
-            i = self._folder_index - delta
+            i = self._folder_wanted - delta
             if 0 <= i < len(self.folder["files"]):
                 self._open_folder_entry(i)
             return
@@ -2396,29 +2396,25 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, tr("No 3D files in this folder"),
                                     tr("This folder contains no files PrintView3D can open."))
             return
-        self.folder = {"path": os.path.abspath(path), "files": files}
-        self._open_folder_entry(0, sync)
+        folder = {"path": os.path.abspath(path), "files": files}
+        (self.load_sync if sync else self.load)(files[0], _folder=(folder, 0))
 
     def _open_folder_entry(self, i: int, sync: bool = False):
         if not self.folder or not 0 <= i < len(self.folder["files"]):
             return
-        self._folder_index = i
-        self._folder_loading = True
-        try:
-            (self.load_sync if sync else self.load)(self.folder["files"][i])
-        finally:
-            self._folder_loading = False
+        self._folder_wanted = i
+        # A click selects the row before itemClicked. Keep the file on screen selected until the new one opens.
+        self.folder_list.setCurrentRow(self._folder_index)
+        (self.load_sync if sync else self.load)(self.folder["files"][i], _folder=(self.folder, i))
 
-    def _folder_of(self, path: str) -> bool:
-        """Is `path` one of the open folder's files? (Then the folder stays; otherwise it goes.)"""
-        if not self.folder:
-            return False
-        norm = os.path.normcase(os.path.abspath(path))
-        for i, f in enumerate(self.folder["files"]):
-            if os.path.normcase(f) == norm:
-                self._folder_index = i
-                return True
-        return False
+    def _folder_of(self, path: str) -> tuple:
+        """Keep the list when a file in it is opened directly, e.g. from Recent."""
+        if self.folder:
+            norm = os.path.normcase(path)
+            for i, f in enumerate(self.folder["files"]):
+                if os.path.normcase(f) == norm:
+                    return self.folder, i
+        return None, 0
 
     def _fill_folder_box(self):
         self._clear_layout(self.folder_layout)
@@ -2643,9 +2639,8 @@ class MainWindow(QMainWindow):
             self.load(path)
 
     def load(self, path: str, _zip: Optional[za.ZipContents] = None, _zip_index: int = 0,
-             trusted: bool = False):
+             trusted: bool = False, _folder: Optional[tuple] = None):
         path = os.path.abspath(path)
-        self._keep_folder(path, _zip)
         if not os.path.isfile(path):
             message_box(self, QMessageBox.Warning, tr("File not found"),
                         tr("The file no longer exists:") + f"\n{path}")
@@ -2669,7 +2664,7 @@ class MainWindow(QMainWindow):
         trusted = trusted or not self.settings.get("cad_ask", True)
 
         freecad_path = self.settings.get("freecad_path", "")
-        self._in_background(token, lambda step: (path, kind, load_file(path, step, freecad_path, trusted)))
+        self._in_background(token, lambda step: (path, kind, load_file(path, step, freecad_path, trusted), _folder))
 
     def _in_background(self, token: int, job):
         """Run job(progress) in a thread and show what it gives. When another file is opened
@@ -2691,26 +2686,18 @@ class MainWindow(QMainWindow):
 
         threading.Thread(target=work, daemon=True).start()
 
-    def _keep_folder(self, path: str, _zip):
-        """A file of the open folder (or of a ZIP in it) keeps the folder list; another file
-        closes it once it is open (a file that can't be opened leaves everything as it is)."""
-        if _zip is not None:
-            return
-        self._leave_folder = not getattr(self, "_folder_loading", False) and not self._folder_of(path)
-
-    def load_sync(self, path: str, _zip: Optional[za.ZipContents] = None, _zip_index: int = 0):
+    def load_sync(self, path: str, _zip: Optional[za.ZipContents] = None, _zip_index: int = 0,
+                  _folder: Optional[tuple] = None):
         """Load without a worker thread (used for --screenshot)."""
         path = os.path.abspath(path)
-        self._keep_folder(path, _zip)
         if za.is_archive(path):
             self._load_token += 1
             self._on_archive_ready(za.open_archive(path), sync=True)
             return
         self._pending_zip = (_zip, _zip_index) if _zip is not None else self._zip_of(path)
         self._load_token += 1
-        self._on_loaded(self._load_token, (path, file_kind(path),
-                                           load_file(path, None, self.settings.get("freecad_path", ""),
-                                                     not self.settings.get("cad_ask", True))))
+        data = load_file(path, None, self.settings.get("freecad_path", ""), not self.settings.get("cad_ask", True))
+        self._on_loaded(self._load_token, (path, file_kind(path), data, _folder))
 
     def _on_progress(self, token: int, frac: float):
         if token == self._load_token:
@@ -2737,13 +2724,14 @@ class MainWindow(QMainWindow):
             contents, data, owner = payload[1], payload[2][0], payload[2][1]
             self._pending_zip = (contents, -1)
             self._zip_owner = owner
-            path, kind = contents.path, "zip"
+            path, kind, folder = contents.path, "zip", None
         else:
-            path, kind, data = payload
+            path, kind, data, folder = payload
             if path.lower().endswith(".3mf"):           # what is in it counts, not its name
                 kind = "gcode" if isinstance(data, GcodeData) else "3mf"
-        if self._leave_folder:
-            self.folder, self._leave_folder = None, False
+        # Only a successful load replaces the folder and row behind the visible list.
+        self.folder, self._folder_index = folder or self._folder_of(path)
+        self._folder_wanted = self._folder_index
         self.zip, self._zip_index = self._pending_zip
         if self.zip is None:
             self._zip_owner = []
