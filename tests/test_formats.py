@@ -102,6 +102,22 @@ def test_obj_groups_vertex_colors_and_no_mtl(tmp_path):
     assert all(len(x.vertices) == 3 for x in m.parts)               # each part keeps only its vertices
 
 
+def test_obj_inline_vertex_comments_are_not_colours(tmp_path):
+    p = tmp_path / "triangle.obj"
+    p.write_text("o Part #1\nv 0 0 0 # first corner\nv 2 0 0\nv 0 3 0\nf 1 2 3\n")
+    m = load_file(str(p))
+    assert m.parts[0].name == "Part #1"
+    assert size(m) == (2, 3, 0)
+    assert m.parts[0].vertex_colors is None
+
+
+def test_obj_inline_face_comments_are_not_indices(tmp_path):
+    p = tmp_path / "quad.obj"
+    p.write_text("v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n"
+                 "f -4 -3 -2 -1 # face 1\n")
+    assert load_file(str(p)).n_triangles == 2
+
+
 def test_obj_bad_index(tmp_path):
     p = tmp_path / "bad.obj"
     p.write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 9\n")
