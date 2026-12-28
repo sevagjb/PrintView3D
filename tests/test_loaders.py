@@ -88,6 +88,33 @@ def test_arcs_follow_circle():
     assert g.ends[ext][:, 1].max() == pytest.approx(10.0, abs=0.05)   # CCW goes through +Y
 
 
+@pytest.mark.parametrize("arc,direction", [("G2 I-10", -1), ("G3 X10 Y0 I-10 J0", 1)])
+def test_full_circle_with_omitted_or_repeated_endpoint(arc, direction):
+    g = parse_gcode_text(f"G1 X10 Y0 Z0.2\n;TYPE:Outer wall\n{arc} E2\n")
+    wall = g.ends[g.types == FEATURE_INDEX["outer_wall"]]
+    assert len(wall) > 0 and wall[0, 1] * direction > 0
+    assert wall[-1] == pytest.approx([10, 0, 0.2])
+    assert g.extrusion_bounds == pytest.approx((-10, 10, -10, 10, 0.2, 0.2), abs=0.05)
+    assert g.meta["Filament (mm)"] == "2 (calculated)"
+
+
+@pytest.mark.parametrize("arc", ["G3 I-10", "G3 X-10 I-10"])
+def test_rising_arc_does_not_add_a_layer_for_each_chord(arc):
+    g = parse_gcode_text(f"M83\nG1 X10 Z0.2 E1\n{arc} Z0.4 E1\nG1 X0 E1\n")
+    assert g.layer_z == pytest.approx([0.2, 0.4])
+    assert g.layer_end.tolist() == [1, g.n_segments]
+    assert np.all(g.types != FEATURE_INDEX["travel"])
+    assert np.all(np.diff(g.ends[:-1, 2]) > 0)
+
+
+def test_small_travel_circle_and_stationary_moves():
+    g = parse_gcode_text("G1 E1\nG2 I0 J0 E2\nG3 J0.2\n")
+    assert g.n_segments >= 4
+    assert g.ends[:, 0].min() < 0 < g.ends[:, 0].max()
+    assert g.feature_counts == {"travel": g.n_segments}
+    assert g.extrusion_bounds is None
+
+
 def test_relative_and_absolute_extrusion():
     absolute = parse_gcode_text("M82\nG92 E0\nG1 X0 Y0 Z0.2\nG1 X10 E1\nG1 X20 E2\nG1 X30 E2\n")
     relative = parse_gcode_text("M83\nG1 X0 Y0 Z0.2\nG1 X10 E1\nG1 X20 E1\nG1 X30 E0\n")
