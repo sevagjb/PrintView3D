@@ -435,6 +435,51 @@ def test_a_file_that_fails_leaves_the_folder(window, tmp_path):
     assert w.folder is None and w.folder_box.isHidden()
 
 
+def test_failed_folder_switch_keeps_the_list_working(window, tmp_path):
+    w = window
+    old, new = tmp_path / "old", tmp_path / "new"
+    old.mkdir()
+    new.mkdir()
+    (old / "a.stl").write_bytes(binary_stl())
+    (old / "b.stl").write_bytes(binary_stl())
+    (new / "bad.stl").write_bytes(b"nothing")
+    (new / "other.stl").write_bytes(binary_stl())
+    w.open_folder(str(old), sync=True)
+    w.open_folder(str(new))
+    w.wait(lambda: w.said)
+    # The list still shows a.stl and b.stl. Clicking b.stl must not open other.stl.
+    w.folder_list.itemClicked.emit(w.folder_list.item(1))
+    w.wait(lambda: w.current_path != str(old / "a.stl"))
+    assert w.current_path == str(old / "b.stl")
+
+
+def test_failed_folder_entry_can_be_retried(window, tmp_path):
+    w = window
+    (tmp_path / "a.stl").write_bytes(binary_stl())
+    bad = tmp_path / "b.stl"
+    bad.write_bytes(b"nothing")
+    w.open_folder(str(tmp_path), sync=True)
+    w.folder_list.setCurrentRow(1)
+    w.folder_list.itemClicked.emit(w.folder_list.item(1))
+    w.wait(lambda: w.said)
+    assert w.folder_list.currentRow() == 0
+    bad.write_bytes(binary_stl())
+    w.folder_list.itemClicked.emit(w.folder_list.item(1))
+    w.wait(lambda: w.current_path == str(bad))
+    assert w.folder_list.currentRow() == 1
+
+
+def test_quick_arrow_keys_in_a_folder(window, tmp_path):
+    w = window
+    for name in ("a.stl", "b.stl", "c.stl"):
+        (tmp_path / name).write_bytes(binary_stl())
+    w.open_folder(str(tmp_path), sync=True)
+    w._arrow_key(-1)
+    w._arrow_key(-1)                       # Down again before the first load finishes
+    w.wait(lambda: w.slicer_btn.isEnabled())
+    assert w.current_path == str(tmp_path / "c.stl") and w.folder_list.currentRow() == 2
+
+
 def test_toolpaths_asked_for_while_a_file_loads(window, tmp_path):
     w = window
     w.load_sync(cube_3mf(tmp_path / "p.3mf", '<item objectid="1"/>', extra={"Metadata/plate_1.gcode": sliced()}))

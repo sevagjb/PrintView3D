@@ -311,15 +311,15 @@ def test_open_folder_lists_its_files_and_the_arrows_step_through(window, tmp_pat
     assert [os.path.basename(f) for f in w.folder["files"]] == ["a.stl", "b.stl", "c.3mf"]
     assert os.path.basename(w.current_path) == "a.stl" and w.folder_box.isVisible()
     assert w.folder_list.count() == 3 and w.folder_list.currentRow() == 0
-    w._folder_loading = False
-    w.load_sync = w.load_sync                              # (the arrow keys use load; make it sync here)
-    w.load = w.load_sync
+    w.load = w.load_sync                                   # make the arrow keys synchronous here
     w._arrow_key(-1)                                       # Down: the next file
     assert os.path.basename(w.current_path) == "b.stl" and w.folder_list.currentRow() == 1
     w._arrow_key(-1)
     assert os.path.basename(w.current_path) == "c.3mf"
     w._arrow_key(1)                                        # Up
     assert os.path.basename(w.current_path) == "b.stl"
+    w.load_sync(str(d / "c.3mf"))                          # opened directly from the same folder
+    assert w.folder_list.currentRow() == 2
     w.load_sync(TWO_PARTS)                                 # a file from elsewhere: the folder list goes
     assert w.folder is None and w.folder_box.isHidden()
 
