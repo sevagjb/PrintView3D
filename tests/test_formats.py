@@ -110,6 +110,26 @@ def test_obj_bad_index(tmp_path):
 
 
 # ---------------------------------------------------------------- PLY details
+@pytest.mark.parametrize("fmt,indices", [
+    ("ascii", "vertex_indices"),
+    ("binary_little_endian", "vertex_index"),
+    ("binary_big_endian", "vertex_indices"),
+])
+def test_ply_vertex_indices_after_another_face_list(tmp_path, fmt, indices):
+    # A list of three edge IDs also fits the binary reader's fast path for triangles.
+    head = (f"ply\nformat {fmt} 1.0\nelement vertex 3\nproperty float x\nproperty float y\n"
+            "property float z\nelement face 1\nproperty list uchar int edge_indices\n"
+            f"property list uchar int {indices}\nend_header\n")
+    if fmt == "ascii":
+        data = b"0 0 0\n1 0 0\n0 1 0\n3 2 1 0 3 0 1 2\n"
+    else:
+        end = "<" if fmt == "binary_little_endian" else ">"
+        data = struct.pack(end + "9fB3iB3i", 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 2, 1, 0, 3, 0, 1, 2)
+    p = tmp_path / "edges.ply"
+    p.write_bytes(head.encode() + data)
+    assert load_file(str(p)).parts[0].faces.tolist() == [[0, 1, 2]]
+
+
 def test_ply_big_endian_mixed_polygons(tmp_path):
     v = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 1)]
     head = ("ply\nformat binary_big_endian 1.0\nelement vertex 5\nproperty double x\nproperty double y\n"
