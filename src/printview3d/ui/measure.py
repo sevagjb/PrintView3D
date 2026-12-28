@@ -511,7 +511,9 @@ class MeasureTool:
         self._grab = None
         self._dragging = False
         self._locators = {}                          # built again at the next start
-        self._face_meshes = {}                       # (and these at the next click on a face)
+        # The faces measured on are drawn again at the next start, so their parts stay.
+        used = {f.part for it in self.items for f in it.faces}
+        self._face_meshes = {k: v for k, v in self._face_meshes.items() if k in used}
         if self._ren is not None:
             self._ren.SetDraw(False)
             self._ren_top.SetDraw(False)

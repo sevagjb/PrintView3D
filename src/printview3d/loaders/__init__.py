@@ -8,7 +8,7 @@ from .gcode import FEATURES, GcodeData, parse_gcode_file, parse_gcode_text
 from .formats import load_gltf, load_obj, load_off, load_ply
 from .limits import check_file_size
 from .mesh import (
-    MeshPart, ModelData, load_3mf, load_stl, parts_on_plate, read_3mf_for_export, read_embedded_gcode,
+    MeshPart, ModelData, load_3mf, load_sliced_plate, load_stl, parts_on_plate, read_3mf_for_export, read_embedded_gcode,
     stl_file_names, write_binary_stl,
 )
 
@@ -31,8 +31,13 @@ _LOADERS = {"stl": load_stl, "3mf": load_3mf, "obj": load_obj, "ply": load_ply, 
             "gltf": load_gltf, "gcode": parse_gcode_file}
 
 
+SLICED_3MF = ".gcode.3mf"               # Bambu Studio's "Export plate sliced file": G-code in a 3MF
+
+
 def file_kind(path: str) -> str:
     """Return 'stl', '3mf', 'obj', 'ply', 'off', 'gltf', 'gcode', 'freecad', 'step' or ''."""
+    if path.lower().endswith(SLICED_3MF):
+        return "gcode"
     return _KINDS.get(os.path.splitext(path)[1].lower(), "")
 
 
@@ -46,12 +51,23 @@ def load_file(path: str, progress=None, freecad_path: str = "", trusted: bool = 
     if kind in _LOADERS:
         check_file_size(path)
         try:
+            if path.lower().endswith(".3mf"):
+                return _load_any_3mf(path, progress)
             return _LOADERS[kind](path, progress)
         except (AttributeError, IndexError, KeyError, OverflowError, TypeError, struct.error) as e:
             # Something the file promises is missing or is not what it should be.
             name = {"gltf": "glTF", "gcode": "G-code"}.get(kind, kind.upper())
             raise ValueError(f"This {name} file is damaged and can't be read ({type(e).__name__}: {e}).") from e
     raise ValueError(f"Unsupported file type: {os.path.basename(path)}")
+
+
+def _load_any_3mf(path: str, progress=None):
+    """A 3MF's objects, or its toolpaths when it only has sliced G-code. What is in the file
+    decides, not its name."""
+    project = load_3mf(path, progress)
+    if project.parts or not project.embedded_gcode:
+        return project
+    return load_sliced_plate(path, project, "", progress)
 
 
 # A picture file inside a ZIP: at least this big (smaller ones are icons and logos), at most this
@@ -124,7 +140,7 @@ def read_thumbnail(path: str):
     try:
         if path.lower().endswith(".zip"):
             return zip_picture(path)
-        if kind == "3mf":
+        if path.lower().endswith(".3mf"):
             return mesh.read_3mf_thumbnail(path)
         if kind == "gcode":
             return gcode.read_thumbnail(path)

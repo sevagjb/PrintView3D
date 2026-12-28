@@ -155,9 +155,14 @@ class Settings:
     def __init__(self, path: str | None = None):
         self.path = path or os.path.join(settings_dir(), "settings.json")
         self.data = dict(DEFAULTS)
+        self._unsaved: set[str] = set()      # changed here, not in the file yet
         self.load()
 
     def load(self):
+        self.data.update(self._stored())
+
+    def _stored(self) -> dict:
+        """What is in the settings file, checked ({} when there is none that can be read)."""
         try:
             with open(self.path, "r", encoding="utf-8") as f:
                 stored = json.load(f)
@@ -175,15 +180,20 @@ class Settings:
                 # updating see what's new in 0.18 rather than the whole history.
                 stored.setdefault("last_run_version", "0.17.0")
                 # Names this version doesn't know stay: a newer version may have written them.
-                self.data.update({k: checked(k, v) if k in DEFAULTS else v for k, v in stored.items()})
+                return {k: checked(k, v) if k in DEFAULTS else v for k, v in stored.items()}
         except (OSError, ValueError):
             pass
+        return {}
 
     def save(self):
+        """Write what was changed here. The rest stays as it is in the file: another window may have
+        changed it since this one read it."""
+        data = {**self.data, **self._stored(), **{k: self.data[k] for k in self._unsaved}}
         try:
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
             with replacing(self.path, private=True) as f:
-                f.write(json.dumps(self.data, indent=2).encode("utf-8"))
+                f.write(json.dumps(data, indent=2).encode("utf-8"))
+            self._unsaved.clear()
         except OSError:
             pass
 
@@ -192,10 +202,13 @@ class Settings:
 
     def set(self, key, value):
         self.data[key] = value
+        self._unsaved.add(key)
         self.save()
 
     def add_recent(self, path: str):
         path = os.path.abspath(path)
+        if "recent_files" not in self._unsaved:              # with the files other windows opened
+            self.data["recent_files"] = self._stored().get("recent_files", self.get("recent_files", []))
         recent = [p for p in self.get("recent_files", []) if os.path.normcase(p) != os.path.normcase(path)]
         recent.insert(0, path)
         self.set("recent_files", recent[: int(self.get("max_recent", 10))])

@@ -24,7 +24,7 @@ import numpy as np
 
 from ..safefile import reserved_on_windows, replacing
 from . import zipsafe
-from .gcode import parse_bed_shape
+from .gcode import GcodeData, _format_seconds, parse_bed_shape, parse_gcode_text
 from .limits import MAX_COORDINATE, Placed
 from .zipsafe import SafeZip
 
@@ -38,6 +38,7 @@ class MeshPart:
     color: Optional[str] = None                     # one colour for the part, "#rrggbb"
     vertex_colors: Optional[np.ndarray] = None      # (N, 3) uint8
     face_colors: Optional[np.ndarray] = None        # (M, 3) uint8
+    printable: bool = True                          # False: a 3MF object set to "do not print"
     plate: int = 0                                  # 3MF projects with several plates: its plate's number
 
     @property
@@ -128,6 +129,12 @@ def _plate_number(member: str) -> int:
 # ==========================================================================
 # STL
 # ==========================================================================
+def _is_text_stl(data: bytes) -> bool:
+    """Whether an STL is written as text. (A binary one can start with "solid" too.)"""
+    head = data[:1024].lower()
+    return b"\0" not in head and (b"facet" in head or b"vertex" in head)
+
+
 def load_stl(path: str, progress: Optional[Callable[[float], None]] = None) -> ModelData:
     """Read binary or ASCII STL into a de-duplicated triangle mesh."""
     with open(path, "rb") as f:
@@ -137,15 +144,21 @@ def load_stl(path: str, progress: Optional[Callable[[float], None]] = None) -> M
     name = None
     if len(data) >= 84:
         n = struct.unpack_from("<I", data, 80)[0]
-        if 84 + n * 50 == len(data):
+        size = 84 + n * 50
+        # Some programs write a little more after the last triangle. Not every binary file can be
+        # told by its size alone then, so a file that is text goes on below.
+        if size == len(data) or (n and size < len(data) and not _is_text_stl(data)):
             rec = np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])
             tris = np.frombuffer(data, dtype=rec, count=n, offset=84)["v"]
+        elif n and size > len(data) and not _is_text_stl(data):
+            raise ValueError("This STL file is incomplete: it ends before the last of its triangles. "
+                             "Download or export it again.")
     if tris is None:
         text = data.decode("utf-8", errors="replace")
-        m = re.match(r"\s*solid\s*([^\r\n]*)", text)
+        m = re.match(r"\s*solid\s*([^\r\n]*)", text, re.I)
         if m and m.group(1).strip():
             name = m.group(1).strip()
-        nums = re.findall(r"vertex\s+(\S+)\s+(\S+)\s+(\S+)", text)
+        nums = re.findall(r"vertex\s+(\S+)\s+(\S+)\s+(\S+)", text, re.I)
         if not nums:
             raise ValueError("This STL file contains no triangles (or is not a valid STL).")
         try:
@@ -230,8 +243,9 @@ UNIT_SCALE = {
 }
 
 
-def _parse_transform(s: Optional[str]) -> np.ndarray:
-    """3MF transform: 12 numbers, row-vector convention -> 4x4 matrix."""
+def _parse_transform(s: Optional[str], scale: float = 1.0) -> np.ndarray:
+    """3MF transform: 12 numbers, row-vector convention -> 4x4 matrix. How far it moves is in the unit
+    of the file it is written in: scale is that unit in millimetres."""
     m = np.eye(4)
     if not s:
         return m
@@ -244,7 +258,7 @@ def _parse_transform(s: Optional[str]) -> np.ndarray:
     m[0, :3] = v[0:3]
     m[1, :3] = v[3:6]
     m[2, :3] = v[6:9]
-    m[3, :3] = v[9:12]
+    m[3, :3] = [t * scale for t in v[9:12]]
     return m
 
 
@@ -469,6 +483,8 @@ def _read_3mf_objects(z: SafeZip, raw: bool = False,
                 v = v * scale
                 vh = np.hstack([v, np.ones((len(v), 1))])
                 v = (vh @ matrix)[:, :3]
+                if np.linalg.det(matrix[:3, :3]) < 0:
+                    f = f[:, ::-1]                      # mirrored: keep the outside facing out
                 out_f.append(f + n_vertices)
                 out_v.append(v.astype(np.float32))
                 n_vertices += len(v)
@@ -478,12 +494,12 @@ def _read_3mf_objects(z: SafeZip, raw: bool = False,
             try:
                 for c in comps.iter(C + "component"):
                     sub_path = _path_attr(c) or part_path
-                    m = _parse_transform(c.get("transform")) @ matrix
+                    m = _parse_transform(c.get("transform"), scale) @ matrix
                     collect(sub_path, c.get("objectid"), m, out_v, out_f, top_id, depth + 1)
             finally:
                 on_path.discard(key)
 
-    objects, _, root = get_part(root_path)
+    objects, root_scale, root = get_part(root_path)
     build = root.find(C + "build")
     items = list(build.iter(C + "item")) if build is not None else []
     if not items:   # Some exporters omit <build>: show every mesh object.
@@ -500,13 +516,15 @@ def _read_3mf_objects(z: SafeZip, raw: bool = False,
         copies[oid] = copy + 1
         out_v, out_f = [], []
         n_vertices = 0
-        collect(item_path, oid, _parse_transform(item.get("transform")), out_v, out_f, oid)
+        collect(item_path, oid, _parse_transform(item.get("transform"), root_scale), out_v, out_f, oid)
         if not out_v:
             continue
         obj_el = get_part(item_path)[0].get(oid)
         name = ((obj_el.get("name") if obj_el is not None else None)
                 or slicer.names.get(oid) or f"Object {i + 1}")
-        found.append(MeshPart(name, np.vstack(out_v), np.vstack(out_f), plate=slicer.on_plate.get((oid, copy), 0)))
+        found.append(MeshPart(name, np.vstack(out_v), np.vstack(out_f),
+                              printable=item.get("printable", "1").strip().lower() not in ("0", "false"),
+                              plate=slicer.on_plate.get((oid, copy), 0)))
     return found, root, lower, slicer.plates
 
 
@@ -552,6 +570,8 @@ def read_3mf_thumbnail(path: str) -> Optional[bytes]:
 
 
 def load_3mf(path: str, progress: Optional[Callable[[float], None]] = None) -> ModelData:
+    """A 3MF file. One with only sliced G-code (Bambu Studio's .gcode.3mf) has no parts: see
+    load_sliced_plate."""
     with SafeZip(path) as z:
         names = z.namelist()
         parts, root, lower, plates = _read_3mf_objects(z, raw=False, progress=progress)
@@ -562,7 +582,8 @@ def load_3mf(path: str, progress: Optional[Callable[[float], None]] = None) -> M
                 meta[{"Application": "Created with"}.get(n, n)] = md.text.strip()
 
         check_points(parts, "3MF")
-        if not parts:
+        gcodes = sorted((n for n in names if re.match(r"(?i)metadata/plate_\d+\.gcode$", n)), key=_plate_number)
+        if not parts and not gcodes:
             raise ValueError("This 3MF file contains no printable objects.")
 
         # ---- slicer project settings (Creality Print / Orca / Bambu) ----
@@ -595,7 +616,6 @@ def load_3mf(path: str, progress: Optional[Callable[[float], None]] = None) -> M
             if picture := lower.get(f"metadata/plate_{p.number}.png"):
                 p.thumbnail = _picture(z, picture, MAX_PLATE_PICTURE)
         thumb = _3mf_picture(z, names)
-        gcodes = sorted((n for n in names if re.match(r"(?i)metadata/plate_\d+\.gcode$", n)), key=_plate_number)
 
     if progress:
         progress(1.0)
@@ -606,6 +626,43 @@ def load_3mf(path: str, progress: Optional[Callable[[float], None]] = None) -> M
 def read_embedded_gcode(path: str, member: str) -> str:
     with SafeZip(path) as z:
         return zipsafe.read(z, member).decode("utf-8", errors="replace")
+
+
+def load_sliced_plate(path: str, project: ModelData, member: str = "",
+                      progress: Optional[Callable[[float], None]] = None) -> GcodeData:
+    """The toolpaths of a sliced 3MF without objects: one plate of it (the first by default)."""
+    member = member or project.embedded_gcode[0]
+    g = parse_gcode_text(read_embedded_gcode(path, member), progress)
+    with SafeZip(path) as z:
+        picture = re.sub(r"(?i)\.gcode$", ".png", member).lower()
+        picture = next((n for n in z.namelist() if n.lower() == picture), None)
+        g.thumbnail = (_picture(z, picture) if picture else None) or g.thumbnail or project.thumbnail
+        for key, value in _slice_info(z).get(_plate_number(member), {}).items():
+            g.meta.setdefault(key, value)
+    g.bed = g.bed or project.bed
+    for key, value in project.meta.items():
+        g.meta.setdefault(key, value)
+    g.sliced_plates, g.sliced_plate = list(project.embedded_gcode), member
+    return g
+
+
+def _slice_info(z: SafeZip) -> dict[int, dict]:
+    """Print time and filament weight of each plate, from Bambu Studio's slice_info.config."""
+    name = next((n for n in z.namelist() if n.lower() == "metadata/slice_info.config"), None)
+    out: dict[int, dict] = {}
+    if name is None:
+        return out
+    try:
+        for plate in _parse_xml(zipsafe.read(z, name, zipsafe.MAX_SMALL_BYTES)).iter("plate"):
+            v = {md.get("key"): md.get("value") or "" for md in plate.findall("metadata")}
+            info = out[int(v.get("index") or 1)] = {}
+            if float(v.get("prediction") or 0) > 0:
+                info["Print time"] = _format_seconds(float(v["prediction"]))
+            if float(v.get("weight") or 0) > 0:
+                info["Filament (g)"] = v["weight"]
+    except (ET.ParseError, ValueError, OverflowError):
+        pass
+    return out
 
 
 # ==========================================================================

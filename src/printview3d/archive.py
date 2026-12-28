@@ -1,7 +1,7 @@
 """ZIP files: the 3D files inside a downloaded model package (Printables, Thingiverse, ...).
 
 Only files PrintView3D can open are used: STL, 3MF, OBJ, PLY, OFF, glTF/GLB, STEP, FreeCAD and
-G-code. Everything else - pictures, PDFs, read-me files, web links, the hidden __MACOSX folder
+G-code, with the files an OBJ or glTF model names itself (its colours and data). Everything else - pictures, PDFs, read-me files, web links, the hidden __MACOSX folder
 that Macs add, ZIPs inside the ZIP, password-protected files - is skipped and never unpacked.
 
 The 3D files are unpacked into PrintView3D's own cache folder, each in a numbered folder of its
@@ -16,6 +16,7 @@ download that unpacks to gigabytes) is refused instead of filling the disk or th
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import os
 import re
@@ -24,6 +25,7 @@ import time
 import zipfile
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable, Optional
+from urllib.parse import unquote
 
 from .i18n import tr
 from .loaders import file_kind, zipsafe
@@ -193,6 +195,61 @@ def safe_file_name(member: str, fallback: str) -> str:
     return name
 
 
+_COMPANION_NAMES = re.compile(rb"(?m)^[ \t]*mtllib[ \t]+([^\r\n]+)")
+MAX_COMPANIONS = 64                  # files that belong to one model
+
+
+def _companion_names(path: str, kind: str) -> list[str]:
+    """The files next to it that a model needs, as it names them: an OBJ's materials (named at its
+    top) and a .gltf's data."""
+    try:
+        if kind == "obj":
+            with open(path, "rb") as f:
+                found = _COMPANION_NAMES.findall(f.read(1024 ** 2))
+            lines = [m.decode("utf-8", "replace").strip() for m in found]
+            return [name for line in lines for name in dict.fromkeys([line, *line.split()])]
+        if path.lower().endswith(".gltf") and os.path.getsize(path) <= zipsafe.MAX_SMALL_BYTES:
+            with open(path, "rb") as f:
+                doc = json.loads(f.read().decode("utf-8-sig"))
+            uris = [b.get("uri") for b in doc.get("buffers", [])]
+            return [unquote(u) for u in uris if isinstance(u, str) and not u.startswith("data:")]
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass                                            # damaged: opening it says what is wrong
+    return []
+
+
+def _unpack_companions(zf: zipfile.ZipFile, e: ZipEntry, budget: int) -> tuple[int, set]:
+    """Unpack the files a model needs to where it looks for them, next to it. Only names of real
+    files in the model's own folder of the ZIP (or below it) count, with the limits of the models.
+    Returns the bytes used and the names inside the ZIP."""
+    used, members = 0, set()
+    names = _companion_names(e.path, e.kind)[:MAX_COMPANIONS]
+    if not names:
+        return used, members
+    infos = {i.filename.replace("\\", "/"): i for i in zf.infolist() if not _skip_member(i)}
+    base = e.member.replace("\\", "/").rpartition("/")[0]
+    for name in names:
+        parts = [p for p in name.replace("\\", "/").split("/") if p != "."]
+        if not parts or any(p != safe_file_name(p, "") for p in parts):       # "..", "C:", "/x", ""
+            continue
+        info = infos.get("/".join([base, *parts] if base else parts))
+        if (info is None or info.flag_bits & 0x1 or info.filename in members
+                or zipsafe.too_big(info) or used + info.file_size > budget):
+            continue
+        target = os.path.join(os.path.dirname(e.path), *parts)
+        if os.path.normcase(target) == os.path.normcase(e.path):
+            continue
+        members.add(info.filename)
+        used += info.file_size
+        if os.path.isfile(target) and os.path.getsize(target) == info.file_size:
+            continue
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with replacing(target) as dst:
+            for chunk in zipsafe.chunks(zf, info):
+                dst.write(chunk)
+    return used, members
+
+
 def unpack(contents: ZipContents, progress: Optional[Callable[[float], None]] = None) -> ZipContents:
     """Unpack the 3D files into the cache (again only when the ZIP changed). Sets entry.path."""
     private_folder(cache_root())
@@ -201,6 +258,8 @@ def unpack(contents: ZipContents, progress: Optional[Callable[[float], None]] = 
     _clean_old(folder)
     total = max(1, sum(e.size for e in contents.entries))
     done = 0
+    budget = MAX_TOTAL_BYTES - total
+    companions: set = set()
     with zipfile.ZipFile(contents.path) as zf:
         for i, e in enumerate(contents.entries):
             safe = safe_file_name(e.member, f"model{i}")
@@ -215,9 +274,13 @@ def unpack(contents: ZipContents, progress: Optional[Callable[[float], None]] = 
                         if written > e.size:                # more data than the ZIP declared
                             raise ArchiveError(tr("{name} in the ZIP is damaged.").format(name=e.name))
                         dst.write(chunk)
+            used, members = _unpack_companions(zf, e, budget)
+            budget -= used
+            companions |= members
             done += e.size
             if progress:
                 progress(done / total)
+    contents.skipped = max(0, contents.skipped - len(companions - {e.member for e in contents.entries}))
     try:
         os.utime(folder)                                # "recently used" for _clean_old
     except OSError:

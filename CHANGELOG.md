@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.35.0
+A thorough check of the whole program, and fixes for what it found.
+- **G-code from Bambu Studio shows its colours and the right layers.** Walls, infill and supports all had
+  one colour, and prints with sloped seams or spiral vases showed the wrong number of layers.
+- **Open sliced files from Bambu Studio and OrcaSlicer** (`.gcode.3mf`): toolpaths, print time, filament and
+  picture. With several plates, choose the one to see. Before, you got "no printable objects".
+- **More models look and open as they should:**
+  - Mirrored objects in a 3MF are no longer inside out, and objects in a 3MF that is not in millimetres
+    are in the right place.
+  - Objects marked as not printable are not ticked for **Export STL**.
+  - STL files with something extra at the end, or written in capitals, open. A half downloaded STL now says so.
+  - OBJ, PLY and OFF: faces with a notch are no longer filled in.
+  - An OBJ or glTF in a ZIP keeps its colours and data files.
+  - FreeCAD: linked objects are shown, and meshes are in the right place.
+  - G-code: arcs written with a radius, full circles, inches, commands without spaces, and objects that are
+    printed one by one.
+- **Check** no longer marks slopes of exactly 45° or walls of exactly your nozzle's width, and is much faster
+  on large models and scans.
+- **Faster:** the layer slider on large prints. Choosing another file stops the one still loading.
+- **Smaller fixes:**
+  - Two open windows no longer undo each other's settings and recent files.
+  - The newest version of your slicer is chosen, also when the file name holds other numbers.
+  - Models with the same name in a ZIP no longer overwrite each other when sent to your slicer as STL.
+    Thanks to @pankuprudhviraju1 for the first contribution to PrintView3D!
+  - A file that can't be opened no longer closes the folder list or leaves the slicer button off.
+  - A screenshot that can't be saved gives a message.
+  - Recent files on a slow or missing network drive no longer hold up the window.
+  - Measured faces stay lit when you turn Measure off and on.
+  - Converted FreeCAD and STEP files that you haven't opened for a month are removed from the cache.
+- **Good to know:** a very large model (millions of triangles) can still hold up the window for a few seconds
+  while it opens.
+
 ## 0.34.0
 - **The rest of the security review.** Nothing you need to do, and nothing changes in daily use:
   - **Computers with several users:** a file you double-click goes to the PrintView3D window that is

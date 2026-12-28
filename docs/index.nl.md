@@ -23,6 +23,11 @@ direct als model naar je slicer, zonder eerst een STL te exporteren.
 
 ## Nieuw: meerdere platen, van vlak tot vlak, van gat tot gat, je eigen werkbalk, controleren en meten
 
+**Nieuw in 0.35: gesliceerde bestanden uit Bambu Studio.** Een `.gcode.3mf` opent met zijn printbanen, lagen,
+printtijd en afbeelding, en G-code uit Bambu Studio heeft nu zijn kleuren. Verder een lange lijst
+verbeteringen, en Controleren en de laagschuif zijn sneller.
+[Alle wijzigingen](https://github.com/sevagjb/PrintView3D/blob/main/CHANGELOG.nl.md)
+
 **Nieuw in 0.33: projecten met meerdere platen, en `.bgcode`.** Elke plaat van een 3MF-project uit Bambu
 Studio, OrcaSlicer of Creality Print staat op zijn eigen plek, met zijn nummer, of kies er één om die
 apart te zien. De binaire G-code van Prusa (`.bgcode`) opent zoals elke andere G-code.
@@ -84,7 +89,7 @@ doorzichtige schim. Maak het doorzichtig, geef elk object een eigen kleur en zie
 |---|---|
 | **STL** | Een vloeiend belicht model op een printplaat, met afmetingen, aantal driehoeken en volume. |
 | **3MF** | Elk object op de plaat, ook projecten uit Creality Print, OrcaSlicer en Bambu Studio. Toon of verberg elk object (met de maat erbij), bekijk de printer- en filamentinstellingen van het project en de miniatuur. Een project met meerdere platen toont ze allemaal naast elkaar, of één tegelijk ([details](use.md#3mf-projects-with-several-plates)). Is het project al gesliceerd, dan zie je de printbanen zonder opnieuw te slicen. **STL exporteren**: bewaar de objecten als gewone STL-bestanden, samen of één per object. |
-| **G-code** | Printbanen gekleurd per soort (wanden, vulling, boven/onder, support, bruggen, verplaatsingen…), een laagschuif, "Alleen deze laag tonen", printtijd, filamentverbruik en de voorbeeldafbeelding van de slicer. Ook de binaire G-code van Prusa (`.bgcode`). |
+| **G-code** | Printbanen gekleurd per soort (wanden, vulling, boven/onder, support, bruggen, verplaatsingen…), een laagschuif, "Alleen deze laag tonen", printtijd, filamentverbruik en de voorbeeldafbeelding van de slicer. Ook de binaire G-code van Prusa (`.bgcode`) en gesliceerde bestanden uit Bambu Studio en OrcaSlicer (`.gcode.3mf`). |
 | **In je model kijken** | **Weergave** → draadmodel, röntgen, van boven afsnijden en een snede die meedraait met de weergave, elk apart of beide tegelijk, met het weggesneden deel als doorzichtige schim; plus de maat van elk object en **Meten** voor afstanden, hoeken en cirkels, van gat tot gat en tussen twee vlakken. [Details](inspect.md). |
 | **Controleren voor het printen** | **Controleren** → overhangen, dunne wanden, gaten, verwarde (non-manifold) randen, binnenstebuiten gekeerde vlakken en losse delen, gekleurd op het model, met een aantal per controle. [Details](inspect.md#check-before-printing). |
 | **FreeCAD** | Open `.FCStd`-documenten om ze te bekijken: in 3D, precies zoals FreeCAD ze toont (alleen zichtbare bodies), met één klik om ze in FreeCAD te openen of als STL naar je slicer te sturen. Gebruikt je geïnstalleerde FreeCAD; zonder FreeCAD zie je nog steeds de voorbeeldafbeelding. [Meer](cad.md#freecad-files). |

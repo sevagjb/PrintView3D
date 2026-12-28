@@ -16,6 +16,11 @@ from ..i18n import count, tr
 from ..loaders import MeshPart
 
 
+def printable_parts(parts: list[MeshPart]) -> list[MeshPart]:
+    """The objects without those set to "do not print" in the slicer (all, when every one is)."""
+    return [p for p in parts if p.printable] or parts
+
+
 class ExportStlDialog(QDialog):
     def __init__(self, parts: list[MeshPart], parent=None):
         super().__init__(parent)
@@ -41,10 +46,11 @@ class ExportStlDialog(QDialog):
         head.setStretchLastSection(False)
         head.setSectionResizeMode(0, QHeaderView.Stretch)
         head.setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        ticked = {id(p) for p in printable_parts(parts)}
         for part in parts:
             it = QTreeWidgetItem([part.name, count(part.n_triangles)])
             it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsUserCheckable)
-            it.setCheckState(0, Qt.Checked)
+            it.setCheckState(0, Qt.Checked if id(part) in ticked else Qt.Unchecked)
             it.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
             self.tree.addTopLevelItem(it)
         self.tree.itemChanged.connect(self._update_ok)

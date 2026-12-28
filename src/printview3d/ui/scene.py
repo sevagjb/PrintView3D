@@ -8,6 +8,7 @@ from typing import Optional
 import numpy as np
 import pyvista as pv
 
+from vtkmodules.util.numpy_support import numpy_to_vtkIdTypeArray
 from vtkmodules.vtkCommonDataModel import vtkPlane
 from vtkmodules.vtkRenderingCore import vtkProperty
 
@@ -84,6 +85,36 @@ def _lines_polydata(a: np.ndarray, b: np.ndarray) -> pv.PolyData:
     return pv.PolyData(pts, lines=cells.ravel())
 
 
+class _Paths:
+    """The lines of a G-code that are shown, ready to draw. Moving the layer slider only takes
+    another piece of them; nothing is put together again."""
+
+    def __init__(self, g: GcodeData, index: np.ndarray, rgb: bool):
+        self.index = index
+        self.points = np.empty((2 * len(index), 3), dtype=np.float32)
+        self.points[0::2] = g.starts[index]
+        self.points[1::2] = g.ends[index]
+        self.offsets = np.arange(0, 2 * len(index) + 1, 2, dtype=np.int64)
+        self.connect = np.arange(2 * len(index), dtype=np.int64)
+        self.rgb = FEATURE_RGB[g.types[index]] if rgb else None
+
+    def piece(self, start: int, end: int) -> Optional[pv.PolyData]:
+        """The lines among segments start .. end of the file, or None when there are none."""
+        a, b = np.searchsorted(self.index, (start, end))
+        if a == b:
+            return None
+        poly = pv.PolyData()
+        poly.points = self.points[2 * a: 2 * b]
+        cells = pv.CellArray()
+        cells.SetData(numpy_to_vtkIdTypeArray(self.offsets[: b - a + 1]),
+                      numpy_to_vtkIdTypeArray(self.connect[: 2 * (b - a)]))
+        poly.SetLines(cells)
+        poly._paths = self                       # VTK looks at these arrays, it has no copy
+        if self.rgb is not None:
+            poly.cell_data["rgb"] = self.rgb[a:b]
+        return poly
+
+
 def is_multiple(major: float, minor: float) -> bool:
     """Is `major` a whole multiple (1x, 2x, ...) of `minor`?"""
     if minor <= 0 or major <= 0:
@@ -110,6 +141,8 @@ class Scene:
         self.bed_bounds: Optional[tuple] = None
         self.model_actors: list = []
         self.gcode: Optional[GcodeData] = None
+        self._paths: Optional[tuple] = None         # its lines ready to draw, for the features shown
+        self._paths_for: Optional[tuple] = None     # (which features those are)
         self._bed_actor_names: list[str] = []
         self._bed_z = 0.0
         self._real_bed = True
@@ -241,6 +274,7 @@ class Scene:
         self._sheets = {}
         self._cut_line = None
         self.gcode = None
+        self._paths = self._paths_for = None
         self._bed_actor_names = []
         self._axes_names = []
         self._axes_parts = []
@@ -1138,6 +1172,7 @@ class Scene:
     # ----------------------------------------------------------------- gcode
     def show_gcode(self, g: GcodeData):
         self.gcode = g
+        self._paths = self._paths_for = None
         b = g.extrusion_bounds
         self.focus_bounds = b
         if g.bed or b:
@@ -1152,22 +1187,22 @@ class Scene:
         end = int(g.layer_end[max_layer])
         start = int(g.layer_end[max_layer - 1]) if (only_layer and max_layer > 0) else 0
 
-        t = g.types[start:end]
-        show = visible[t]
-        is_travel = t == TRAVEL
-        ext_idx = np.flatnonzero(show & ~is_travel) + start
-        trv_idx = np.flatnonzero(show & is_travel) + start
+        key = tuple(bool(v) for v in visible)
+        if self._paths_for != key:
+            show, is_travel = visible[g.types], g.types == TRAVEL
+            self._paths = (_Paths(g, np.flatnonzero(show & ~is_travel), True),
+                           _Paths(g, np.flatnonzero(show & is_travel), False))
+            self._paths_for = key
 
-        if len(ext_idx):
-            poly = _lines_polydata(g.starts[ext_idx], g.ends[ext_idx])
-            poly.cell_data["rgb"] = FEATURE_RGB[g.types[ext_idx]]
+        poly = self._paths[0].piece(start, end)
+        if poly is not None:
             self.p.add_mesh(poly, scalars="rgb", rgb=True, line_width=2.5, render_lines_as_tubes=True,
                             name="gcode", reset_camera=False, show_scalar_bar=False)
         else:
             self.p.remove_actor("gcode", render=False)
 
-        if len(trv_idx):
-            poly = _lines_polydata(g.starts[trv_idx], g.ends[trv_idx])
+        poly = self._paths[1].piece(start, end)
+        if poly is not None:
             self.p.add_mesh(poly, color=FEATURES[TRAVEL][2], line_width=1, opacity=0.45,
                             name="travel", reset_camera=False, lighting=False)
         else:
