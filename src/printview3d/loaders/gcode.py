@@ -214,10 +214,19 @@ def _layer_marker(text: str) -> str:
 
 def _words(args: list[str]) -> list[tuple[str, float]]:
     """The letters and numbers of a command: X10 Y20 -> [("X", 10.0), ("Y", 20.0)]."""
+    words = []
     try:
-        return [(a[0].upper(), float(a[1:])) for a in args]
+        for arg in args:
+            number = arg[1:]
+            # float("10E2") gives 1000, but X10E2 means X10 followed by E2.
+            if "E" in number or "e" in number:
+                break
+            words.append((arg[0].upper(), float(number)))
+        else:
+            return words
     except ValueError:                          # "X10Y20", "X 10", or something that is no number
-        return [(m[1].upper(), float(m[2])) for m in _WORD.finditer(" ".join(args))]
+        pass
+    return [(m[1].upper(), float(m[2])) for m in _WORD.finditer(" ".join(args))]
 
 
 def _arc_centre(x: float, y: float, nx: float, ny: float, r: float, clockwise: bool) -> Optional[tuple[float, float]]:
