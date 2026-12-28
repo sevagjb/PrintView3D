@@ -38,6 +38,14 @@ def test_what_is_saved_is_read_back(tmp_path):
     assert {k: s.get(k) for k in DEFAULTS} == DEFAULTS
 
 
+def test_oversized_integers_do_not_prevent_loading_other_settings(tmp_path):
+    huge = 10 ** 400
+    s = load(tmp_path, {"check_angle": huge, "plate_size": [220, -huge], "units": "in"})
+    assert s.get("check_angle") == DEFAULTS["check_angle"]
+    assert s.get("plate_size") == DEFAULTS["plate_size"]
+    assert s.get("units") == "in"
+
+
 @pytest.mark.parametrize("junk", ["text", 5, -1, 1e300, True, None, [], [None, {}], {}, {"a": []}, {"path": 5}])
 def test_the_program_starts_with_any_junk(tmp_path, junk):
     from PySide6.QtCore import QEvent
