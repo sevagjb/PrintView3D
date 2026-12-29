@@ -372,6 +372,15 @@ def _ply_header(data: bytes):
     return fmt, elements, end.end()
 
 
+def _ply_index_list(props) -> Optional[str]:
+    """Other lists, such as texture coordinates, can come before the vertex indices."""
+    names = [p[0] for p in props if p[1] == "list"]
+    for name in ("vertex_indices", "vertex_index"):
+        if name in names:
+            return name
+    return names[0] if names else None               # keep reading files with a custom name
+
+
 def load_ply(path: str, progress: Progress = None) -> ModelData:
     with open(path, "rb") as f:
         data = f.read()
@@ -386,9 +395,9 @@ def load_ply(path: str, progress: Progress = None) -> ModelData:
     for e_i, (name, count, props) in enumerate(elements):
         if progress:
             progress(0.8 * e_i / max(1, len(elements)))
-        has_list = any(p[1] == "list" for p in props)
+        index_list = _ply_index_list(props)
         if fmt == "ascii":
-            if not has_list:
+            if index_list is None:
                 n = len(props)
                 block = np.array(_ply_numbers(tokens, ti, n * count), dtype=np.float64).reshape(count, n)
                 ti += n * count
@@ -410,22 +419,21 @@ def load_ply(path: str, progress: Progress = None) -> ModelData:
                     rows.append(row)
                 cols = {k: np.array(v) for k, v in cols.items()}
         else:
-            if not has_list:
+            if index_list is None:
                 dt = np.dtype([(p[0], end + p[2]) for p in props])
                 arr = np.frombuffer(data, dtype=dt, count=count, offset=pos)
                 pos += dt.itemsize * count
                 cols = {p[0]: arr[p[0]] for p in props}
                 rows = None
             else:
-                cols, rows, pos = _ply_binary_lists(data, pos, count, props, end)
+                cols, rows, pos = _ply_binary_lists(data, pos, count, props, end, index_list)
 
         if name == "vertex":
             vertex = cols
         elif name == "face":
-            lst = next((p[0] for p in props if p[1] == "list"), None)
-            if lst is None:
+            if index_list is None:
                 continue
-            polys = rows if isinstance(rows, np.ndarray) else [r[lst] for r in (rows or [])]
+            polys = rows if isinstance(rows, np.ndarray) else [r[index_list] for r in (rows or [])]
             if all(c in cols for c in ("red", "green", "blue")):
                 face_cols = np.stack([cols["red"], cols["green"], cols["blue"]], axis=1)
 
@@ -478,7 +486,7 @@ def _ply_whole(tokens: list[bytes], start: int, count: int) -> list[int]:
     return [int(x) for x in numbers]
 
 
-def _ply_binary_lists(data: bytes, pos: int, count: int, props, end: str):
+def _ply_binary_lists(data: bytes, pos: int, count: int, props, end: str, index_list: str):
     """A binary element with list properties (normally the faces)."""
     # Fast path: everything is triangles -> one fixed-size record per face.
     fields = []
@@ -491,9 +499,8 @@ def _ply_binary_lists(data: bytes, pos: int, count: int, props, end: str):
     if pos + dt.itemsize * count <= len(data):
         arr = np.frombuffer(data, dtype=dt, count=count, offset=pos)
         if all((arr[p[0] + "#n"] == 3).all() for p in props if p[1] == "list"):
-            lst = next(p[0] for p in props if p[1] == "list")
             cols = {p[0]: arr[p[0]] for p in props if p[1] == "scalar"}
-            return cols, arr[lst].copy(), pos + dt.itemsize * count
+            return cols, arr[index_list].copy(), pos + dt.itemsize * count
     # General case: read face by face.
     rows = []
     cols = {p[0]: [] for p in props if p[1] == "scalar"}
