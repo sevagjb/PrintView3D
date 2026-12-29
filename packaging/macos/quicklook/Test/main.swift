@@ -5,7 +5,8 @@
 //   - every model file must give triangles (count and size are printed),
 //   - cut-off and scrambled copies of every file must not crash anything.
 //   ql_test harmful <file>...
-// Files made to keep the extensions busy (tests/harmful_previews.py): each must end within a minute.
+// Files made to keep the extensions busy (tests/harmful_previews.py): each must end within a minute
+// (two on Intel).
 
 import CoreGraphics
 import Foundation
@@ -14,6 +15,13 @@ import ImageIO
 let args = CommandLine.arguments
 if args.count >= 3, args[1] == "harmful" {
     var slow = 0
+    // The limits in ThreeMF.swift count work, not time, so the time depends on the Mac. For the same
+    // file GitHub's Intel Macs needed 24 to 61 seconds, its Apple silicon Macs 9 to 13.
+    #if arch(x86_64)
+    let allowed = 120.0
+    #else
+    let allowed = 60.0
+    #endif
     for path in args[2...] {
         let url = URL(fileURLWithPath: path)
         let t0 = Date()
@@ -29,8 +37,8 @@ if args.count >= 3, args[1] == "harmful" {
         }
         timer.cancel()
         let s = Date().timeIntervalSince(t0)
-        if s > 60 { slow += 1 }
-        print(String(format: "%@ %@: %.1f s, %@, %ld triangles", s > 60 ? "FAIL" : "ok  ", url.lastPathComponent, s,
+        if s > allowed { slow += 1 }
+        print(String(format: "%@ %@: %.1f s, %@, %ld triangles", s > allowed ? "FAIL" : "ok  ", url.lastPathComponent, s,
                      picture == nil ? "no thumbnail" : "a thumbnail", triangles))
     }
     exit(slow == 0 ? 0 : 1)
