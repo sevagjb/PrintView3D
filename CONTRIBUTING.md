@@ -105,6 +105,8 @@ A merge into `main` that brings a new version is released by itself.
 1. In the pull request, update the version in `src/printview3d/__init__.py` and `pyproject.toml`
    (the Windows file version is generated from it) and put its entry on top of `CHANGELOG.md`:
    `## 0.33.0`. The tests check that the three are the same.
+   Also update *What's new* in `README.md`, the translated changelogs, and the "New in" list on the
+   website's home page (`docs/index.md`, `docs/index.nl.md`, `docs/index.ar.md`).
 2. Merge it. GitHub Actions builds and tests the Windows, Linux and macOS programs, and then
    publishes the release with all the downloads and the changelog entry, and offers it to winget.
    The Windows installer is test-installed and uninstalled first. If a test fails, nothing is

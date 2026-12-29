@@ -23,9 +23,14 @@ without exporting an STL first.
 
 ## New: several plates, face to face, hole to hole, your own toolbar, check and measure
 
+**New in 0.36: more files open the way they should.** Sliced files with several plates keep their picture,
+print time and filament when you choose another plate. Very dark glTF colours, PLY files with extra lists,
+OBJ files with notes in them and G-code without spaces now show correctly. On macOS, any app can be your
+slicer. [All changes](https://github.com/sevagjb/PrintView3D/blob/main/CHANGELOG.md)
+
 **New in 0.35: sliced files from Bambu Studio.** A `.gcode.3mf` opens with its toolpaths, layers, print
 time and picture, and G-code from Bambu Studio has its colours. Also: a long list of fixes, and a
-faster Check and layer slider. [All changes](https://github.com/sevagjb/PrintView3D/blob/main/CHANGELOG.md)
+faster Check and layer slider.
 
 **New in 0.33: projects with several plates, and `.bgcode`.** Every plate of a 3MF project from Bambu
 Studio, OrcaSlicer or Creality Print is drawn in its own place, with its number, or choose one to see it
