@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.36.0
+More models open the way they should. Most of these fixes come from people who use PrintView3D.
+- **Sliced files with several plates** (`.gcode.3mf`): the picture, print time, filament and plate size now
+  change along when you choose another plate. Before, they disappeared.
+- **Models look as they should:**
+  - glTF and GLB: very dark colours stay dark. They came out almost white.
+  - PLY: files that list edges or texture coordinates before the corners of a face show the right shape.
+  - OBJ: files with notes behind the points or faces (`# front face`) open.
+- **G-code written without spaces** (`G1X10E2`) is drawn in the right place, and very small numbers such as
+  `1E-05` are read correctly.
+- **Open folder:** if a file can't be opened, the list still belongs to the folder you see, and the file on
+  screen stays selected.
+- **macOS:** you can choose any app (`.app`) as **Custom program…** for your slicer. Before, PrintView3D said
+  that the file does not exist.
+- **A damaged settings file** with an impossibly large number no longer stops PrintView3D from starting.
+- **Thanks to @pankuprudhviraju1** for nearly all of these fixes, and to **@kvikitareddy-git** for the one for
+  slicers on macOS.
+
 ## 0.35.0
 A thorough check of the whole program, and fixes for what it found.
 - **G-code from Bambu Studio shows its colours and the right layers.** Walls, infill and supports all had

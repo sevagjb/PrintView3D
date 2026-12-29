@@ -156,7 +156,8 @@ measurements, cuts, the grid and the plate) in millimetres or inches. Files are 
 
 **Settings → Slicer → Default slicer.** Each slicer is marked *installed* or *not found*. If yours
 is installed in an unusual place, click **Browse…** and select its program file. For a slicer that
-is not in the list, choose **Custom program…**, give it a name and select its `.exe`.
+is not in the list, choose **Custom program…**, give it a name and select its program: the `.exe` on
+Windows, the `.app` on macOS, or the program file or AppImage on Linux.
 
 The green button is renamed to match ("Open in OrcaSlicer"). The small **▾** arrow next to it lists
 your other installed slicers, for opening a file in one of them just once.
@@ -173,6 +174,8 @@ every plate in its own place, with its number at the front-left corner.
 - With one plate chosen, the objects, the size, the preview picture, the toolpaths (if the project is
   sliced) and **Export STL** are those of that plate.
 - **Open in slicer** always sends the whole project, with all its plates.
+- A **sliced file** (`.gcode.3mf`) with several plates opens with its first plate. Under **Sliced plates** in
+  the side panel you choose another one; its picture, print time and filament come along.
 
 ## Export STL from 3MF
 
@@ -325,8 +328,8 @@ When a new version exists, the version in the bottom-right corner shows a **red 
 After an update, the first start shows **What's new** since the version you had, once, however
 you updated (installer, winget, zip or AppImage). A fresh install doesn't show it by itself. Any time
 later, **☰ → What's new** shows the notes of the version you have. They come with the program, so
-they need no connection, and are in your language where they are translated (Arabic and Dutch),
-otherwise in English.
+they need no connection, and are in your language where they are translated (Arabic and Dutch,
+and some versions in Romanian), otherwise in English.
 
 ![Settings → Updates when a new version is available](screenshot-updates.png)
 

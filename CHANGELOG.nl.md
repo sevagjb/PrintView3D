@@ -1,10 +1,30 @@
 # Changelog
 
+## 0.36.0
+Meer modellen openen zoals het hoort. De meeste verbeteringen komen van mensen die PrintView3D gebruiken.
+- **Geslicete bestanden met meerdere platen** (`.gcode.3mf`): de afbeelding, printtijd, het filament en de
+  plaatgrootte gaan nu mee als je een andere plaat kiest. Eerst verdwenen ze.
+- **Modellen zien eruit zoals het hoort:**
+  - glTF en GLB: heel donkere kleuren blijven donker. Ze werden bijna wit.
+  - PLY: bestanden waarin randen of textuurcoördinaten vóór de hoekpunten van een vlak staan, hebben de juiste
+    vorm.
+  - OBJ: bestanden met notities achter de punten of vlakken (`# voorkant`) openen gewoon.
+- **G-code zonder spaties** (`G1X10E2`) wordt op de juiste plek getekend, en heel kleine getallen zoals `1E-05`
+  worden goed gelezen.
+- **Map openen:** als een bestand niet opent, hoort de lijst nog steeds bij de map die je ziet, en blijft het
+  bestand dat in beeld is geselecteerd.
+- **macOS:** je kunt elke app (`.app`) kiezen als **Ander programma…** voor je slicer. Eerst zei PrintView3D dat
+  het bestand niet bestaat.
+- **Een beschadigd instellingenbestand** met een onmogelijk groot getal houdt het starten van PrintView3D niet
+  meer tegen.
+- **Met dank aan @pankuprudhviraju1** voor bijna al deze verbeteringen, en aan **@kvikitareddy-git** voor die
+  voor slicers op macOS.
+
 ## 0.35.0
 Een grondige controle van het hele programma, en oplossingen voor wat daaruit kwam.
 - **G-code uit Bambu Studio heeft nu kleuren en de juiste lagen.** Wanden, vulling en support hadden allemaal
   één kleur, en prints met schuine naden of een spiraalvaas toonden het verkeerde aantal lagen.
-- **Open gesliceerde bestanden uit Bambu Studio en OrcaSlicer** (`.gcode.3mf`): printbanen, printtijd, filament
+- **Open geslicete bestanden uit Bambu Studio en OrcaSlicer** (`.gcode.3mf`): printpaden, printtijd, filament
   en afbeelding. Bij meerdere platen kies je welke je ziet. Eerst kreeg je "geen printbare objecten".
 - **Meer modellen openen en zien eruit zoals het hoort:**
   - Gespiegelde objecten in een 3MF zijn niet meer binnenstebuiten, en objecten in een 3MF die niet in
@@ -54,12 +74,12 @@ Een grondige controle van het hele programma, en oplossingen voor wat daaruit kw
 
 ## 0.33.0
 - **Open de binaire G-code van Prusa** (`.bgcode`), die PrusaSlicer maakt voor de MK4, XL, MINI en Core One.
-  Alles werkt als bij andere G-code: printbanen, lagen, printtijd, filament en het voorbeeldplaatje.
+  Alles werkt als bij andere G-code: printpaden, lagen, printtijd, filament en het voorbeeldplaatje.
 - **3MF-projecten met meerdere platen** uit Bambu Studio, OrcaSlicer en Creality Print:
   - Elke plaat staat op zijn eigen plek, met zijn nummer. Eerst zag je alleen de eerste, en zweefden de
     andere objecten ernaast.
   - Een nieuwe lijst **Platen** in het zijpaneel toont alle platen of één plaat. De objecten, de maat, het
-    plaatje, de printbanen en **STL exporteren** horen dan bij die plaat.
+    plaatje, de printpaden en **STL exporteren** horen dan bij die plaat.
 - **Nog twee verbeteringen uit de beveiligingscontrole:**
   - Een beschadigd instellingenbestand kan PrintView3D niet meer tegenhouden bij het starten. Verkeerde
     waarden worden weer de gewone.

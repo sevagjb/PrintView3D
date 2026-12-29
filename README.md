@@ -24,7 +24,7 @@
   <a href="#macos">macOS</a> ·
   <a href="#using-printview3d">How to use</a> ·
   <a href="#build-it-yourself">Build it yourself</a> ·
-  <a href="CHANGELOG.md">What's new</a>
+  <a href="#whats-new">What's new</a>
 </p>
 
 ![PrintView3D showing a sliced vase with the layer slider at 60 %](docs/screenshot-gcode.png)
@@ -34,6 +34,22 @@ it shows models *and* sliced G-code, tells you the size, print time and filament
 file to Creality Print, OrcaSlicer, Bambu Studio, PrusaSlicer, Cura and others with one click.
 Designing in FreeCAD? Open the `.FCStd` file and send it to your slicer as a model directly,
 without exporting an STL first.
+
+---
+
+## What's new
+
+**0.36: more files open the way they should.**
+- Sliced files with several plates (`.gcode.3mf`) keep their picture, print time and filament when you choose another plate.
+- Very dark glTF colours, PLY files with extra lists, OBJ files with notes in them, and G-code without spaces now show correctly.
+- On macOS, any app can be your slicer.
+
+**0.35: sliced files from Bambu Studio** and OrcaSlicer open with their toolpaths, layers, print time and picture, plus a long
+list of fixes and a faster **Check** and layer slider.
+
+**0.33: projects with several plates**, each drawn in its own place, and Prusa's binary G-code (`.bgcode`).
+
+[All changes](CHANGELOG.md) · also in [العربية](CHANGELOG.ar.md) and [Nederlands](CHANGELOG.nl.md)
 
 ---
 
@@ -412,7 +428,8 @@ More: [Check before printing](https://sevagjb.github.io/PrintView3D/inspect.html
 
 **Settings → Slicer → Default slicer.** Each slicer is marked *installed* or *not found*. If yours
 is installed in an unusual place, click **Browse…** and select its program file. For a slicer that
-is not in the list, choose **Custom program…**, give it a name and select its `.exe`.
+is not in the list, choose **Custom program…**, give it a name and select its program: the `.exe` on
+Windows, the `.app` on macOS, or the program file or AppImage on Linux.
 
 The green button is renamed to match ("Open in OrcaSlicer"). The small **▾** arrow next to it lists
 your other installed slicers, for opening a file in one of them just once.
@@ -463,6 +480,8 @@ every plate in its own place, with its number at the front-left corner.
 - With one plate chosen, the objects, the size, the preview picture, the toolpaths (if the project is
   sliced) and **Export STL** are those of that plate.
 - **Open in slicer** always sends the whole project, with all its plates.
+- A **sliced file** (`.gcode.3mf`) with several plates opens with its first plate. Under **Sliced plates** in
+  the side panel you choose another one; its picture, print time and filament come along.
 
 ### Export STL from 3MF
 
@@ -688,7 +707,7 @@ you updated (installer, winget, zip or AppImage). Any time later, **Menu → Wha
 notes of the version you have, with a button to every change on GitHub. Both are read from the
 changelog that comes with the program, so they need no connection; a fresh install doesn't show the
 window by itself. The notes are in your language where the changelog is translated (Arabic and
-Dutch: [`CHANGELOG.ar.md`](CHANGELOG.ar.md), [`CHANGELOG.nl.md`](CHANGELOG.nl.md); Romanian for 0.27.0:
+Dutch: [`CHANGELOG.ar.md`](CHANGELOG.ar.md), [`CHANGELOG.nl.md`](CHANGELOG.nl.md); Romanian for 0.27.0 and 0.36.0:
 [`CHANGELOG.ro.md`](CHANGELOG.ro.md)); otherwise, or
 for a version not translated yet, they are shown in English.
 

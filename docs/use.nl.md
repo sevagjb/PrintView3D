@@ -161,7 +161,8 @@ raster en de plaat) in millimeters of in inch. Bestanden veranderen niet.
 
 **Instellingen → Slicer → Standaardslicer.** Bij elke slicer staat *geïnstalleerd* of *niet gevonden*. Staat
 de jouwe op een ongebruikelijke plek, klik dan op **Bladeren…** en kies het programmabestand. Voor een slicer
-die niet in de lijst staat kies je **Ander programma…**, geef je hem een naam en kies je zijn `.exe`.
+die niet in de lijst staat kies je **Ander programma…**, geef je hem een naam en kies je zijn programma:
+de `.exe` op Windows, de `.app` op macOS, of het programmabestand of de AppImage op Linux.
 
 De groene knop krijgt de bijpassende naam ("Openen in OrcaSlicer"). Het kleine pijltje **▾** ernaast toont je
 andere geïnstalleerde slicers, om een bestand één keer in een daarvan te openen.
@@ -175,9 +176,11 @@ elke plaat op zijn eigen plek, met zijn nummer bij de linkervoorhoek.
 
 - **Platen** bovenaan in het zijpaneel toont **Alle platen** of één plaat, met de naam die je hem in je
   slicer gaf.
-- Kies je één plaat, dan horen de objecten, de afmetingen, het voorbeeldplaatje, de printbanen (als het
-  project gesliceerd is) en **STL exporteren** bij die plaat.
+- Kies je één plaat, dan horen de objecten, de afmetingen, het voorbeeldplaatje, de printpaden (als het
+  project geslicet is) en **STL exporteren** bij die plaat.
 - **Openen in slicer** stuurt altijd het hele project, met al zijn platen.
+- Een **geslicet bestand** (`.gcode.3mf`) met meerdere platen opent met de eerste plaat. Onder **Geslicete
+  platen** in het zijpaneel kies je een andere; de afbeelding, printtijd en het filament gaan mee.
 
 ## STL exporteren uit 3MF {#export-stl-from-3mf}
 
@@ -207,7 +210,7 @@ venster); uitpakken hoeft niet.
 <table>
 <tr>
 <td width="50%"><img src="../screenshot-zip-showall.png" alt="Vier modellen uit een ZIP naast elkaar, met de lijst van bestanden"><br><sub><b>Alles naast elkaar tonen</b>: vink elk model aan of uit; de G-code opent apart.</sub></td>
-<td width="50%"><img src="../screenshot-zip-gcode.png" alt="De gesliceerde G-code uit dezelfde ZIP, met de lijst van bestanden"><br><sub>Klik op een bestand in de lijst, of gebruik ↑ / ↓: hier de gesliceerde G-code uit dezelfde ZIP.</sub></td>
+<td width="50%"><img src="../screenshot-zip-gcode.png" alt="De geslicete G-code uit dezelfde ZIP, met de lijst van bestanden"><br><sub>Klik op een bestand in de lijst, of gebruik ↑ / ↓: hier de geslicete G-code uit dezelfde ZIP.</sub></td>
 </tr>
 </table>
 
@@ -334,7 +337,7 @@ Na een update toont de eerste start één keer **Wat is er nieuw** sinds de vers
 bijgewerkt hebt (installer, winget, zip of AppImage). Na een nieuwe installatie verschijnt het niet vanzelf.
 Later toont **☰ → Wat is er nieuw** op elk moment de notities van de versie die je hebt. Ze zitten bij het
 programma, dus er is geen verbinding voor nodig, en ze zijn in je eigen taal als ze vertaald zijn (Nederlands en
-Arabisch), en anders in het Engels.
+Arabisch, en sommige versies in het Roemeens), en anders in het Engels.
 
 ![Instellingen → Updates als er een nieuwe versie is](screenshot-updates.png)
 
